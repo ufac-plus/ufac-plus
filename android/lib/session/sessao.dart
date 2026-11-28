@@ -235,10 +235,15 @@ Future<PaginaLida> _umaLeitura(Sistema sistema, String endereco, (String, String
             concluir(const PaginaLida(ResultadoVerificacao.expirada));
             return;
           }
-          // Já tentou e voltou para o login: senha recusada (ou mudou). Para de tentar.
+          // Já tentou e voltou para o login. Só desliga o login automático se a Ufac recusou a senha
+          // (senha trocada no site); se foi algo passageiro, a próxima leitura tenta de novo (issue #26).
           if (tentouLogin) {
-            Credenciais.instancia.falhou = true;
-            Registro.instancia.registrar('login', {'sistema': sistema.name, 'resultado': 'automático recusado'});
+            final recusou = await controle.evaluateJavascript(source: scriptLoginRecusado) == 'recusado';
+            if (recusou) Credenciais.instancia.falhou = true;
+            Registro.instancia.registrar('login', {
+              'sistema': sistema.name,
+              'resultado': recusou ? 'automático recusado' : 'automático voltou ao login',
+            });
           }
           concluir(const PaginaLida(ResultadoVerificacao.expirada));
         case EstadoPagina.trocarSenha:

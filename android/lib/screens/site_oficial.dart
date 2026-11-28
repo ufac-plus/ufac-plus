@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
 import '../pdf/servico_pdf.dart';
+import '../session/credenciais.dart';
 import '../session/regras_sessao.dart';
 import '../theme/app_cores.dart';
 import '../theme/app_medidas.dart';
@@ -27,6 +28,12 @@ class TelaSiteOficial extends StatefulWidget {
 
 class _TelaSiteOficialState extends State<TelaSiteOficial> {
   bool _carregando = true;
+
+  /// Com a senha guardada, a página de login da Ufac que aparecer aqui é preenchida sozinha (uma vez).
+  final _entrada = EntradaAutomatica();
+
+  /// CPF e senha digitados no login desta página: só na memória, até a Ufac aceitar.
+  (String, String)? _digitado;
 
   Future<NavigationActionPolicy> _aoNavegar(InAppWebViewController controle, NavigationAction acao) async {
     final destino = acao.request.url;
@@ -113,7 +120,34 @@ class _TelaSiteOficialState extends State<TelaSiteOficial> {
                       _aoBaixar(pedido);
                       return DownloadStartResponse(handled: true);
                     },
-                    onLoadStop: (controle, _) {
+                    // Login digitado aqui também é guardado (com a chave ligada), como na tela de login.
+                    onWebViewCreated: (controle) => controle.addJavaScriptHandler(
+                      handlerName: 'loginDigitado',
+                      callback: (args) {
+                        if (args.length == 2 && args[0] is String && args[1] is String) {
+                          _digitado = (args[0] as String, args[1] as String);
+                        }
+                        return null;
+                      },
+                    ),
+                    onLoadStop: (controle, url) async {
+                      if (url != null && url.scheme == 'https') {
+                        final eticket = loginDaPagina(url);
+                        // Página de login com a senha guardada: entra sozinho e continua com o skeleton.
+                        final enviou = await _entrada.aoCarregar(
+                          url,
+                          (script) => controle.evaluateJavascript(source: script),
+                        );
+                        if (enviou) return;
+                        if (eticket != null) {
+                          await controle.evaluateJavascript(source: scriptCapturarLogin(eticket: eticket));
+                        } else if (_digitado != null) {
+                          // Saiu do login: a Ufac aceitou o que a pessoa digitou.
+                          final d = _digitado!;
+                          _digitado = null;
+                          if (await Credenciais.instancia.ligado()) await Credenciais.instancia.guardar(d.$1, d.$2);
+                        }
+                      }
                       final js = widget.jsAoCarregar;
                       if (js != null) controle.evaluateJavascript(source: js);
                       if (mounted) setState(() => _carregando = false);

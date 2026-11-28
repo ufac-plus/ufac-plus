@@ -280,3 +280,8 @@ Prints dos temas: `flutter test test/visual_test.dart --update-goldens --tags vi
 - **Aviso de monitoria:** o iPhone manda push pelo servidor do Matheus. O Android não tem servidor (regra 3) nem roda nada em segundo plano nos sites da Ufac, então confere a lista pública da Prograd **ao abrir o app**, no máximo a cada 6 h e só com o aviso ligado (desligado por padrão). A 1ª leitura só marca o que existe; edital novo vira uma faixa na Início.
 - **Biblioteca (#8):** `rows: null` é lista vazia; a WebView nunca segue `/biblioteca/logout.action`, que derrubava a sessão do Portal (a leitura conta como sessão vencida).
 - A barra de abas em vidro do iPhone 1.8.1 e o problema do Chaves do iCloud (#4) são só do iPhone.
+
+## 2026-11-28: Android 0.1.16 — login automático que funciona (issue #26)
+- **Captura:** o script da página oficial passa o CPF e a senha ao app a cada mudança nos campos (digitação, preenchimento automático do Android e um conferir a cada 1,5 s), e não só no `submit`, quando a página já está saindo e a mensagem podia se perder. Continua só na memória até a Ufac aceitar o login; nunca em log, registro ou relato.
+- **Recusa de verdade:** voltar ao login depois do envio automático só desliga o login automático se a Ufac disse que a senha está errada (Portal: `?error=`; eTICKET: mensagem de erro no formulário). Antes, qualquer retorno passageiro desligava até fechar o app.
+- **Páginas oficiais na tela:** `EntradaAutomatica` preenche e envia uma vez o login que aparece na tela de login ("Entrar de novo") e na `TelaSiteOficial` (Relatórios, Matrícula, chamada…), com "Entrando com a senha guardada…". Se a Ufac recusar, mostra o formulário. O que a pessoa digita na `TelaSiteOficial` também é guardado. Nunca com CAPTCHA (o script confere antes).

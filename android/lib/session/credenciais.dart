@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import 'regras_sessao.dart';
+
 /// CPF e senha do ID Ufac, guardados cifrados no cofre do Android (Keystore), só neste celular.
 /// Servem para o app refazer o login sozinho, na página oficial, quando a sessão da Ufac cai.
 /// Nunca vão para log, cache, servidor do app ou qualquer lugar que não seja o site da Ufac.
@@ -109,8 +111,11 @@ String scriptLoginAutomatico({required bool eticket, required String cpf, requir
 ''';
 }
 
-/// Script que, na tela de login visível, avisa o app quando a pessoa aperta Entrar,
-/// para guardar o CPF e a senha que ela mesma digitou (só se a chave estiver ligada).
+/// Script que, na tela de login visível, passa ao app o CPF e a senha que a pessoa mesma digitou
+/// (só se a chave estiver ligada), para guardar quando o login der certo.
+/// Avisa a cada mudança nos campos (digitação ou preenchimento automático do Android), e não só no
+/// "Entrar": no envio a página já está saindo e a mensagem podia não chegar (issue #26). O app só guarda
+/// na memória até a Ufac aceitar o login; nada disso vai para log.
 String scriptCapturarLogin({required bool eticket}) {
   final campoCpf = eticket ? 'input[name="cpf"]' : 'input[name="j_username"]';
   final campoSenha = eticket ? 'input[name="password"]' : 'input[name="j_password"]';
@@ -119,12 +124,61 @@ String scriptCapturarLogin({required bool eticket}) {
   var p = document.querySelector('$campoSenha');
   if (!p || !p.form || p.form.__ufacmais) return;
   p.form.__ufacmais = true;
-  p.form.addEventListener('submit', function () {
+  function avisar() {
     var u = document.querySelector('$campoCpf');
-    if (u && window.flutter_inappwebview) {
+    if (u && u.value && p.value && window.flutter_inappwebview) {
       window.flutter_inappwebview.callHandler('loginDigitado', u.value, p.value);
     }
-  }, true);
+  }
+  ['input', 'change', 'blur', 'keyup'].forEach(function (ev) {
+    p.addEventListener(ev, avisar, true);
+    var u = document.querySelector('$campoCpf');
+    if (u) u.addEventListener(ev, avisar, true);
+  });
+  p.form.addEventListener('submit', avisar, true);
+  setInterval(avisar, 1500); // preenchimento automático às vezes não dispara evento
 })();
 ''';
+}
+
+/// Depois de enviar o login automático, a página voltou para o login. Só é senha recusada quando a Ufac
+/// diz isso (Portal: `?error=` no endereço; eTICKET: mensagem de erro no formulário). Fora isso foi algo
+/// passageiro, e o login automático não pode ser desligado por causa dele (issue #26).
+const scriptLoginRecusado = '''
+(function () {
+  if (/[?&]error=/.test(location.search)) return 'recusado';
+  var t = (document.body && document.body.innerText || '').toLowerCase();
+  if (document.querySelector('.errorlist, .alert-danger, .alert-error, .erro, .error') ||
+      /incorret|inv[aá]lid|n[aã]o confere/.test(t)) return 'recusado';
+  return 'nao';
+})();
+''';
+
+/// A página é um formulário de login da Ufac? true = do eTICKET, false = do Portal (aluno, professor ou
+/// Biblioteca), null = não é login. Usado nas páginas oficiais abertas na tela.
+bool? loginDaPagina(Uri url) {
+  if (classificar(Sistema.eticket, url) == EstadoPagina.naLogin) return true;
+  if (url.host == 'portal.ufac.br' && classificar(Sistema.professor, url) == EstadoPagina.naLogin) return false;
+  return null;
+}
+
+/// Login automático numa página oficial aberta na tela (issue #26): com a senha guardada, preenche e envia
+/// uma vez; se a página voltar ao login, para e deixa a pessoa digitar. Devolve true se enviou.
+class EntradaAutomatica {
+  bool _tentou = false;
+
+  /// Chamar no fim de cada carregamento. [executar] roda um script na página e devolve o resultado.
+  Future<bool> aoCarregar(Uri url, Future<Object?> Function(String script) executar) async {
+    final eticket = loginDaPagina(url);
+    if (eticket == null) return false;
+    if (_tentou) {
+      // Voltou ao login depois de enviar: só desliga se a Ufac recusou a senha.
+      if (await executar(scriptLoginRecusado) == 'recusado') Credenciais.instancia.falhou = true;
+      return false;
+    }
+    final login = await Credenciais.instancia.paraLoginAutomatico();
+    if (login == null) return false;
+    _tentou = true;
+    return await executar(scriptLoginAutomatico(eticket: eticket, cpf: login.$1, senha: login.$2)) == 'enviado';
+  }
 }

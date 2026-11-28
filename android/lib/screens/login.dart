@@ -31,6 +31,10 @@ class _TelaLoginState extends State<TelaLogin> {
   bool _lembrar = true;
   (String, String)? _digitado;
 
+  /// Login automático desta etapa (uma tentativa) e o aviso "Entrando com a senha guardada…".
+  var _entrada = EntradaAutomatica();
+  bool _entrandoSozinho = false;
+
   Sistema get _sistema => widget.etapas[_etapa];
 
   @override
@@ -74,6 +78,13 @@ class _TelaLoginState extends State<TelaLogin> {
     if (!mounted || url == null || url.scheme != 'https') return;
     final estado = classificar(_sistema, url);
     if (estado == EstadoPagina.naLogin) {
+      // Com a senha guardada (e a chave ligada), entra sozinho uma vez nesta etapa (issue #26). Se a Ufac
+      // recusar, a página aparece para a pessoa digitar.
+      if (_lembrar && await _entrada.aoCarregar(url, (s) => controle.evaluateJavascript(source: s))) {
+        if (mounted) setState(() => _entrandoSozinho = true);
+        return;
+      }
+      if (mounted && _entrandoSozinho) setState(() => _entrandoSozinho = false);
       await controle.evaluateJavascript(source: _sistema == Sistema.eticket ? _travarTamanho : _aproximarFormulario);
       // Só avisa o app do que foi digitado; não lê nada antes de a pessoa apertar Entrar.
       await controle.evaluateJavascript(source: scriptCapturarLogin(eticket: _sistema == Sistema.eticket));
@@ -101,6 +112,8 @@ class _TelaLoginState extends State<TelaLogin> {
         _etapa++;
         _carregando = true;
         _falhou = false;
+        _entrada = EntradaAutomatica();
+        _entrandoSozinho = false;
       });
       return;
     }
@@ -276,7 +289,12 @@ class _TelaLoginState extends State<TelaLogin> {
                             }
                           },
                         ),
-                        if (_carregando) const Positioned.fill(child: _CarregandoPagina()),
+                        if (_carregando)
+                          Positioned.fill(
+                            child: _CarregandoPagina(
+                              texto: _entrandoSozinho ? 'Entrando com a senha guardada…' : null,
+                            ),
+                          ),
                       ],
                     ),
             ),
@@ -288,18 +306,24 @@ class _TelaLoginState extends State<TelaLogin> {
 }
 
 class _CarregandoPagina extends StatelessWidget {
-  const _CarregandoPagina();
+  const _CarregandoPagina({this.texto});
+
+  final String? texto;
 
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
       color: context.cores.fundo,
-      child: const Padding(
-        padding: EdgeInsets.all(AppMedidas.margem),
+      child: Padding(
+        padding: const EdgeInsets.all(AppMedidas.margem),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Skeleton(largura: 180, altura: 20),
+            if (texto != null) ...[
+              Text(texto!, style: AppTexto.corpoForte),
+              const SizedBox(height: 12),
+            ],
+            const Skeleton(largura: 180, altura: 20),
             SizedBox(height: 16),
             Skeleton(altura: 48, raio: AppMedidas.raioBotao),
             SizedBox(height: 12),
