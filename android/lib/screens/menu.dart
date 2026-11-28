@@ -18,6 +18,7 @@ import '../theme/app_medidas.dart';
 import '../theme/app_texto.dart';
 import '../ui/componentes.dart';
 import 'boas_vindas.dart';
+import 'calendario.dart';
 import 'classroom.dart';
 import 'configuracoes.dart';
 import 'mapa_campus.dart';
@@ -137,6 +138,14 @@ class TelaMenu extends StatelessWidget {
               subtitulo: 'Proaes, Prograd e Proex',
               aoTocar: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => TelaEditais())),
             ),
+          ItemLista(
+            icone: Icons.calendar_month_rounded,
+            corIcone: c.navAtivo,
+            fundoIcone: c.navAtivoFundo,
+            titulo: 'Calendário acadêmico',
+            subtitulo: 'Matrícula, trancamento, aulas e exames',
+            aoTocar: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TelaCalendario())),
+          ),
           ItemLista(
             icone: Icons.map_rounded,
             corIcone: c.navAtivo,

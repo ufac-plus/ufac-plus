@@ -258,6 +258,25 @@ class TelaConfiguracoes extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          Text('Avisar sobre o calendário acadêmico', style: AppTexto.corpoForte),
+                          Text(
+                            'Na véspera de matrícula, trancamento, aulas e exames, na tela Início',
+                            style: AppTexto.apoio.copyWith(color: c.secundario),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Switch(value: prefs.avisarCalendario, onChanged: prefs.definirAvisarCalendario),
+                  ],
+                ),
+              ),
+              Cartao(
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Text('Avisar quando o saldo estiver baixo', style: AppTexto.corpoForte),
                           Text(
                             'No cartão do RU, com R\$ 2,00 ou menos',

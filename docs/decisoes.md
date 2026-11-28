@@ -296,3 +296,12 @@ Prints dos temas: `flutter test test/visual_test.dart --update-goldens --tags vi
 - **Feriados:** pula os feriados da lista local; ponto facultativo (Carnaval, Corpus Christi) mantém o lembrete, porque pode haver aula.
 - **Texto:** só o horário da configuração ("Horário do almoço no RU: 11h às 14h."), nunca que o RU está aberto. Com o aviso de saldo baixo ligado e saldo de R$ 2,00 ou menos, acrescenta "Saldo baixo, recarregue." — sem valor, matrícula ou QR.
 - **Alarme exato:** ao ligar, o app pede a permissão `SCHEDULE_EXACT_ALARM`. Se a pessoa negar, agenda com alarme inexato e avisa que pode atrasar alguns minutos.
+
+## 2026-11-28: Android 0.1.16 — calendário acadêmico (issue #16)
+- **Fonte:** Calendário Acadêmico 2026.2 e 2027.1 da graduação, Resolução Consu nº 296, de 29/09/2026: o mais recente na página de calendários da Ufac, sem reprogramação em 28/11/2026.
+- **Lista local** (`lib/data/calendario_academico.dart`), escolha de Arthur: sem `datas.json` no GitHub. Se a Ufac reprogramar, a correção vai numa versão nova do app.
+- **O que entra:** pedido de matrícula, ajuste, trancamento, início e fim das aulas, exames finais, recessos e os dias sem aula que o calendário marca (Carnaval, 08/03/2027, 27/03/2027, Corpus Christi, Dia do Servidor). Ficam de fora as rotinas das coordenações e dos docentes.
+- **Erros do próprio PDF:** o fim de 2026-2 aparece com "108" e "106" dias letivos, e o de 2027-1 com "108" contra 106 na tabela; as datas são as mesmas, então o app só mostra a data. Na linha de trancamento de 2027-2, o PDF diz "no 1º semestre" (erro de cópia): o app mostra só "Trancamento de matrícula".
+- **Tela:** no Menu, com a fonte, a data da conferência e o botão "Abrir o PDF oficial". Semestres já encerrados somem.
+- **Aviso:** faixa na Início na véspera do começo de cada etapa e na véspera do último dia de cada prazo, com chave em Configurações (ligada por padrão). Dias sem aula não repetem o aviso de feriado.
+- **Ainda não mudou:** os dias sem aula do calendário não entram em `semAulaPorFeriado` (Próxima aula e lembrete de refeição seguem só a lista de feriados), e o 19/11/2026, que o calendário não marca, continua como feriado.

@@ -5,6 +5,7 @@ import '../config.dart';
 import '../data/academico.dart';
 import '../data/atualizacoes.dart';
 import '../data/aviso_monitoria.dart';
+import '../data/calendario_academico.dart';
 import '../data/classroom.dart';
 import '../data/feriados.dart';
 import '../data/foto_perfil.dart';
@@ -22,6 +23,7 @@ import '../ui/componentes.dart';
 import '../ui/formatos.dart';
 import 'acoes_portal.dart';
 import 'aviso_faltas.dart';
+import 'calendario.dart';
 import 'classroom.dart';
 import 'login.dart';
 import 'menu.dart';
@@ -394,6 +396,7 @@ Widget cabecalhoComFaixas(BuildContext context, DateTime agora, Widget cabecalho
   builder: (context, _) {
     final atualizacoes = Atualizacoes.instancia;
     final feriado = Preferencias.instancia.avisarFeriados ? avisoFeriado(agora) : null;
+    final calendario = Preferencias.instancia.avisarCalendario ? avisoCalendario(agora) : null;
     final monitoria = Preferencias.instancia.avisarMonitoria ? AvisoMonitoria.instancia.novo : null;
     final faixas = <Widget>[
       if (monitoria != null)
@@ -454,6 +457,13 @@ Widget cabecalhoComFaixas(BuildContext context, DateTime agora, Widget cabecalho
           ),
         ),
       if (feriado != null) FaixaAviso(icone: Icons.event_rounded, texto: '${feriado.titulo}\n${feriado.texto}'),
+      if (calendario != null)
+        FaixaAviso(
+          icone: Icons.calendar_month_rounded,
+          texto: '${calendario.titulo}\n${calendario.texto}',
+          acao: 'Ver',
+          aoTocar: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TelaCalendario())),
+        ),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -14,11 +14,15 @@ class Preferencias extends ChangeNotifier {
   static const _chaveClassroom = 'pref_avisar_classroom';
   static const _chaveSaldoBaixo = 'pref_avisar_saldo_baixo';
   static const _chaveMonitoria = 'pref_avisar_monitoria';
+  static const _chaveCalendario = 'pref_avisar_calendario';
   static const _chaveLembrete = 'pref_lembrar_refeicao';
   static const _chaveRefeicoes = 'pref_refeicoes_lembrete';
 
   ThemeMode tema = ThemeMode.system;
   bool avisarFeriados = true;
+
+  /// Véspera das datas do calendário acadêmico (issue #16), na Início. Ligado por padrão.
+  bool avisarCalendario = true;
   bool avisarClassroom = true;
 
   /// "Saldo baixo" no cartão do RU (issue #14, igual ao iPhone): ligado por padrão.
@@ -34,6 +38,7 @@ class Preferencias extends ChangeNotifier {
   Future<void> carregar() async {
     tema = ThemeMode.values.asNameMap()[await _cofre.read(key: _chaveTema)] ?? ThemeMode.system;
     avisarFeriados = await _cofre.read(key: _chaveFeriados) != 'nao';
+    avisarCalendario = await _cofre.read(key: _chaveCalendario) != 'nao';
     avisarClassroom = await _cofre.read(key: _chaveClassroom) != 'nao';
     avisarSaldoBaixo = await _cofre.read(key: _chaveSaldoBaixo) != 'nao';
     avisarMonitoria = await _cofre.read(key: _chaveMonitoria) == 'sim';
@@ -55,6 +60,12 @@ class Preferencias extends ChangeNotifier {
     avisarFeriados = novo;
     notifyListeners();
     await _cofre.write(key: _chaveFeriados, value: novo ? 'sim' : 'nao');
+  }
+
+  Future<void> definirAvisarCalendario(bool novo) async {
+    avisarCalendario = novo;
+    notifyListeners();
+    await _cofre.write(key: _chaveCalendario, value: novo ? 'sim' : 'nao');
   }
 
   Future<void> definirAvisarClassroom(bool novo) async {
@@ -90,6 +101,7 @@ class Preferencias extends ChangeNotifier {
   void limpar() {
     tema = ThemeMode.system;
     avisarFeriados = true;
+    avisarCalendario = true;
     avisarClassroom = true;
     avisarSaldoBaixo = true;
     avisarMonitoria = false;
