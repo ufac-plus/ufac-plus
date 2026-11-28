@@ -12,6 +12,7 @@ import '../session/sessao.dart';
 import 'banco.dart';
 import 'cardapio.dart';
 import 'historico.dart';
+import 'lembrete_refeicao.dart';
 
 enum ResultadoHistorico { atualizado, sessaoExpirada, falhou }
 
@@ -68,6 +69,8 @@ class RepositorioRu extends ChangeNotifier {
       await _cofre.write(key: _chaveQr, value: dados.numeroQr);
       await _cofre.write(key: _chaveSaldo, value: dados.saldo.toString());
       await _cofre.write(key: _chaveHora, value: atualizadoEm!.toIso8601String());
+      // O "saldo baixo, recarregue" dos lembretes segue o saldo novo.
+      LembreteRefeicao.instancia.reagendar(saldo: dados.saldo);
     }
     notifyListeners();
   }

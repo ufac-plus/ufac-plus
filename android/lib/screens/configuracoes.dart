@@ -7,6 +7,7 @@ import '../data/avisos_classroom.dart';
 import '../data/classroom.dart';
 import '../data/editais.dart';
 import '../data/foto_perfil.dart';
+import '../data/lembrete_refeicao.dart';
 import '../data/perfil.dart';
 import '../data/preferencias.dart';
 import '../data/repositorio_portal.dart';
@@ -20,6 +21,7 @@ import '../session/credenciais.dart';
 import '../session/regras_sessao.dart';
 import '../session/sessao.dart';
 import '../ui/componentes.dart';
+import '../ui/formatos.dart';
 import 'acoes_portal.dart';
 import 'acoes_professor.dart';
 import 'creditos.dart';
@@ -287,6 +289,7 @@ class TelaConfiguracoes extends StatelessWidget {
                   ],
                 ),
               ),
+              const _CartaoLembreteRefeicao(),
               const _CartaoContas(),
               const _CartaoLoginAutomatico(),
               ItemLista(
@@ -427,6 +430,91 @@ class _CartaoLoginAutomaticoState extends State<_CartaoLoginAutomatico> {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// Lembrete de refeição (issue #14): chave desligada por padrão e a escolha de café, almoço e jantar.
+class _CartaoLembreteRefeicao extends StatelessWidget {
+  const _CartaoLembreteRefeicao();
+
+  Future<void> _reagendar() => LembreteRefeicao.instancia.reagendar(saldo: RepositorioRu.instancia.saldo);
+
+  Future<void> _mudar(BuildContext context, bool ligar) async {
+    final mensageiro = ScaffoldMessenger.of(context);
+    await Preferencias.instancia.definirLembrarRefeicao(ligar);
+    if (ligar && !await LembreteRefeicao.instancia.pedirPermissoes()) {
+      mensageiro
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(
+          content: Text('Sem a permissão de alarmes, o Android pode entregar o lembrete alguns minutos atrasado.'),
+        ));
+    }
+    await _reagendar();
+  }
+
+  Future<void> _alternar(Refeicao r, bool marcar) async {
+    final novas = {...Preferencias.instancia.refeicoesLembrete};
+    marcar ? novas.add(r) : novas.remove(r);
+    await Preferencias.instancia.definirRefeicoesLembrete(novas);
+    await _reagendar();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cores;
+    return ListenableBuilder(
+      listenable: Preferencias.instancia,
+      builder: (context, _) {
+        final prefs = Preferencias.instancia;
+        return Cartao(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Lembrar das refeições', style: AppTexto.corpoForte),
+                        Text(
+                          '$antecedenciaLembrete min antes, de segunda a sexta, fora dos feriados',
+                          style: AppTexto.apoio.copyWith(color: c.secundario),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Switch(value: prefs.lembrarRefeicao, onChanged: (v) => _mudar(context, v)),
+                ],
+              ),
+              if (prefs.lembrarRefeicao) ...[
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final r in Refeicao.values)
+                      FilterChip(
+                        label: Text('${r.nome} · ${formatarHoraMin(r.horario.inicioMin)}'),
+                        selected: prefs.refeicoesLembrete.contains(r),
+                        onSelected: (v) => _alternar(r, v),
+                      ),
+                  ],
+                ),
+                if (prefs.refeicoesLembrete.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      'Escolha ao menos uma refeição.',
+                      style: AppTexto.apoio.copyWith(color: c.secundario),
+                    ),
+                  ),
+              ],
+            ],
+          ),
+        );
+      },
     );
   }
 }

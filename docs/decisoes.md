@@ -289,3 +289,10 @@ Prints dos temas: `flutter test test/visual_test.dart --update-goldens --tags vi
 ## 2026-11-28: Android 0.1.16 — feriados de 2027 (issue #11)
 - Entram no Android as mesmas 4 datas que o iPhone já tinha: 23/01 Dia do Evangélico (sábado), 15/06 Aniversário do Acre (a Lei 2.126/2009 não adia), 05/09 Dia da Amazônia (domingo) e 28/12 Aniversário de Rio Branco (lei municipal). São as que não dependem do decreto anual.
 - Ficam de fora até o decreto estadual de 2027 (costuma sair em dezembro): 20/01 Dia do Católico, 08/03 Dia da Mulher e 17/11 Tratado de Petrópolis, que caem em dia útil e podem ser adiados para a sexta. A issue #11 fica aberta para isso.
+
+## 2026-11-28: Android 0.1.16 — lembrete de refeição (issue #14)
+- **O quê:** aviso local 15 min antes do café, do almoço ou do jantar escolhido em Configurações, de segunda a sexta. Desligado por padrão; ao ligar, o almoço já vem marcado.
+- **Agenda:** os próximos 14 dias de uma vez, refeita a cada abertura do app e a cada leitura do saldo; cancelada ao desligar e no "Sair". IDs próprios (a partir de 7200), separados dos avisos do Classroom (7100–7106). Nada roda em segundo plano nos sites da Ufac e nada sai do celular.
+- **Feriados:** pula os feriados da lista local; ponto facultativo (Carnaval, Corpus Christi) mantém o lembrete, porque pode haver aula.
+- **Texto:** só o horário da configuração ("Horário do almoço no RU: 11h às 14h."), nunca que o RU está aberto. Com o aviso de saldo baixo ligado e saldo de R$ 2,00 ou menos, acrescenta "Saldo baixo, recarregue." — sem valor, matrícula ou QR.
+- **Alarme exato:** ao ligar, o app pede a permissão `SCHEDULE_EXACT_ALARM`. Se a pessoa negar, agenda com alarme inexato e avisa que pode atrasar alguns minutos.

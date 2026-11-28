@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../config.dart';
+
 /// Escolhas da pessoa. Ficam fora do cache, para "Limpar dados salvos" não apagá-las.
 class Preferencias extends ChangeNotifier {
   Preferencias._();
@@ -12,6 +14,8 @@ class Preferencias extends ChangeNotifier {
   static const _chaveClassroom = 'pref_avisar_classroom';
   static const _chaveSaldoBaixo = 'pref_avisar_saldo_baixo';
   static const _chaveMonitoria = 'pref_avisar_monitoria';
+  static const _chaveLembrete = 'pref_lembrar_refeicao';
+  static const _chaveRefeicoes = 'pref_refeicoes_lembrete';
 
   ThemeMode tema = ThemeMode.system;
   bool avisarFeriados = true;
@@ -23,12 +27,21 @@ class Preferencias extends ChangeNotifier {
   /// Aviso de edital novo de monitoria da Prograd: desligado até a pessoa pedir (igual ao iPhone).
   bool avisarMonitoria = false;
 
+  /// Lembrete 15 min antes da refeição (issue #14): desligado até a pessoa pedir. Almoço vem marcado.
+  bool lembrarRefeicao = false;
+  Set<Refeicao> refeicoesLembrete = {Refeicao.almoco};
+
   Future<void> carregar() async {
     tema = ThemeMode.values.asNameMap()[await _cofre.read(key: _chaveTema)] ?? ThemeMode.system;
     avisarFeriados = await _cofre.read(key: _chaveFeriados) != 'nao';
     avisarClassroom = await _cofre.read(key: _chaveClassroom) != 'nao';
     avisarSaldoBaixo = await _cofre.read(key: _chaveSaldoBaixo) != 'nao';
     avisarMonitoria = await _cofre.read(key: _chaveMonitoria) == 'sim';
+    lembrarRefeicao = await _cofre.read(key: _chaveLembrete) == 'sim';
+    final salvas = await _cofre.read(key: _chaveRefeicoes);
+    if (salvas != null) {
+      refeicoesLembrete = Refeicao.values.where((r) => salvas.split(',').contains(r.name)).toSet();
+    }
     notifyListeners();
   }
 
@@ -62,12 +75,26 @@ class Preferencias extends ChangeNotifier {
     await _cofre.write(key: _chaveMonitoria, value: novo ? 'sim' : 'nao');
   }
 
+  Future<void> definirLembrarRefeicao(bool novo) async {
+    lembrarRefeicao = novo;
+    notifyListeners();
+    await _cofre.write(key: _chaveLembrete, value: novo ? 'sim' : 'nao');
+  }
+
+  Future<void> definirRefeicoesLembrete(Set<Refeicao> novas) async {
+    refeicoesLembrete = novas;
+    notifyListeners();
+    await _cofre.write(key: _chaveRefeicoes, value: novas.map((r) => r.name).join(','));
+  }
+
   void limpar() {
     tema = ThemeMode.system;
     avisarFeriados = true;
     avisarClassroom = true;
     avisarSaldoBaixo = true;
     avisarMonitoria = false;
+    lembrarRefeicao = false;
+    refeicoesLembrete = {Refeicao.almoco};
     notifyListeners();
   }
 }

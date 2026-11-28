@@ -3,6 +3,8 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <!-- Avisos do Classroom: reagendar depois que o celular reinicia. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- Lembrete de refeição na hora certa (issue #14). Sem ela, o app usa alarme inexato. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
     <!-- Sem backup: sessão, cache e matrícula não podem sair do celular (regras 3 e 6). -->
     <application
         android:label="${rotuloApp}"

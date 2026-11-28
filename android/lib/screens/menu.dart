@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../config.dart';
 import '../data/classroom.dart';
+import '../data/lembrete_refeicao.dart';
 import '../data/editais.dart';
 import '../data/foto_perfil.dart';
 import '../data/perfil.dart';
@@ -48,6 +49,7 @@ Future<void> confirmarSaida(BuildContext context) async {
   await Sessao.instancia.sair();
   await Classroom.instancia.desconectar();
   await AtividadesDaSemana.instancia.limpar();
+  await LembreteRefeicao.instancia.cancelar();
   await RepositorioRu.instancia.limpar();
   RepositorioPortal.instancia.limpar();
   RepositorioProfessor.instancia.limpar();
