@@ -30,10 +30,22 @@ void main() {
       expect(avisoFeriado(DateTime(2026, 11, 16)), isNull);
       expect(avisoFeriado(DateTime(2026, 11, 17)), isNull);
     });
-    test('ano sem revisao nao inventa feriado local', () {
+    test('2027 so tem os locais que a lei fixa, sem esperar o decreto (issue #11)', () {
       final datas = feriadosDoAno(2027).map((f) => f.data).toSet();
-      expect(datas, contains(DateTime(2027, 11, 20)));
-      expect(datas, isNot(contains(DateTime(2027, 12, 28))));
+      expect(
+        datas,
+        containsAll([DateTime(2027, 1, 23), DateTime(2027, 6, 15), DateTime(2027, 9, 5), DateTime(2027, 12, 28)]),
+      );
+      // Dependem do decreto estadual: ficam de fora até ele sair.
+      expect(datas, isNot(anyOf(contains(DateTime(2027, 1, 20)), contains(DateTime(2027, 3, 8)))));
+      expect(datas, isNot(contains(DateTime(2027, 11, 17))));
+      expect(avisoFeriado(DateTime(2027, 6, 14))!.titulo, 'Amanhã é feriado · Aniversário do Acre');
+      expect(semAulaPorFeriado(DateTime(2027, 12, 28)), isTrue);
+    });
+    test('ano sem revisao nao inventa feriado local', () {
+      final datas = feriadosDoAno(2028).map((f) => f.data).toSet();
+      expect(datas, contains(DateTime(2028, 11, 20)));
+      expect(datas, isNot(contains(DateTime(2028, 12, 28))));
     });
   });
 
