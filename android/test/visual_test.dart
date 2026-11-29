@@ -74,7 +74,7 @@ void main() {
         EmprestimoHistorico(
           titulo: 'Manual fictício de contratos',
           retirada: DateTime(2026, 9, 20),
-          devolucao: DateTime(2026, 9, 30),
+          entrega: DateTime(2026, 9, 30),
         ),
       ];
       tester.view.physicalSize = const Size(1080, 2400);

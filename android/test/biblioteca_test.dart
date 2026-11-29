@@ -43,11 +43,20 @@ void main() {
     expect(h, hasLength(2));
     expect(h[0].titulo, 'Curso de direito civil de exemplo: parte geral / Souza, Maria de Teste.');
     expect(h[0].retirada, DateTime(2026, 10, 3, 14, 5));
-    expect(h[0].devolucao, DateTime(2026, 10, 13, 9, 30));
+    expect(h[0].entrega, DateTime(2026, 10, 13, 9, 30));
     expect(h[1].titulo, 'Manual fictício de contratos');
-    expect(h[1].devolucao, isNull);
+    expect(h[1].entrega, isNull);
     expect(lerHistoricoBiblioteca('{"rows":[]}'), isEmpty);
     expect(lerHistoricoBiblioteca('<html>erro</html>'), isNull);
+  });
+
+  test('empréstimo ativo: dataEntrega no futuro é o prazo, não a devolução', () {
+    const json = '{"rows":[{"dataRetirada":"24/11/2026 15:10:00","dataEntrega":"04/12/2026 00:00:00","nome":"Livro de teste /"}]}';
+    final e = lerHistoricoBiblioteca(json)!.single;
+    final agora = DateTime(2026, 11, 29, 10);
+    expect(e.comVoce(agora), isTrue);
+    expect(e.comVoce(DateTime(2026, 12, 4, 18)), isTrue, reason: 'no próprio dia do prazo ainda está com a pessoa');
+    expect(e.comVoce(DateTime(2026, 12, 5, 8)), isFalse);
   });
 
   test('páginas da Biblioteca contam como logadas; login do portal não', () {
@@ -60,3 +69,4 @@ void main() {
     expect(classificar(Sistema.biblioteca, Uri.parse('https://sistemas.ufac.br/eticket/')), EstadoPagina.outra);
   });
 }
+

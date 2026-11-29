@@ -38,23 +38,33 @@ class Exemplar {
 
 /// Um empréstimo do histórico da pessoa. Fica só no celular.
 class EmprestimoHistorico {
-  const EmprestimoHistorico({required this.titulo, required this.retirada, this.devolucao});
+  const EmprestimoHistorico({required this.titulo, required this.retirada, this.entrega});
 
   final String titulo;
   final DateTime retirada;
 
-  /// Null enquanto o livro não foi devolvido.
-  final DateTime? devolucao;
+  /// O campo `dataEntrega` do site. No empréstimo ativo é o PRAZO de devolução (data futura); depois do prazo
+  /// o app trata como devolvido. Pode vir vazio. Arthur acha que, na devolução, o site troca pelo dia real
+  /// (ainda não confirmado).
+  final DateTime? entrega;
 
   Map<String, Object?> paraMapa() => {
         't': titulo,
         'r': retirada.toIso8601String(),
-        'd': devolucao?.toIso8601String(),
+        'd': entrega?.toIso8601String(),
       };
+
+  static DateTime _dia(DateTime d) => DateTime(d.year, d.month, d.day);
+
+  /// Ainda está com a pessoa: sem data de entrega, ou com a data de hoje em diante (é o prazo).
+  bool comVoce(DateTime agora) => entrega == null || !_dia(entrega!).isBefore(_dia(agora));
+
+  /// Prazo de devolução informado pelo site, enquanto o livro está com a pessoa. O app nunca calcula prazo.
+  DateTime? prazo(DateTime agora) => comVoce(agora) ? entrega : null;
 
   static EmprestimoHistorico deMapa(Map<String, dynamic> m) => EmprestimoHistorico(
         titulo: m['t'] as String,
         retirada: DateTime.parse(m['r'] as String),
-        devolucao: m['d'] == null ? null : DateTime.parse(m['d'] as String),
+        entrega: m['d'] == null ? null : DateTime.parse(m['d'] as String),
       );
 }

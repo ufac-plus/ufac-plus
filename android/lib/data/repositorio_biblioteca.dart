@@ -8,6 +8,7 @@ import '../session/regras_sessao.dart';
 import '../session/sessao.dart';
 import 'banco.dart';
 import 'biblioteca.dart';
+import 'lembrete_devolucao.dart';
 import 'repositorio_portal.dart';
 
 enum ResultadoBiblioteca { ok, sessaoExpirada, falhou }
@@ -80,6 +81,8 @@ class RepositorioBiblioteca extends ChangeNotifier {
     final lista = html == null ? null : lerHistoricoBiblioteca(html);
     if (lista != null) {
       historico = lista;
+      // Prazo novo do site (ex.: renovação) e livro devolvido atualizam o "Lembrar devolução".
+      await LembretesDevolucao.instancia.sincronizar(lista);
       historicoLidoEm = DateTime.now();
       await Banco.gravar(
         _chaveHistorico,

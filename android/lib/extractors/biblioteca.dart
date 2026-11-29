@@ -98,7 +98,7 @@ List<EmprestimoHistorico>? lerHistoricoBiblioteca(String resposta) {
           // "Título /" fica sem a barra solta do fim.
           titulo: nome.replaceAll(RegExp(r'\s*/\s*$'), ''),
           retirada: retirada,
-          devolucao: _dataHora(r['dataEntrega']),
+          entrega: _dataHora(r['dataEntrega']),
         ),
       );
     }

@@ -312,3 +312,9 @@ Prints dos temas: `flutter test test/visual_test.dart --update-goldens --tags vi
 - **Atualização:** ao abrir o app e a cada leitura dos horários (o widget escuta os repositórios). "Sair" e "Limpar dados salvos" zeram as aulas, e o widget volta para "Ainda não li seus horários". O Android relê o arquivo a cada 30 min (o mínimo), para trocar de dia depois da meia-noite.
 - **Tema:** cores dos tokens do app em `values/` e `values-night/` (segue o tema do celular). Para professor, mostra as aulas do Portal do Professor, com as mesmas cores.
 - **Receiver exportado**, como pede o `home_widget`: um pedido de fora só faz o widget reler o arquivo local.
+
+## 2026-11-29: Android 0.1.16 — Biblioteca: prazo do site e "Lembrar devolução" (issue #8)
+- **Erro achado com empréstimo real:** o livro com Arthur aparecia "Devolvido". O campo `dataEntrega` do histórico, no empréstimo ativo, é o PRAZO (retirada 24/11/2026, `dataEntrega` 04/12/2026), e o app lia como data de devolução. Reproduzido com teste antes de corrigir.
+- **Regra nova:** "Com você" = `dataEntrega` vazia ou de hoje em diante (o prazo, mostrado como "devolver até"). Data que já passou = "Devolvido". Ainda não confirmado: se, na devolução, o site troca o campo pelo dia real, e como aparece um livro atrasado (hoje ele apareceria como "Devolvido"). Conferir quando Arthur devolver o livro.
+- **Lembrar devolução** (decisão de Arthur em 28/11/2026: usar o prazo do site, em vez de a pessoa digitar): botão em cada livro "Com você"; avisa 2 dias antes, às 9h. Sem prazo no site, a pessoa escolhe a data. O app nunca calcula prazo. Se faltam menos de 2 dias, não agenda e diz até quando devolver.
+- **Agenda:** IDs a partir de 7300 (Classroom 7100–7106, refeição 7200–7241). Guardado no cofre do celular; a cada leitura do histórico segue o prazo novo (renovação) e larga o livro devolvido; refeita ao abrir o app; "Sair" apaga. A renovação dentro do app continua parada.

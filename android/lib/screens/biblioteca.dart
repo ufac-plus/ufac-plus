@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../config.dart';
 import '../data/biblioteca.dart';
+import '../data/lembrete_devolucao.dart';
 import '../data/repositorio_biblioteca.dart';
 import '../theme/app_cores.dart';
 import '../theme/app_medidas.dart';
@@ -66,7 +67,8 @@ class _TelaBibliotecaState extends State<TelaBiblioteca> {
       builder: (context, _) {
         final repo = RepositorioBiblioteca.instancia;
         final historico = repo.historico;
-        final comVoce = historico?.where((e) => e.devolucao == null).toList() ?? const <EmprestimoHistorico>[];
+        final agora = DateTime.now();
+        final comVoce = historico?.where((e) => e.comVoce(agora)).toList() ?? const <EmprestimoHistorico>[];
         return ListaDaTela(
           aoAtualizar: () => _lerHistorico(),
           children: [
@@ -121,7 +123,13 @@ class _TelaBibliotecaState extends State<TelaBiblioteca> {
                     for (final e in comVoce) ...[
                       const SizedBox(height: 10),
                       Text(e.titulo, style: AppTexto.corpoForte, maxLines: 2, overflow: TextOverflow.ellipsis),
-                      Text('Retirado em ${_dia(e.retirada)}', style: AppTexto.apoio.copyWith(color: c.secundario)),
+                      Text(
+                        e.prazo(agora) == null
+                            ? 'Retirado em ${_dia(e.retirada)}'
+                            : 'Retirado em ${_dia(e.retirada)} · devolver até ${_dia(e.prazo(agora)!)}',
+                        style: AppTexto.apoio.copyWith(color: c.secundario),
+                      ),
+                      _BotaoLembrarDevolucao(emprestimo: e),
                     ],
                     const SizedBox(height: 12),
                     BotaoContorno(
@@ -276,6 +284,9 @@ class _LinhaEmprestimo extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.cores;
     final e = emprestimo;
+    final agora = DateTime.now();
+    final comVoce = e.comVoce(agora);
+    final prazo = e.prazo(agora);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
@@ -288,16 +299,18 @@ class _LinhaEmprestimo extends StatelessWidget {
                 Text(e.titulo, style: AppTexto.corpoForte, maxLines: 2, overflow: TextOverflow.ellipsis),
                 const SizedBox(height: 2),
                 Text(
-                  e.devolucao == null
+                  prazo != null
+                      ? 'Retirado em ${_dia(e.retirada)} · devolver até ${_dia(prazo)}'
+                      : comVoce || e.entrega == null
                       ? 'Retirado em ${_dia(e.retirada)}'
-                      : '${_dia(e.retirada)} a ${_dia(e.devolucao!)}',
+                      : '${_dia(e.retirada)} a ${_dia(e.entrega!)}',
                   style: AppTexto.apoio.copyWith(color: c.secundario),
                 ),
               ],
             ),
           ),
           const SizedBox(width: 8),
-          e.devolucao == null
+          comVoce
               ? Selo(texto: 'Com você', cor: c.chipTexto, fundo: c.chipFundo)
               : Selo(texto: 'Devolvido', cor: c.verde, fundo: c.verdeFundo),
         ],
@@ -583,6 +596,66 @@ class _LinhaExemplar extends StatelessWidget {
               : Selo(texto: e.situacao, cor: c.chipTexto, fundo: c.chipFundo),
         ],
       ),
+    );
+  }
+}
+
+/// "Lembrar devolução" (issue #8): usa o prazo que a Biblioteca informa; sem ele, a pessoa escolhe a data.
+/// O app nunca calcula prazo.
+class _BotaoLembrarDevolucao extends StatelessWidget {
+  const _BotaoLembrarDevolucao({required this.emprestimo});
+
+  final EmprestimoHistorico emprestimo;
+
+  Future<void> _ligar(BuildContext context) async {
+    final mensageiro = ScaffoldMessenger.of(context);
+    final agora = DateTime.now();
+    var prazo = emprestimo.prazo(agora);
+    if (prazo == null) {
+      final hoje = DateTime(agora.year, agora.month, agora.day);
+      prazo = await showDatePicker(
+        context: context,
+        helpText: 'Até quando devolver?',
+        firstDate: hoje,
+        lastDate: DateTime(hoje.year, hoje.month + 6, hoje.day),
+      );
+      if (prazo == null) return;
+    }
+    final agendou = await LembretesDevolucao.instancia.ligar(emprestimo, prazo);
+    mensageiro
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(
+          agendou
+              ? 'Pronto: aviso $diasAntesDevolucao dias antes, às ${horaAvisoDevolucao}h.'
+              : 'Faltam menos de $diasAntesDevolucao dias: devolva ou renove até ${_dia(prazo)}.',
+        ),
+      ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cores;
+    return ListenableBuilder(
+      listenable: LembretesDevolucao.instancia,
+      builder: (context, _) {
+        final lembrete = LembretesDevolucao.instancia.doEmprestimo(emprestimo);
+        return Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            style: TextButton.styleFrom(foregroundColor: c.navAtivo, minimumSize: const Size(44, 44)),
+            icon: Icon(lembrete == null ? Icons.notifications_none_rounded : Icons.notifications_active_rounded),
+            label: Text(
+              lembrete == null
+                  ? 'Lembrar devolução'
+                  : 'Lembrete ligado (prazo ${_dia(lembrete.prazo)}) · desligar',
+            ),
+            onPressed: () => lembrete == null
+                ? _ligar(context)
+                : LembretesDevolucao.instancia.desligar(emprestimo),
+          ),
+        );
+      },
     );
   }
 }

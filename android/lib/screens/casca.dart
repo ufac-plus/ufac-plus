@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/atualizacoes.dart';
 import '../data/aviso_monitoria.dart';
 import '../data/classroom.dart';
+import '../data/lembrete_devolucao.dart';
 import '../data/lembrete_refeicao.dart';
 import '../data/perfil.dart';
 import '../data/repositorio_biblioteca.dart';
@@ -54,6 +55,7 @@ class _CascaState extends State<Casca> with WidgetsBindingObserver {
     Atualizacoes.instancia.aoAbrirApp();
     // Widget "Aulas de hoje": regrava os próximos dias e passa a acompanhar as leituras, o Sair e o Limpar.
     WidgetHorarios.instancia.iniciar();
+    LembretesDevolucao.instancia.aoAbrirApp();
   }
 
   @override
