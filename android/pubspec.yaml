@@ -17,6 +17,7 @@ dependencies:
   flutter_map: ^8.3.2
   flutter_secure_storage: ^11.2.0
   google_sign_in: ^7.2.0
+  home_widget: ^0.10.0
   html: ^0.15.7
   image_cropper: ^13.0.0
   image_picker: ^1.2.4

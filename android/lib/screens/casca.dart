@@ -9,6 +9,7 @@ import '../data/repositorio_biblioteca.dart';
 import '../data/repositorio_portal.dart';
 import '../data/repositorio_professor.dart';
 import '../data/repositorio_ru.dart';
+import '../data/widget_horarios.dart';
 import '../theme/app_medidas.dart';
 import '../ui/barra_inferior.dart';
 import '../ui/tela_atual.dart';
@@ -51,6 +52,8 @@ class _CascaState extends State<Casca> with WidgetsBindingObserver {
       AvisoMonitoria.instancia.conferir();
     }
     Atualizacoes.instancia.aoAbrirApp();
+    // Widget "Aulas de hoje": regrava os próximos dias e passa a acompanhar as leituras, o Sair e o Limpar.
+    WidgetHorarios.instancia.iniciar();
   }
 
   @override

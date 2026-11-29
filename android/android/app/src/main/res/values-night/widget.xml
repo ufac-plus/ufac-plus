@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mesmos tokens no tema escuro. -->
+<resources>
+    <color name="widget_fundo">#141B2A</color>
+    <color name="widget_texto">#E9EEF6</color>
+    <color name="widget_destaque">#8DB4FF</color>
+</resources>

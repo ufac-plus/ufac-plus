@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tokens do app (lib/theme/app_cores.dart): surface, text e navActive do tema claro. -->
+<resources>
+    <color name="widget_fundo">#FFFFFF</color>
+    <color name="widget_texto">#0E1726</color>
+    <color name="widget_destaque">#0B4FA8</color>
+    <string name="widget_horarios_nome">Aulas de hoje</string>
+    <string name="widget_horarios_descricao">Suas aulas do dia, com disciplina e horário</string>
+</resources>

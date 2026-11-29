@@ -305,3 +305,10 @@ Prints dos temas: `flutter test test/visual_test.dart --update-goldens --tags vi
 - **Tela:** no Menu, com a fonte, a data da conferência e o botão "Abrir o PDF oficial". Semestres já encerrados somem.
 - **Aviso:** faixa na Início na véspera do começo de cada etapa e na véspera do último dia de cada prazo, com chave em Configurações (ligada por padrão). Dias sem aula não repetem o aviso de feriado.
 - **Ainda não mudou:** os dias sem aula do calendário não entram em `semAulaPorFeriado` (Próxima aula e lembrete de refeição seguem só a lista de feriados), e o 19/11/2026, que o calendário não marca, continua como feriado.
+
+## 2026-11-29: Android 0.1.16 — widget "Aulas de hoje" (issue #15)
+- **Como:** `home_widget` só como ponte e widget nativo em Kotlin (`WidgetHorarios.kt`). O app monta em Dart, dia a dia, os próximos 60 dias (validade de cada aula e feriados já resolvidos, `lib/data/widget_horarios.dart`) e grava num arquivo do próprio app; o widget só lê a data de hoje. Sem rede, sem tarefa nos sites da Ufac.
+- **O que mostra:** "Hoje · [data]" e as aulas em ordem (horário em negrito e disciplina), sem contagem regressiva. Estados: "Ainda não li seus horários…", "Sem aula hoje.", "Feriado · [nome]. Sem aulas." e "Abra o UFAC+ para atualizar os horários." (depois de 60 dias sem abrir o app). Nunca matrícula, QR, saldo ou CPF.
+- **Atualização:** ao abrir o app e a cada leitura dos horários (o widget escuta os repositórios). "Sair" e "Limpar dados salvos" zeram as aulas, e o widget volta para "Ainda não li seus horários". O Android relê o arquivo a cada 30 min (o mínimo), para trocar de dia depois da meia-noite.
+- **Tema:** cores dos tokens do app em `values/` e `values-night/` (segue o tema do celular). Para professor, mostra as aulas do Portal do Professor, com as mesmas cores.
+- **Receiver exportado**, como pede o `home_widget`: um pedido de fora só faz o widget reler o arquivo local.
