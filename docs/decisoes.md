@@ -334,3 +334,9 @@ Prints dos temas: `flutter test test/visual_test.dart --update-goldens --tags vi
 - Testado no celular encerrando só a sessão do eTICKET. O aviso de "página carregada" chegava com o documento em branco e o formulário só aparecia cerca de 0,7 s depois; o app desistia. Agora espera o formulário (até uns 6 s) e envia uma única vez (`EnvioDoLogin`, usado na leitura escondida e nas páginas abertas na tela).
 - Com isso, o envio chegou ao eTICKET e o site respondeu "inválido" para a senha guardada. A causa dessa recusa ainda não está confirmada.
 - Senha recusada passa a valer por site e fica registrada no cofre: não é reenviada ao reabrir o app e não desliga o login automático do outro site. Entrar à mão de novo libera.
+
+## 2026-12-03: Android 0.1.16 — widget "UFAC+ hoje" (issue #15)
+
+- Mostra um destaque (aula agora ou a próxima), o resto do dia, a próxima refeição com o cardápio (só o lido no próprio dia) e até 3 avisos: livro da Biblioteca, atividades do Classroom e o próximo dia sem aula. O tamanho escolhido na tela inicial decide o que cabe.
+- Saldo do RU, matrícula e QR ficam de fora: a tela inicial qualquer um vê.
+- Dias sem aula no widget: lista de feriados do app mais o calendário da Ufac (dias sem aula e recesso até a "Volta às aulas"). "Próxima aula" da Início e lembretes de refeição ainda não usam o calendário.

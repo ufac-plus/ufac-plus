@@ -92,6 +92,29 @@ SemestreCalendario? semestreAtual(DateTime agora, [List<SemestreCalendario>? lis
   return null;
 }
 
+/// O motivo de não haver aula no dia, segundo o calendário da Ufac: dia sem aula, recesso acadêmico ou o
+/// intervalo entre o recesso e a "Volta às aulas". Null se o calendário não diz nada.
+String? semAulaNoCalendario(DateTime dia, [List<SemestreCalendario>? lista]) {
+  final d = _soDia(dia);
+  for (final s in lista ?? semestresCalendario) {
+    for (final e in s.etapas) {
+      final recesso = e.nome.startsWith('Recesso');
+      if (e.tipo != TipoEtapa.semAula && !recesso) continue;
+      var fim = e.fim;
+      if (recesso) {
+        final volta = s.etapas.where((v) => v.nome == 'Volta às aulas').firstOrNull;
+        if (volta != null) fim = DateTime(volta.inicio.year, volta.inicio.month, volta.inicio.day - 1);
+      }
+      // O que está dentro de outro período (Carnaval no meio do recesso) vale pelo próprio nome.
+      if (recesso && s.etapas.any((o) => o.tipo == TipoEtapa.semAula && !d.isBefore(o.inicio) && !d.isAfter(o.fim))) {
+        continue;
+      }
+      if (!d.isBefore(e.inicio) && !d.isAfter(fim)) return e.nome;
+    }
+  }
+  return null;
+}
+
 class AvisoCalendario {
   const AvisoCalendario(this.titulo, this.texto);
   final String titulo, texto;

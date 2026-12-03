@@ -1,9 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Tokens do app (lib/theme/app_cores.dart): surface, text e navActive do tema claro. -->
+<!-- Tokens do app (lib/theme/app_cores.dart), tema claro. -->
 <resources>
     <color name="widget_fundo">#FFFFFF</color>
     <color name="widget_texto">#0E1726</color>
+    <color name="widget_secundario">#536074</color>
+    <color name="widget_borda">#E3E8F0</color>
     <color name="widget_destaque">#0B4FA8</color>
-    <string name="widget_horarios_nome">Aulas de hoje</string>
-    <string name="widget_horarios_descricao">Suas aulas do dia, com disciplina e horário</string>
+    <color name="widget_primaria">#0B4FA8</color>
+    <color name="widget_na_primaria">#D3E1F7</color>
+    <color name="widget_branco">#FFFFFF</color>
+    <color name="widget_ambar">#F2A516</color>
+    <color name="widget_no_ambar">#1A1300</color>
+    <color name="widget_chip">#FFF1D6</color>
+    <color name="widget_no_chip">#7A4A00</color>
+    <color name="widget_verde">#1F7A44</color>
+    <string name="widget_horarios_nome">UFAC+ hoje</string>
+    <string name="widget_horarios_descricao">Aulas, refeição do RU e prazos do dia</string>
 </resources>

@@ -3,5 +3,13 @@
 <resources>
     <color name="widget_fundo">#141B2A</color>
     <color name="widget_texto">#E9EEF6</color>
+    <color name="widget_secundario">#9AA6BA</color>
+    <color name="widget_borda">#232D40</color>
     <color name="widget_destaque">#8DB4FF</color>
+    <color name="widget_primaria">#16438C</color>
+    <color name="widget_na_primaria">#C6D7F4</color>
+    <color name="widget_ambar">#F5B23A</color>
+    <color name="widget_chip">#3A2A0A</color>
+    <color name="widget_no_chip">#F8C76A</color>
+    <color name="widget_verde">#7BD69E</color>
 </resources>
