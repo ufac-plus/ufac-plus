@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/metricas.dart';
 import '../data/historico.dart';
 import '../data/repositorio_ru.dart';
 import '../session/regras_sessao.dart';
@@ -26,6 +27,7 @@ class _TelaHistoricoState extends State<TelaHistorico> {
   @override
   void initState() {
     super.initState();
+    metricasDoApp.usouArea('historico');
     _atualizar();
   }
 

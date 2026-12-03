@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'data/foto_perfil.dart';
+import 'data/metricas.dart';
 import 'data/perfil.dart';
 import 'data/preferencias.dart';
 import 'data/repositorio_portal.dart';
@@ -21,6 +22,8 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   final loginConcluido = await Sessao.instancia.loginConcluido();
+  // A escolha sobre as estatísticas vale mesmo depois do "Sair", então é lida sempre.
+  await metricasDoApp.carregar();
   if (loginConcluido) {
     await ServicoPdf.limparTemporarios();
     await Preferencias.instancia.carregar();

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/metricas.dart';
 import '../data/aviso_monitoria.dart';
 import '../data/editais.dart';
 import '../data/editais_horas.dart';
@@ -33,6 +34,7 @@ class _TelaEditaisState extends State<TelaEditais> {
   @override
   void initState() {
     super.initState();
+    metricasDoApp.usouArea('editais');
     _carregar(_fonte);
   }
 

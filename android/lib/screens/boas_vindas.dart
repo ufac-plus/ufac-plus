@@ -45,13 +45,13 @@ class TelaBoasVindas extends StatelessWidget {
                           _Garantia(
                             icone: Icons.lock_rounded,
                             titulo: 'Sua senha fica com a Ufac',
-                            texto: 'Você entra na página oficial. O app nunca vê nem guarda sua senha.',
+                            texto: 'Você entra na página oficial. A senha vai só para a Ufac; se quiser, fica cifrada neste celular.',
                           ),
                           SizedBox(height: 14),
                           _Garantia(
                             icone: Icons.smartphone_rounded,
                             titulo: 'Seus dados ficam no seu celular',
-                            texto: 'Sem servidor, sem propaganda, sem enviar nada a terceiros.',
+                            texto: 'Sem propaganda. O app só compartilha estatísticas anônimas de uso, e dá para desligar.',
                           ),
                         ],
                       ),

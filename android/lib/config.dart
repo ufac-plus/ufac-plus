@@ -106,6 +106,12 @@ const contatoEmail = String.fromEnvironment('CONTATO_EMAIL');
 // Repositório público com os APKs ("dono/nome"). Também vem do build.
 const repositorioAtualizacoes = String.fromEnvironment('ATUALIZACOES_REPO');
 
+// Métricas anônimas de uso (issue #25): o Worker do projeto só soma contadores. Pode trocar no build.
+const urlMetricas = String.fromEnvironment(
+  'METRICAS_URL',
+  defaultValue: 'https://ufac-plus-ios.ufacplus.workers.dev/metricas',
+);
+
 // Faltas: 16 numa disciplina de 72 h (as de Direito); a 17ª reprova (decisão de Arthur, 23/11/2026).
 // Escala com a carga: 36 h → 8, 54 h → 12, 72 h → 16, 108 h → 24. Sem a carga lida, vale 16 como estimativa.
 const limiteFaltas = 16;

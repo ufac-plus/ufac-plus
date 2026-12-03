@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../config.dart';
+import 'metricas.dart';
 
 /// Escolhas da pessoa. Ficam fora do cache, para "Limpar dados salvos" não apagá-las.
 class Preferencias extends ChangeNotifier {
@@ -34,6 +35,11 @@ class Preferencias extends ChangeNotifier {
   /// Lembrete 15 min antes da refeição (issue #14): desligado até a pessoa pedir. Almoço vem marcado.
   bool lembrarRefeicao = false;
   Set<Refeicao> refeicoesLembrete = {Refeicao.almoco};
+  /// Estatísticas anônimas de uso (issue #25): ligada por padrão, com chave para desligar. A escolha mora
+  /// em [metricasDoApp], fora do cofre, para continuar valendo depois do "Sair".
+  bool get compartilharMetricas => metricasDoApp.ligado;
+
+  bool get avisoMetricasPendente => metricasDoApp.carregado && !metricasDoApp.avisoVisto;
 
   Future<void> carregar() async {
     tema = ThemeMode.values.asNameMap()[await _cofre.read(key: _chaveTema)] ?? ThemeMode.system;
@@ -47,6 +53,7 @@ class Preferencias extends ChangeNotifier {
     if (salvas != null) {
       refeicoesLembrete = Refeicao.values.where((r) => salvas.split(',').contains(r.name)).toSet();
     }
+    await metricasDoApp.carregar();
     notifyListeners();
   }
 
@@ -96,6 +103,13 @@ class Preferencias extends ChangeNotifier {
     refeicoesLembrete = novas;
     notifyListeners();
     await _cofre.write(key: _chaveRefeicoes, value: novas.map((r) => r.name).join(','));
+  }
+
+  Future<void> definirCompartilharMetricas(bool novo) async {
+    final gravar = metricasDoApp.escolher(novo);
+    notifyListeners();
+    await gravar;
+    notifyListeners();
   }
 
   void limpar() {

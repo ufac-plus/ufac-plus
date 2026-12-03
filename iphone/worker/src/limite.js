@@ -28,12 +28,13 @@ export function zerarLimiteEmMemoria() {
   contadores.clear();
 }
 
-/** true = pode seguir. O IP só é usado como chave do contador; não é guardado nem registrado. */
-export async function dentroDoLimite(pedido, env) {
+/** true = pode seguir. O IP só é usado como chave do contador; não é guardado nem registrado.
+ *  `binding` escolhe o limite da Cloudflare (padrão: LIMITE_GOOGLE; as métricas usam LIMITE_METRICAS). */
+export async function dentroDoLimite(pedido, env, binding = env.LIMITE_GOOGLE) {
   const ip = pedido.headers.get('CF-Connecting-IP') ?? 'sem-ip';
-  if (env.LIMITE_GOOGLE?.limit) {
+  if (binding?.limit) {
     try {
-      const { success } = await env.LIMITE_GOOGLE.limit({ key: ip });
+      const { success } = await binding.limit({ key: ip });
       return success;
     } catch {
       // binding fora do ar: cai no contador em memória em vez de liberar tudo

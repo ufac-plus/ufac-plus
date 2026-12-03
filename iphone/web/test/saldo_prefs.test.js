@@ -41,6 +41,14 @@ describe('preferências e agenda de monitoria', () => {
     expect(p.saldoBaixo).toBe(true);
   });
 
+  test('estatísticas anônimas (issue #25) vêm ligadas, também para quem já tinha preferências, e desligar fica salvo', async () => {
+    expect((await lerPrefs()).metricas).toBe(true);
+    gravados.prefs = { tema: 'claro' };
+    expect((await lerPrefs()).metricas).toBe(true);
+    gravados.prefs = { tema: 'claro', metricas: false };
+    expect((await lerPrefs()).metricas).toBe(false);
+  });
+
   test('a agenda leva só o sim/não da monitoria', () => {
     const base = { aulas: false, refeicoes: [], classroom: false };
     expect(montarAgenda({ prefs: { avisos: { ...base, monitoria: true } }, agora: new Date(2026, 10, 10) }).monitoria).toBe(true);

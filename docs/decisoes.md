@@ -345,3 +345,23 @@ Prints dos temas: `flutter test test/visual_test.dart --update-goldens --tags vi
 
 - Depois de Arthur entrar à mão no eTICKET (o que regrava a senha), a sessão do eTICKET foi encerrada numa versão temporária: o app esperou o formulário, enviou uma vez e entrou sozinho. A recusa anterior indica que a senha que estava guardada não valia no eTICKET.
 - Falta conferir: o Portal entrar sozinho com a senha regravada (há um só par CPF e senha para os dois sites).
+## 2026-12-03: estatísticas anônimas de uso (issue #25)
+Arthur e Matheus decidiram coletar métricas mínimas para acompanhar o uso, sem dado que identifique a pessoa. Muda a regra 3 do `CLAUDE.md`.
+- **O que vai:** um aviso `dia` (no máximo um por dia, ao sair do app) e um aviso `login` (uma vez por instalação). Campos: plataforma, versão, perfil, curso, período e as áreas abertas no dia (sim/não, numa lista fixa). Nada de nome, CPF, matrícula, QR, senha, cookies, notas, faltas, saldo, foto ou ID.
+- **Por que sem ID:** "usuários por dia" é a contagem de avisos `dia` do dia, porque cada aparelho manda no máximo um; "quantos já entraram" é a soma dos avisos `login`. Não precisa de identificador nenhum.
+- **Onde fica:** no Worker do iPhone (`POST /metricas`; o Android não manda `Origin`, o PWA manda e recebe CORS), num banco D1 com uma tabela só de contadores (`dia, tipo, dimensao, valor, n`). Sem linha por pessoa, sem IP, sem horário. Curso e período são somados juntos (`curso_periodo`); nenhum outro cruzamento, para não apontar alguém num curso pequeno. O campus ficou de fora: o Portal não mostra.
+- **Consulta:** `GET /metricas/resumo?dias=30` com `Authorization: Bearer <METRICAS_SENHA>` devolve total de logins, ativos por dia e somas por plataforma, versão, perfil, curso, curso + período e área.
+- **Painel:** `https://ufac-plus-ios.ufacplus.workers.dev/metricas/painel` (`iphone/worker/src/painel.js`) mostra o mesmo resumo em cartões e gráficos (7, 30 ou 90 dias). A página não traz dado nenhum: pede a senha das métricas, guarda só no navegador de quem olha e lê o resumo do próprio Worker. Sem nada de fora (CSP com nonce, sem CDN), sem indexação e sem cache.
+- **Chave:** "Compartilhar estatísticas anônimas de uso", ligada por padrão (escolha de Matheus), nas Configurações dos dois apps. Desligada, não manda nem guarda nada.
+- **Marcas locais fora do que o "Sair" apaga** (Android: `metricas.json` na pasta privada; iPhone: `localStorage`), senão a mesma instalação contaria o login de novo a cada saída.
+- Limite de 30 avisos por minuto por IP (`LIMITE_METRICAS`), e o Worker recusa campos fora da lista e curso com números.
+- **No ar desde 03/12/2026:** banco D1 `ufac-plus-metricas` criado, migração aplicada, segredo `METRICAS_SENHA` gravado e Worker publicado. Uma cópia da senha fica em `iphone/worker/.dev.vars` (fora do git). Para ver os números: `sh iphone/worker/scripts/ver-metricas.sh` (ou `... 7` para 7 dias). Os apps só começam a mandar avisos na próxima versão (Android 0.1.16 e iPhone 1.9).
+
+
+## 2026-12-03: Android 0.1.16 — ajustes nas estatísticas anônimas (issue #25)
+
+- Trazidas do PR 27 (Matheus) para a branch, com três ajustes no Android:
+  1. As boas-vindas deixaram de prometer "sem servidor, sem enviar nada" e "o app nunca vê nem guarda sua senha".
+  2. Nada é enviado antes de a pessoa responder ao aviso único da Início ("Entendi" ou "Desligar") ou mexer na chave. Mais restrito que o combinado (ligada por padrão): quem ignorar o aviso não conta. O iPhone não mudou.
+  3. A escolha fica fora do cofre (`metricas.json`): "Sair" não religa o que a pessoa desligou.
+- Limite do "anônimo": com poucos usuários, um dia com um único aviso mostra na prática os dados daquela pessoa.

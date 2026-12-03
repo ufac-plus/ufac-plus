@@ -8,7 +8,8 @@ import { loginConcluido } from './lib/sessao.js';
 import { avisar, html, ic, montar } from './ui/componentes.js';
 import { concluirRetornoDoGoogle } from './lib/classroom.js';
 import { registrar } from './lib/registro.js';
-import { URL_PORTAL_ALUNO, URL_PORTAL_PROFESSOR } from './lib/config.js';
+import { metricas } from './lib/metricas.js';
+import { URL_PORTAL_ALUNO, URL_PORTAL_PROFESSOR, URL_RECARGA, VERSAO } from './lib/config.js';
 
 const ABAS = {
   aluno: [
@@ -50,6 +51,7 @@ let telaAtual = null;
 
 export async function aplicarAparencia() {
   const prefs = await lerPrefs();
+  metricas.ligado = prefs.metricas !== false; // chave das Configurações (issue #25)
   const perfil = (await ler('perfil')) ?? 'aluno';
   const raiz = document.documentElement;
   raiz.dataset.perfil = perfil;
@@ -146,6 +148,7 @@ async function renderizar() {
   if (logado && (nome === 'boas-vindas' || !TELAS[nome])) nome = 'inicio';
   if (perfil === 'professor' && ['notas', 'relatorios', 'ru'].includes(nome)) nome = 'inicio';
   await aplicarAparencia();
+  if (logado) metricas.usouArea(nome); // só o nome da área (lista em lib/metricas.js)
 
   const modulo = await TELAS[nome]();
   if (minha !== geracao) return; // outra navegação começou enquanto esta carregava
@@ -279,6 +282,15 @@ document.addEventListener('visibilitychange', () => {
   ultimaAtualizacao = Date.now();
   telaAtual?.dispatchEvent(new CustomEvent('atualizar', { detail: { forcar: false } }));
 });
+// Métricas anônimas (issue #25): ao ir para o fundo, no máximo um aviso por dia. Só curso e período, nunca nome ou matrícula.
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'hidden' || !(await loginConcluido())) return;
+  const perfil = (await ler('perfil')) ?? 'aluno';
+  const id = perfil === 'professor' ? null : await ler('identificacao');
+  await metricas.aoSairDoApp({ versao: VERSAO, perfil, curso: id?.curso, periodo: id?.periodo });
+});
+// A recarga abre o eTICKET no Safari: conta só que a área foi usada.
+document.addEventListener('click', (e) => e.target.closest?.(`a[href="${URL_RECARGA}"]`) && metricas.usouArea('recarga'));
 // Toque nas abas (<a href="#/...">) e o voltar do iPhone mudam o hash.
 window.addEventListener('hashchange', renderizar);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', aplicarAparencia);

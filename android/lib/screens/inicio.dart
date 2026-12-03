@@ -399,6 +399,7 @@ Widget cabecalhoComFaixas(BuildContext context, DateTime agora, Widget cabecalho
     final calendario = Preferencias.instancia.avisarCalendario ? avisoCalendario(agora) : null;
     final monitoria = Preferencias.instancia.avisarMonitoria ? AvisoMonitoria.instancia.novo : null;
     final faixas = <Widget>[
+      if (Preferencias.instancia.avisoMetricasPendente) const _AvisoMetricas(),
       if (monitoria != null)
         FaixaAviso(
           icone: Icons.notifications_active_rounded,
@@ -474,6 +475,49 @@ Widget cabecalhoComFaixas(BuildContext context, DateTime agora, Widget cabecalho
     );
   },
 );
+
+/// Aviso único antes do primeiro envio das estatísticas anônimas (issue #25).
+class _AvisoMetricas extends StatelessWidget {
+  const _AvisoMetricas();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cores;
+    final estilo = TextButton.styleFrom(
+      foregroundColor: c.chipTexto,
+      minimumSize: const Size(AppMedidas.toqueMinimo, AppMedidas.toqueMinimo),
+    );
+    return Cartao(
+      cor: c.chipFundo,
+      preenchimento: const EdgeInsets.fromLTRB(AppMedidas.interno, 12, AppMedidas.interno, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'O UFAC+ quer contar o uso, sem identificar você: uma vez por dia vão curso, período, versão e '
+            'quais áreas foram abertas. Nunca nome, CPF, matrícula, notas ou saldo.',
+            style: AppTexto.apoio.copyWith(color: c.chipTexto),
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton(
+                style: estilo,
+                onPressed: () => Preferencias.instancia.definirCompartilharMetricas(false),
+                child: const Text('Desligar'),
+              ),
+              TextButton(
+                style: estilo,
+                onPressed: () => Preferencias.instancia.definirCompartilharMetricas(true),
+                child: const Text('Entendi'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 /// "Próxima refeição", que abre a aba RU. Depois do jantar é o café de amanhã: nunca mostra o café de hoje,
 /// que já passou, como se fosse o próximo (issue #21).

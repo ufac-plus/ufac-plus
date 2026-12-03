@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/metricas.dart';
 import '../config.dart';
 import '../data/classroom.dart';
 import '../data/lembrete_devolucao.dart';
@@ -102,7 +103,10 @@ class TelaMenu extends StatelessWidget {
               Icons.description_rounded,
               'Relatórios',
               () =>
-                  Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TelaRelatorios(comVoltar: true))),
+                  Navigator.of(context).push(MaterialPageRoute(builder: (_) {
+                    metricasDoApp.usouArea('relatorios');
+                    return const TelaRelatorios(comVoltar: true);
+                  })),
             ),
             _Atalho(Icons.campaign_rounded, 'Comunicações', () => _abrirComunicacoes(context)),
             _Atalho(

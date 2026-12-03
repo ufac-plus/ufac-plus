@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:screen_brightness/screen_brightness.dart';
 
+import '../data/metricas.dart';
 import '../data/repositorio_ru.dart';
 import '../theme/app_cores.dart';
 import '../theme/app_medidas.dart';
@@ -20,6 +21,7 @@ class _TelaQrState extends State<TelaQr> {
   @override
   void initState() {
     super.initState();
+    metricasDoApp.usouArea('qr');
     vibrarLeve();
     _brilho(() => ScreenBrightness.instance.setApplicationScreenBrightness(1));
   }

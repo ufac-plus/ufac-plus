@@ -158,7 +158,10 @@ class TelaConfiguracoes extends StatelessWidget {
           'O que fica guardado neste celular: sessão do Portal e do eTICKET, matrícula e número do QR '
           '(em armazenamento seguro), dados lidos da Ufac, foto de perfil e suas preferências. '
           'Se "Entrar sozinho" estiver ligado, também o CPF e a senha do ID Ufac, cifrados no cofre do '
-          'Android, usados só para entrar no site da Ufac. Nada é enviado a servidores do app.',
+          'Android, usados só para entrar no site da Ufac.\n\n'
+          'Estatísticas anônimas (dá para desligar aqui nas Configurações): uma vez por dia o app avisa ao '
+          'servidor do projeto que foi usado, com curso, período, perfil, versão e quais áreas foram abertas. '
+          'O servidor só soma contadores; nunca recebe nome, CPF, matrícula, QR, notas, saldo ou senha.',
         ),
         actions: [TextButton(onPressed: () => Navigator.of(dialogo).pop(), child: const Text('Fechar'))],
       ),
@@ -309,6 +312,26 @@ class TelaConfiguracoes extends StatelessWidget {
                 ),
               ),
               const _CartaoLembreteRefeicao(),
+              Cartao(
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Compartilhar estatísticas anônimas de uso', style: AppTexto.corpoForte),
+                          Text(
+                            'Uma vez por dia: curso, período, versão e quais áreas do app você abriu. '
+                            'Nunca nome, CPF, matrícula, notas ou saldo.',
+                            style: AppTexto.apoio.copyWith(color: c.secundario),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Switch(value: prefs.compartilharMetricas, onChanged: prefs.definirCompartilharMetricas),
+                  ],
+                ),
+              ),
               const _CartaoContas(),
               const _CartaoLoginAutomatico(),
               ItemLista(

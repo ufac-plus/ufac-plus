@@ -1,9 +1,13 @@
 // UFAC+ para iPhone: Worker sem armazenamento de dados pessoais e sem logs.
 // Rotas: /portal/* e /eticket/* (repasse), /push/* (inscrição de notificações).
+// Métricas: /metricas (aviso anônimo do Android, sem Origin, e do PWA), /metricas/resumo (com senha) e /metricas/painel
+// (página que lê o resumo). Ver src/metricas.js e src/painel.js.
 // Classroom: /google/* só troca e renova a autorização (ver src/google.js); o conteúdo vai do Google direto ao iPhone.
 import { cancelar, dispararAgendados, inscrever } from './agenda.js';
 import { desconectar, renovar, trocar } from './google.js';
 import { dentroDoLimite, respostaMuitosPedidos } from './limite.js';
+import { receberMetrica, resumoMetricas } from './metricas.js';
+import { paginaDoPainel } from './painel.js';
 import { listaDeOrigens } from './origens.js';
 import { repassar } from './repasse.js';
 
@@ -39,6 +43,14 @@ export default {
   async fetch(pedido, env) {
     const url = new URL(pedido.url);
     const origem = pedido.headers.get('Origin');
+
+    // O app Android não manda Origin; então as métricas aceitam pedido sem Origin, mas nunca de outro site.
+    // O painel é servido daqui mesmo; o navegador pode mandar a Origin do próprio Worker ao ler o resumo.
+    const semOrigemDeFora = !origem || origem === url.origin;
+    if (url.pathname === '/metricas/painel' && pedido.method === 'GET' && semOrigemDeFora) return paginaDoPainel();
+    if (url.pathname === '/metricas/resumo' && pedido.method === 'GET' && semOrigemDeFora) return resumoMetricas(pedido, env);
+    if (url.pathname === '/metricas' && !origem && pedido.method === 'POST') return receberMetrica(pedido, env);
+
     if (!origemPermitida(origem, env)) return new Response('Origem não permitida', { status: 403 });
 
     if (pedido.method === 'OPTIONS') {
@@ -55,7 +67,9 @@ export default {
     }
 
     let resposta;
-    if (url.pathname.startsWith('/google/') && !(await dentroDoLimite(pedido, env))) {
+    if (url.pathname === '/metricas' && pedido.method === 'POST') {
+      resposta = await receberMetrica(pedido, env);
+    } else if (url.pathname.startsWith('/google/') && !(await dentroDoLimite(pedido, env))) {
       resposta = respostaMuitosPedidos();
     } else if (url.pathname === '/push/chave') {
       resposta = Response.json({ chave: env.VAPID_PUBLICA });
