@@ -170,7 +170,7 @@ class Sessao extends ChangeNotifier {
 Future<PaginaLida> _lerComWebView(Sistema sistema, String endereco) async {
   // Login automático: no máximo uma tentativa por leitura, só com senha guardada pela pessoa. Uma tentativa
   // que enviou o login nunca é repetida, então a senha não vai duas vezes.
-  final login = await Credenciais.instancia.paraLoginAutomatico();
+  final login = await Credenciais.instancia.paraLoginAutomatico(eticket: sistema == Sistema.eticket);
   final prazos = prazosDasTentativas(sistema);
   var vez = 0;
   return comNovasTentativas(() => _umaLeitura(sistema, endereco, login, prazos[vez++]), vezes: prazos.length);
@@ -185,10 +185,14 @@ Future<PaginaLida> _umaLeitura(Sistema sistema, String endereco, (String, String
     if (!fim.isCompleted) fim.complete(p);
   }
 
+  final envio = login == null
+      ? null
+      : EnvioDoLogin(eticket: sistema == Sistema.eticket, cpf: login.$1, senha: login.$2);
   var tentouLogin = false, recarregou = false;
   // Sem resposta: repetível só se o login ainda não foi enviado.
-  PaginaLida semResposta() =>
-      tentouLogin ? const PaginaLida(ResultadoVerificacao.semResposta) : const PaginaLida.falhaDeRede();
+  PaginaLida semResposta() => envio?.enviou == true
+      ? const PaginaLida(ResultadoVerificacao.semResposta)
+      : const PaginaLida.falhaDeRede();
   var relogio = Timer(prazo, () => concluir(semResposta()));
   final webview = HeadlessInAppWebView(
     initialUrlRequest: URLRequest(url: WebUri(endereco)),
@@ -217,33 +221,39 @@ Future<PaginaLida> _umaLeitura(Sistema sistema, String endereco, (String, String
       switch (classificar(sistema, url)) {
         case EstadoPagina.logado:
           // Depois do login automático, o site pode cair na página inicial: volta para a pedida.
-          if (tentouLogin && !recarregou) {
+          if (envio?.enviou == true && !recarregou) {
             recarregou = true;
             await controle.loadUrl(urlRequest: URLRequest(url: WebUri(endereco)));
             return;
           }
           concluir(PaginaLida(ResultadoVerificacao.ativa, await controle.getHtml()));
         case EstadoPagina.naLogin:
-          if (login != null && !tentouLogin) {
-            tentouLogin = true;
-            relogio.cancel();
-            relogio = Timer(_prazoDoLogin, () => concluir(semResposta()));
-            final r = await controle.evaluateJavascript(
-              source: scriptLoginAutomatico(eticket: sistema == Sistema.eticket, cpf: login.$1, senha: login.$2),
-            );
-            if (r == 'enviado') return; // espera a próxima página
+          if (envio == null) {
             concluir(const PaginaLida(ResultadoVerificacao.expirada));
             return;
           }
-          // Já tentou e voltou para o login. Só desliga o login automático se a Ufac recusou a senha
-          // (senha trocada no site); se foi algo passageiro, a próxima leitura tenta de novo (issue #26).
-          if (tentouLogin) {
-            final recusou = await controle.evaluateJavascript(source: scriptLoginRecusado) == 'recusado';
-            if (recusou) Credenciais.instancia.falhou = true;
-            Registro.instancia.registrar('login', {
-              'sistema': sistema.name,
-              'resultado': recusou ? 'automático recusado' : 'automático voltou ao login',
-            });
+          if (!tentouLogin) {
+            tentouLogin = true;
+            relogio.cancel();
+            relogio = Timer(_prazoDoLogin, () => concluir(semResposta()));
+          }
+          final passo = await envio.aoCarregar((s) => controle.evaluateJavascript(source: s));
+          switch (passo) {
+            case PassoDoLogin.esperar:
+            case PassoDoLogin.enviado:
+              return; // espera a próxima página
+            case PassoDoLogin.semEnvio:
+              break;
+            // Voltou ao login. Só desliga o login automático se a Ufac recusou a senha (senha trocada no
+            // site); se foi algo passageiro, a próxima leitura tenta de novo (issue #26).
+            case PassoDoLogin.voltou:
+            case PassoDoLogin.recusado:
+              final recusou = passo == PassoDoLogin.recusado;
+              if (recusou) await Credenciais.instancia.marcarRecusa(eticket: sistema == Sistema.eticket);
+              Registro.instancia.registrar('login', {
+                'sistema': sistema.name,
+                'resultado': recusou ? 'automático recusado' : 'automático voltou ao login',
+              });
           }
           concluir(const PaginaLida(ResultadoVerificacao.expirada));
         case EstadoPagina.trocarSenha:

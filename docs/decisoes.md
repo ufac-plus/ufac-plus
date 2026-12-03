@@ -328,3 +328,9 @@ Prints dos temas: `flutter test test/visual_test.dart --update-goldens --tags vi
 ## 2026-12-03: Android 0.1.16 — PDF entra sozinho quando a sessão cai (issue #26)
 - **Depuração no celular** (registro temporário só com etapa e verdadeiro/falso, removido): o login automático em segundo plano funcionou. Com a sessão do Portal vencida, o app enviou a senha guardada e leu as Notas sem pedir nada.
 - **Falha achada no código e reproduzida com teste:** o download de PDF não passava pelo login automático; com a sessão vencida, pedia "entre no Portal". Agora lê o Portal em segundo plano (que entra com a senha guardada) e baixa de novo, uma vez.
+
+## 2026-12-03: Android 0.1.16 — login automático do eTICKET (issue #26)
+
+- Testado no celular encerrando só a sessão do eTICKET. O aviso de "página carregada" chegava com o documento em branco e o formulário só aparecia cerca de 0,7 s depois; o app desistia. Agora espera o formulário (até uns 6 s) e envia uma única vez (`EnvioDoLogin`, usado na leitura escondida e nas páginas abertas na tela).
+- Com isso, o envio chegou ao eTICKET e o site respondeu "inválido" para a senha guardada. A causa dessa recusa ainda não está confirmada.
+- Senha recusada passa a valer por site e fica registrada no cofre: não é reenviada ao reabrir o app e não desliga o login automático do outro site. Entrar à mão de novo libera.

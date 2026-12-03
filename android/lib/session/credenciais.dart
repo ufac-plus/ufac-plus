@@ -15,17 +15,34 @@ class Credenciais {
   static const _chaveCpf = 'login_cpf';
   static const _chaveSenha = 'login_senha';
   static const _chaveLigado = 'login_automatico';
+  static const _chaveRecusa = 'login_recusado';
 
   String? _cpf, _senha;
   bool _carregou = false;
 
-  /// Depois de uma senha recusada, para de tentar até a pessoa entrar de novo à mão.
-  bool falhou = false;
+  final Set<String> _recusas = {};
+
+  static String _sistema(bool eticket) => eticket ? 'eticket' : 'portal';
+
+  /// Algum site recusou a senha guardada.
+  bool get falhou => _recusas.isNotEmpty;
+
+  /// Senha recusada num site: ela não volta para lá até a pessoa entrar de novo à mão, mesmo depois de
+  /// fechar o app. O outro site continua entrando sozinho.
+  Future<void> marcarRecusa({required bool eticket}) async {
+    await _carregar();
+    _recusas.add(_sistema(eticket));
+    await _cofre.write(key: _chaveRecusa, value: _recusas.join(','));
+  }
 
   Future<void> _carregar() async {
     if (_carregou) return;
     _cpf = await _cofre.read(key: _chaveCpf);
     _senha = await _cofre.read(key: _chaveSenha);
+    final recusas = await _cofre.read(key: _chaveRecusa) ?? '';
+    _recusas
+      ..clear()
+      ..addAll(recusas.split(',').where((r) => r.isNotEmpty));
     _carregou = true;
   }
 
@@ -44,9 +61,10 @@ class Credenciais {
 
   /// (cpf, senha) para o login automático. Null se não houver, se a chave estiver desligada
   /// ou se a última tentativa foi recusada.
-  Future<(String, String)?> paraLoginAutomatico() async {
-    if (falhou || !await ligado()) return null;
+  Future<(String, String)?> paraLoginAutomatico({bool eticket = false}) async {
+    if (!await ligado()) return null;
     await _carregar();
+    if (_recusas.contains(_sistema(eticket))) return null;
     final cpf = _cpf, senha = _senha;
     return cpf == null || senha == null ? null : (cpf, senha);
   }
@@ -59,13 +77,19 @@ class Credenciais {
     _cpf = soDigitos;
     _senha = senha;
     _carregou = true;
-    falhou = false;
+    await _limparRecusas();
+  }
+
+  Future<void> _limparRecusas() async {
+    _recusas.clear();
+    await _cofre.delete(key: _chaveRecusa);
   }
 
   Future<void> esquecer({bool manterChave = false}) async {
     await _cofre.delete(key: _chaveCpf);
     await _cofre.delete(key: _chaveSenha);
     if (!manterChave) await _cofre.delete(key: _chaveLigado);
+    await _limparRecusas();
     _cpf = null;
     _senha = null;
     _carregou = true;
@@ -76,7 +100,7 @@ class Credenciais {
     _cpf = null;
     _senha = null;
     _carregou = false;
-    falhou = false;
+    _recusas.clear();
   }
 }
 
@@ -105,6 +129,7 @@ String scriptLoginAutomatico({required bool eticket, required String cpf, requir
   var f = p.form || u.form;
   if (!f) return 'sem-formulario';
   var b = f.querySelector('[type="submit"]');
+  window.__ufacmaisEnviado = true;
   if (b) { b.click(); } else { f.submit(); }
   return 'enviado';
 })();
@@ -162,23 +187,93 @@ bool? loginDaPagina(Uri url) {
   return null;
 }
 
+/// A página que avisou que carregou é a mesma em que o login acabou de ser enviado (aviso atrasado) ou
+/// ainda está em branco?
+const scriptPaginaDoEnvio = '''
+(function () {
+  if (location.href === 'about:blank' || !document.body || !document.body.innerHTML) return 'em-branco';
+  return window.__ufacmaisEnviado ? 'mesma' : 'outra';
+})();
+''';
+
+/// [esperar]: nada a concluir ainda. [enviado]: o login acabou de ir. [semEnvio]: não dá para preencher
+/// (sem formulário ou com CAPTCHA). [voltou] e [recusado]: depois do envio, o site mostrou o login de novo.
+enum PassoDoLogin { esperar, enviado, semEnvio, voltou, recusado }
+
+/// Um envio do login automático, usado pela leitura escondida e pelas páginas abertas na tela.
+/// Envia no máximo uma vez.
+class EnvioDoLogin {
+  EnvioDoLogin({required this.eticket, required this.cpf, required this.senha});
+
+  final bool eticket;
+  final String cpf, senha;
+
+  bool enviou = false;
+  bool _ocupado = false;
+
+  static const _vezes = 20;
+  static const _espera = Duration(milliseconds: 300);
+
+  /// Chamar a cada "página carregada" num endereço de login. No celular, o primeiro aviso pode chegar com o
+  /// documento ainda em branco e o formulário aparecer depois (issue #26): por isso espera até uns 6 s.
+  Future<PassoDoLogin> aoCarregar(Future<Object?> Function(String script) executar) async {
+    if (_ocupado) return PassoDoLogin.esperar;
+    _ocupado = true;
+    try {
+      if (enviou) {
+        final pagina = await executar(scriptPaginaDoEnvio);
+        if (pagina == 'mesma' || pagina == 'em-branco') return PassoDoLogin.esperar;
+        return await executar(scriptLoginRecusado) == 'recusado' ? PassoDoLogin.recusado : PassoDoLogin.voltou;
+      }
+      final script = scriptLoginAutomatico(eticket: eticket, cpf: cpf, senha: senha);
+      for (var i = 0; i < _vezes; i++) {
+        if (i > 0) await Future<void>.delayed(_espera);
+        final r = await executar(script);
+        if (r == 'enviado') {
+          enviou = true;
+          return PassoDoLogin.enviado;
+        }
+        // Só insiste quando o próprio script diz que nada foi enviado por falta do formulário.
+        if (r != 'sem-formulario') break;
+      }
+      return PassoDoLogin.semEnvio;
+    } finally {
+      _ocupado = false;
+    }
+  }
+}
+
 /// Login automático numa página oficial aberta na tela (issue #26): com a senha guardada, preenche e envia
-/// uma vez; se a página voltar ao login, para e deixa a pessoa digitar. Devolve true se enviou.
+/// uma vez; se a página voltar ao login, para e deixa a pessoa digitar.
 class EntradaAutomatica {
-  bool _tentou = false;
+  EnvioDoLogin? _envio;
+  Future<EnvioDoLogin?>? _preparo;
+
+  Future<EnvioDoLogin?> _preparar(bool eticket) async {
+    final login = await Credenciais.instancia.paraLoginAutomatico(eticket: eticket);
+    return login == null ? null : EnvioDoLogin(eticket: eticket, cpf: login.$1, senha: login.$2);
+  }
 
   /// Chamar no fim de cada carregamento. [executar] roda um script na página e devolve o resultado.
+  /// Devolve true enquanto o app está entrando (a tela não precisa pedir nada à pessoa).
   Future<bool> aoCarregar(Uri url, Future<Object?> Function(String script) executar) async {
     final eticket = loginDaPagina(url);
     if (eticket == null) return false;
-    if (_tentou) {
-      // Voltou ao login depois de enviar: só desliga se a Ufac recusou a senha.
-      if (await executar(scriptLoginRecusado) == 'recusado') Credenciais.instancia.falhou = true;
+    final envio = _envio ??= await (_preparo ??= _preparar(eticket));
+    if (envio == null) {
+      _preparo = null;
       return false;
     }
-    final login = await Credenciais.instancia.paraLoginAutomatico();
-    if (login == null) return false;
-    _tentou = true;
-    return await executar(scriptLoginAutomatico(eticket: eticket, cpf: login.$1, senha: login.$2)) == 'enviado';
+    switch (await envio.aoCarregar(executar)) {
+      case PassoDoLogin.esperar:
+      case PassoDoLogin.enviado:
+        return true;
+      case PassoDoLogin.recusado:
+        await Credenciais.instancia.marcarRecusa(eticket: eticket);
+        return false;
+      case PassoDoLogin.semEnvio:
+      case PassoDoLogin.voltou:
+        return false;
+    }
   }
 }
