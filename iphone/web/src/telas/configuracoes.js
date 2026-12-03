@@ -10,6 +10,7 @@ import { avisar, botaoRedondo, cabecalho, cabecalhoSecao, confirmar, faixa, html
 import { confirmarSaida, escolherFoto, fotoOuIniciais } from './comum.js';
 import { iniciais } from '../lib/dominio/academico.js';
 import { apagarEditaisGuardados } from '../lib/editais.js';
+import { metricas } from '../lib/metricas.js';
 
 const interruptor = (id, ligado, rotulo, sub = '') => html`
   <label class="item" style="cursor:pointer">
@@ -63,6 +64,11 @@ export default async function configuracoes(tela, { voltar, ir, perfil, acoes, p
       </section>
 
       <section class="cartao lista">
+        ${cabecalhoSecao('Estatísticas')}
+        ${interruptor('metricas', prefs.metricas !== false, 'Compartilhar estatísticas anônimas de uso', 'Uma vez por dia: curso, período, versão e quais áreas do app você abriu. Nunca nome, CPF, matrícula, notas ou saldo.')}
+      </section>
+
+      <section class="cartao lista">
         ${classroomConectado() ? item({ icone: 'quadro', titulo: 'Desconectar o Classroom', sub: 'Tira o acesso do app à sua conta do Google', acao: 'desconectar-classroom' }) : ''}
         ${item({ icone: 'info', titulo: 'Relatar um problema', sub: 'Manda os últimos erros do app, sem seus dados', acao: 'relatar' })}
         ${item({ icone: 'atualizar', titulo: 'Limpar dados salvos', sub: 'Lê tudo de novo da Ufac; não sai da conta', acao: 'limpar' })}
@@ -99,6 +105,7 @@ export default async function configuracoes(tela, { voltar, ir, perfil, acoes, p
     await mudarPrefs((p) => {
       if (chave === 'feriados') p.feriados = ligado;
       else if (chave === 'saldoBaixo') p.saldoBaixo = ligado;
+      else if (chave === 'metricas') p.metricas = metricas.ligado = ligado;
       else if (chave === 'aulas') p.avisos.aulas = ligado;
       else if (chave === 'classroom') p.avisos.classroom = ligado;
       else if (chave === 'monitoria') p.avisos.monitoria = ligado;
@@ -107,7 +114,7 @@ export default async function configuracoes(tela, { voltar, ir, perfil, acoes, p
         p.avisos.refeicoes = ligado ? [...new Set([...p.avisos.refeicoes, id])] : p.avisos.refeicoes.filter((x) => x !== id);
       }
     });
-    if (chave === 'feriados' || chave === 'saldoBaixo') return;
+    if (chave === 'feriados' || chave === 'saldoBaixo' || chave === 'metricas') return;
     try {
       if (ligado && Notification.permission !== 'granted') await ativarPush();
       else await sincronizarAgenda();

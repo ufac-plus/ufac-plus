@@ -280,3 +280,15 @@ Prints dos temas: `flutter test test/visual_test.dart --update-goldens --tags vi
 - **Aviso de monitoria:** o iPhone manda push pelo servidor do Matheus. O Android não tem servidor (regra 3) nem roda nada em segundo plano nos sites da Ufac, então confere a lista pública da Prograd **ao abrir o app**, no máximo a cada 6 h e só com o aviso ligado (desligado por padrão). A 1ª leitura só marca o que existe; edital novo vira uma faixa na Início.
 - **Biblioteca (#8):** `rows: null` é lista vazia; a WebView nunca segue `/biblioteca/logout.action`, que derrubava a sessão do Portal (a leitura conta como sessão vencida).
 - A barra de abas em vidro do iPhone 1.8.1 e o problema do Chaves do iCloud (#4) são só do iPhone.
+
+## 2026-12-03: estatísticas anônimas de uso (issue #25)
+Arthur e Matheus decidiram coletar métricas mínimas para acompanhar o uso, sem dado que identifique a pessoa. Muda a regra 3 do `CLAUDE.md`.
+- **O que vai:** um aviso `dia` (no máximo um por dia, ao sair do app) e um aviso `login` (uma vez por instalação). Campos: plataforma, versão, perfil, curso, período e as áreas abertas no dia (sim/não, numa lista fixa). Nada de nome, CPF, matrícula, QR, senha, cookies, notas, faltas, saldo, foto ou ID.
+- **Por que sem ID:** "usuários por dia" é a contagem de avisos `dia` do dia, porque cada aparelho manda no máximo um; "quantos já entraram" é a soma dos avisos `login`. Não precisa de identificador nenhum.
+- **Onde fica:** no Worker do iPhone (`POST /metricas`; o Android não manda `Origin`, o PWA manda e recebe CORS), num banco D1 com uma tabela só de contadores (`dia, tipo, dimensao, valor, n`). Sem linha por pessoa, sem IP, sem horário. Curso e período são somados juntos (`curso_periodo`); nenhum outro cruzamento, para não apontar alguém num curso pequeno. O campus ficou de fora: o Portal não mostra.
+- **Consulta:** `GET /metricas/resumo?dias=30` com `Authorization: Bearer <METRICAS_SENHA>` devolve total de logins, ativos por dia e somas por plataforma, versão, perfil, curso, curso + período e área.
+- **Chave:** "Compartilhar estatísticas anônimas de uso", ligada por padrão (escolha de Matheus), nas Configurações dos dois apps. Desligada, não manda nem guarda nada.
+- **Marcas locais fora do que o "Sair" apaga** (Android: `metricas.json` na pasta privada; iPhone: `localStorage`), senão a mesma instalação contaria o login de novo a cada saída.
+- Limite de 30 avisos por minuto por IP (`LIMITE_METRICAS`), e o Worker recusa campos fora da lista e curso com números.
+- **No ar desde 03/12/2026:** banco D1 `ufac-plus-metricas` criado, migração aplicada, segredo `METRICAS_SENHA` gravado e Worker publicado. Uma cópia da senha fica em `iphone/worker/.dev.vars` (fora do git). Para ver os números: `sh iphone/worker/scripts/ver-metricas.sh` (ou `... 7` para 7 dias). Os apps só começam a mandar avisos na próxima versão (Android 0.1.16 e iPhone 1.9).
+

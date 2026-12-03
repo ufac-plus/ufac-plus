@@ -1,5 +1,6 @@
 import { SemConexao } from '../lib/api.js';
 import { gravar, ler } from '../lib/armazenamento.js';
+import { metricas } from '../lib/metricas.js';
 import { atualizarCardapio, atualizarHorarios, atualizarIdentificacao, atualizarRu, recente } from '../lib/dados.js';
 import { atualizarClassroom, classroomDisponivel, conectado, conectar, ErroClassroom } from '../lib/classroom.js';
 import { iniciais, primeiroNome, proximaAula, semestreCurto } from '../lib/dominio/academico.js';
@@ -194,6 +195,7 @@ export default async function inicio(tela, { ir, acoes }) {
   };
   acoes.foto = async () => (await escolherFoto()) && desenhar();
   acoes.classroom = async () => {
+    metricas.usouArea('classroom');
     try {
       if (!conectado()) return await conectar(); // vai ao Google e volta para a Início
       await atualizarClassroom();

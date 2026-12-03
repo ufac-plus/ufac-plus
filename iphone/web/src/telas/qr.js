@@ -1,6 +1,7 @@
 // QR do RU: gerado aqui mesmo, a partir do número salvo. Funciona offline.
 import qrcode from 'qrcode-generator';
 import { ler } from '../lib/armazenamento.js';
+import { metricas } from '../lib/metricas.js';
 import { formatarMoeda, mascararNumero } from '../lib/dominio/formatos.js';
 import { html, ic, montar, cru, vibrarLeve } from '../ui/componentes.js';
 import { soletrar } from './comum.js';
@@ -17,6 +18,7 @@ export function svgDoQr(numero) {
  * na fila da catraca. Acessível: o resto do app fica inerte, o foco vai para "Fechar" e volta ao botão de origem.
  */
 export async function abrirQr() {
+  metricas.usouArea('qr');
   const ru = await ler('ru');
   const antes = document.activeElement;
   const tela = document.createElement('div');

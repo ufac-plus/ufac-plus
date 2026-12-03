@@ -41,7 +41,7 @@
 <main>
   <a class="voltar" id="voltar" href="/" hidden>‹ Voltar</a>
   <h1>Privacidade do UFAC+ no iPhone</h1>
-  <div class="sub">Versão para iPhone (app da web). Atualizada em 26 de novembro de 2026.</div>
+  <div class="sub">Versão para iPhone (app da web). Atualizada em 3 de dezembro de 2026.</div>
 
   <section class="resumo">
     <h2>Em resumo</h2>
@@ -50,7 +50,7 @@
       <li>Seus dados acadêmicos e do RU ficam salvos só no seu iPhone.</li>
       <li>Um repassador na internet leva os pedidos até a Ufac, porque o Safari não deixa o app ler os sites da Ufac direto. Ele não guarda nem registra o que passa.</li>
       <li>Para as notificações, o repassador guarda só o endereço de entrega do aviso e os horários, sem nomes de disciplinas, notas ou cardápio.</li>
-      <li>Sem anúncios, sem métricas de uso, sem venda de dados.</li>
+      <li>Sem anúncios e sem venda de dados. Só estatísticas anônimas de uso (curso, período, versão e áreas abertas, uma vez por dia), que dá para desligar nas Configurações.</li>
     </ul>
   </section>
 
@@ -112,13 +112,25 @@
   </section>
 
   <section>
+    <h2>Estatísticas anônimas de uso</h2>
+    <p>Para sabermos quantas pessoas usam o UFAC+ e de quais cursos, o app manda ao servidor do projeto (o mesmo Cloudflare Worker do iPhone) no máximo <strong>um aviso por dia</strong>, quando você sai do app, e <strong>um aviso único</strong> depois do primeiro login. O aviso leva só:</p>
+    <ul>
+      <li>a plataforma (Android ou iPhone), a versão do app e o perfil (aluno ou professor);</li>
+      <li>o curso e o período, como aparecem no Portal;</li>
+      <li>quais áreas do app foram abertas no dia (por exemplo RU, QR, Notas), só sim ou não, sem o que havia nelas.</li>
+    </ul>
+    <p>O aviso <strong>nunca</strong> leva nome, CPF, matrícula, número do QR, senha, cookies, notas, faltas, horários, saldo, foto ou qualquer identificador do aparelho. O servidor não guarda o aviso: ele só soma 1 em contadores do dia (por exemplo “Android: 12”, “Direito: 5”), sem endereço IP e sem horário. Curso e período são somados juntos; nenhum outro dado é cruzado.</p>
+    <p>A chave <strong>“Compartilhar estatísticas anônimas de uso”</strong>, nas Configurações, já vem ligada. Ao desligar, o app para de mandar os avisos na hora.</p>
+  </section>
+
+  <section>
     <h2>O que o app nunca faz</h2>
     <ul>
       <li>Não guarda sua senha fora do seu iPhone. Nele, só com a chave “Entrar sozinho” ligada, e cifrada (o Chaves do iCloud também pode guardar, se você quiser).</li>
       <li>Não envia CPF, matrícula, número do QR, notas ou cookies para terceiros.</li>
       <li>Não faz pagamentos: a recarga do RU abre o site oficial do eTICKET no Safari.</li>
       <li>Não lança notas nem chamadas: no perfil de professor, isso abre o site oficial.</li>
-      <li>Não usa anúncios nem ferramentas de métricas.</li>
+      <li>Não usa anúncios nem ferramentas de métricas de terceiros.</li>
     </ul>
   </section>
 

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../data/atualizacoes.dart';
 import '../data/aviso_monitoria.dart';
 import '../data/classroom.dart';
+import '../data/metricas.dart';
 import '../data/perfil.dart';
 import '../data/repositorio_biblioteca.dart';
 import '../data/repositorio_portal.dart';
@@ -29,6 +31,10 @@ class Casca extends StatefulWidget {
 const _nomesDasAbas = ['Início', 'Horários', 'Notas', 'Biblioteca', 'RU'];
 const _nomesDasAbasProfessor = ['Início', 'Horários', 'Turmas', 'Relatórios', 'RU'];
 
+// Área de cada aba nas métricas anônimas (lista em data/metricas.dart).
+const _areasDasAbas = ['inicio', 'horarios', 'notas', 'biblioteca', 'ru'];
+const _areasDasAbasProfessor = ['inicio', 'horarios', 'turmas', 'relatorios', 'ru'];
+
 class _CascaState extends State<Casca> with WidgetsBindingObserver {
   int _indice = 0;
 
@@ -36,6 +42,7 @@ class _CascaState extends State<Casca> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    metricasDoApp.usouArea('inicio');
     RepositorioRu.instancia.aoAbrirApp();
     final professor = Perfil.instancia.ehProfessor;
     if (professor) {
@@ -61,7 +68,20 @@ class _CascaState extends State<Casca> with WidgetsBindingObserver {
     if (estado == AppLifecycleState.resumed) {
       RepositorioRu.instancia.aoVoltarParaOApp();
       if (!Perfil.instancia.ehProfessor) AtividadesDaSemana.instancia.aoVoltarParaOApp();
+    } else if (estado == AppLifecycleState.paused) {
+      _avisarMetricas();
     }
+  }
+
+  /// Métricas anônimas (issue #25): ao sair do app, no máximo um aviso por dia. Só curso e período da Ufac,
+  /// nunca nome ou matrícula.
+  Future<void> _avisarMetricas() async {
+    final professor = Perfil.instancia.ehProfessor;
+    final id = professor ? null : RepositorioPortal.instancia.identificacao;
+    final versao = (await PackageInfo.fromPlatform()).version;
+    await metricasDoApp.aoSairDoApp(
+      DadosDoAviso(versao: versao, perfil: professor ? 'professor' : 'aluno', curso: id?.curso, periodo: id?.periodo),
+    );
   }
 
   @override
@@ -99,6 +119,7 @@ class _CascaState extends State<Casca> with WidgetsBindingObserver {
         professor: professor,
         aoEscolher: (i) {
           telaAtual = (professor ? _nomesDasAbasProfessor : _nomesDasAbas)[i];
+          metricasDoApp.usouArea((professor ? _areasDasAbasProfessor : _areasDasAbas)[i]);
           // A Biblioteca só lê o site quando a pessoa abre a aba (e no máximo a cada 6 horas).
           if (!professor && i == 3) RepositorioBiblioteca.instancia.aoAbrirAba();
           setState(() => _indice = i);

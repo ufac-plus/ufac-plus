@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
+import '../data/metricas.dart';
 import '../config.dart';
 import '../data/repositorio_ru.dart';
 import '../session/regras_sessao.dart';
@@ -21,6 +22,12 @@ class _TelaRecargaState extends State<TelaRecarga> {
   bool _carregando = true;
   bool _falhou = false;
   int _tentativa = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    metricasDoApp.usouArea('recarga');
+  }
 
   @override
   void dispose() {

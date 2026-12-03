@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../data/metricas.dart';
 import '../config.dart';
 import '../data/mapa_campus.dart';
 import '../theme/app_cores.dart';
@@ -50,6 +51,7 @@ class _TelaMapaCampusState extends State<TelaMapaCampus> {
   @override
   void initState() {
     super.initState();
+    metricasDoApp.usouArea('mapa');
     _carregar();
   }
 

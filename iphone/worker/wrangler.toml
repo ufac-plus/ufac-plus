@@ -23,6 +23,22 @@ name = "LIMITE_GOOGLE"
 namespace_id = "1201"
 simple = { limit = 30, period = 60 }
 
+# Limite dos avisos de métricas por IP (o Wi-Fi da Ufac junta muita gente num IP só; cada app manda 1 ou 2 por dia).
+[[ratelimits]]
+name = "LIMITE_METRICAS"
+namespace_id = "1202"
+simple = { limit = 30, period = 60 }
+
+# Métricas anônimas de uso (issue #25, src/metricas.js): só contadores por dia, sem ID nem IP.
+# Banco criado em 03/12/2026. Mudou o esquema? Nova migração em migrations/ e:
+#   npx wrangler d1 migrations apply ufac-plus-metricas --remote
+# A senha do resumo é o segredo METRICAS_SENHA (npx wrangler secret put METRICAS_SENHA).
+[[d1_databases]]
+binding = "METRICAS"
+database_name = "ufac-plus-metricas"
+database_id = "9e3552fb-648b-4a8c-ba92-6b00111dca7c"
+migrations_dir = "migrations"
+
 [vars]
 # Endereços do PWA que podem usar o Worker. "*.dominio" aceita as prévias das branches.
 ORIGENS = "https://ufac-plus-ios.pages.dev,*.ufac-plus-ios.pages.dev"
@@ -38,4 +54,5 @@ GOOGLE_CLIENT_ID = "335109047542-3u84roj234m86f4vjnsl0vat6g1tg9e7.apps.googleuse
 #   VAPID_PUBLICA  chave pública do push
 #   VAPID_PRIVADA  chave privada do push
 #   GOOGLE_CLIENT_SECRET  segredo do cliente OAuth do Classroom (o ID fica em [vars])
+#   METRICAS_SENHA  senha do resumo das métricas (GET /metricas/resumo, Authorization: Bearer ...)
 # Para desenvolver, o script scripts/gerar-chaves.mjs cria o arquivo .dev.vars.

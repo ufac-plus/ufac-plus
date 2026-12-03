@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../data/metricas.dart';
 import '../data/avisos_classroom.dart';
 import '../data/classroom.dart';
 import '../data/preferencias.dart';
@@ -26,6 +27,7 @@ class _TelaClassroomState extends State<TelaClassroom> {
   @override
   void initState() {
     super.initState();
+    metricasDoApp.usouArea('classroom');
     _carregar(silencioso: true);
   }
 

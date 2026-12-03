@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import 'metricas.dart';
+
 /// Escolhas da pessoa. Ficam fora do cache, para "Limpar dados salvos" não apagá-las.
 class Preferencias extends ChangeNotifier {
   Preferencias._();
@@ -12,6 +14,7 @@ class Preferencias extends ChangeNotifier {
   static const _chaveClassroom = 'pref_avisar_classroom';
   static const _chaveSaldoBaixo = 'pref_avisar_saldo_baixo';
   static const _chaveMonitoria = 'pref_avisar_monitoria';
+  static const _chaveMetricas = 'pref_compartilhar_metricas';
 
   ThemeMode tema = ThemeMode.system;
   bool avisarFeriados = true;
@@ -23,12 +26,17 @@ class Preferencias extends ChangeNotifier {
   /// Aviso de edital novo de monitoria da Prograd: desligado até a pessoa pedir (igual ao iPhone).
   bool avisarMonitoria = false;
 
+  /// Estatísticas anônimas de uso (issue #25): ligada por padrão, com chave para desligar.
+  bool compartilharMetricas = true;
+
   Future<void> carregar() async {
     tema = ThemeMode.values.asNameMap()[await _cofre.read(key: _chaveTema)] ?? ThemeMode.system;
     avisarFeriados = await _cofre.read(key: _chaveFeriados) != 'nao';
     avisarClassroom = await _cofre.read(key: _chaveClassroom) != 'nao';
     avisarSaldoBaixo = await _cofre.read(key: _chaveSaldoBaixo) != 'nao';
     avisarMonitoria = await _cofre.read(key: _chaveMonitoria) == 'sim';
+    compartilharMetricas = await _cofre.read(key: _chaveMetricas) != 'nao';
+    metricasDoApp.ligado = compartilharMetricas;
     notifyListeners();
   }
 
@@ -62,12 +70,21 @@ class Preferencias extends ChangeNotifier {
     await _cofre.write(key: _chaveMonitoria, value: novo ? 'sim' : 'nao');
   }
 
+  Future<void> definirCompartilharMetricas(bool novo) async {
+    compartilharMetricas = novo;
+    metricasDoApp.ligado = novo;
+    notifyListeners();
+    await _cofre.write(key: _chaveMetricas, value: novo ? 'sim' : 'nao');
+  }
+
   void limpar() {
     tema = ThemeMode.system;
     avisarFeriados = true;
     avisarClassroom = true;
     avisarSaldoBaixo = true;
     avisarMonitoria = false;
+    compartilharMetricas = true;
+    metricasDoApp.ligado = true;
     notifyListeners();
   }
 }
