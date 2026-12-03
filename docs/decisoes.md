@@ -324,3 +324,7 @@ Prints dos temas: `flutter test test/visual_test.dart --update-goldens --tags vi
 - **Não verificado:** reinício do celular depois da instalação (o aparelho não foi religado nesse intervalo), chegada de um aviso de refeição, aparência do livro depois da devolução e perfil de professor com conta real nesta versão.
 - **Conhecidos, sem correção nesta versão:** o widget, a "Próxima aula" e o lembrete de refeição ainda não consideram o recesso e as férias (23/12/2026 a 15/02/2027); com duas datas do calendário na mesma véspera, a Início avisa só a primeira; "Classroom: falha ao atualizar (HttpException)" aparece de vez em quando (não reproduzida em nova rodada de aberturas, sem causa provada); 14 testes de imagem falham igualmente na `main`.
 - **Versão:** 0.1.16+17.
+
+## 2026-12-03: Android 0.1.16 — PDF entra sozinho quando a sessão cai (issue #26)
+- **Depuração no celular** (registro temporário só com etapa e verdadeiro/falso, removido): o login automático em segundo plano funcionou. Com a sessão do Portal vencida, o app enviou a senha guardada e leu as Notas sem pedir nada.
+- **Falha achada no código e reproduzida com teste:** o download de PDF não passava pelo login automático; com a sessão vencida, pedia "entre no Portal". Agora lê o Portal em segundo plano (que entra com a senha guardada) e baixa de novo, uma vez.

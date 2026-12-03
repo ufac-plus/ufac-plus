@@ -6,6 +6,8 @@ import 'package:path_provider/path_provider.dart';
 
 import '../config.dart';
 import '../data/repositorio_portal.dart';
+import '../session/regras_sessao.dart';
+import '../session/sessao.dart';
 import 'baixar_pdf.dart';
 
 enum StatusPdf { pronto, sessaoExpirada, semConexao }
@@ -22,6 +24,9 @@ class ServicoPdf {
     final pasta = Directory(caminho.join((await getTemporaryDirectory()).path, 'pdfs'));
     return pasta.create(recursive: true);
   }
+
+  /// Substituído nos testes, onde não existe WebView nem rede.
+  static Future<ResultadoPdf> Function(Uri endereco, String nomeArquivo) baixador = deEndereco;
 
   static Future<ResultadoPdf> deEndereco(Uri endereco, String nomeArquivo) async {
     try {
@@ -40,7 +45,13 @@ class ServicoPdf {
   static Future<ResultadoPdf> deRelatorio(RelatorioPortal relatorio) async {
     final id = await RepositorioPortal.instancia.garantirIdInterno();
     if (id == null) return const ResultadoPdf(StatusPdf.sessaoExpirada);
-    return deEndereco(Uri.parse(relatorio.url(id)), relatorio.arquivo);
+    final endereco = Uri.parse(relatorio.url(id));
+    final primeira = await baixador(endereco, relatorio.arquivo);
+    if (primeira.status != StatusPdf.sessaoExpirada) return primeira;
+    // A sessão do Portal caiu: ler o Portal em segundo plano refaz o login com a senha guardada (issue #26).
+    // Se entrar, baixa de novo, uma vez só.
+    final portal = await Sessao.instancia.lerEMarcar(Sistema.portal);
+    return portal.resultado == ResultadoVerificacao.ativa ? baixador(endereco, relatorio.arquivo) : primeira;
   }
 
   /// Sobra de uma sessão anterior (app fechado à força com um PDF aberto).
