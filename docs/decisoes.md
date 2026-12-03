@@ -318,3 +318,9 @@ Prints dos temas: `flutter test test/visual_test.dart --update-goldens --tags vi
 - **Regra nova:** "Com você" = `dataEntrega` vazia ou de hoje em diante (o prazo, mostrado como "devolver até"). Data que já passou = "Devolvido". Ainda não confirmado: se, na devolução, o site troca o campo pelo dia real, e como aparece um livro atrasado (hoje ele apareceria como "Devolvido"). Conferir quando Arthur devolver o livro.
 - **Lembrar devolução** (decisão de Arthur em 28/11/2026: usar o prazo do site, em vez de a pessoa digitar): botão em cada livro "Com você"; avisa 2 dias antes, às 9h. Sem prazo no site, a pessoa escolhe a data. O app nunca calcula prazo. Se faltam menos de 2 dias, não agenda e diz até quando devolver.
 - **Agenda:** IDs a partir de 7300 (Classroom 7100–7106, refeição 7200–7241). Guardado no cofre do celular; a cada leitura do histórico segue o prazo novo (renovação) e larga o livro devolvido; refeita ao abrir o app; "Sair" apaga. A renovação dentro do app continua parada.
+
+## 2026-12-03: Android 0.1.16 — varredura final (Etapa 6) e versão
+- **Verificado:** análise sem erros, 272 testes (sem os visuais), instalação por cima, nenhum travamento no registro e 19 lembretes de refeição agendados na hora exata. Arthur percorreu o app no celular e aprovou.
+- **Não verificado:** reinício do celular depois da instalação (o aparelho não foi religado nesse intervalo), chegada de um aviso de refeição, aparência do livro depois da devolução e perfil de professor com conta real nesta versão.
+- **Conhecidos, sem correção nesta versão:** o widget, a "Próxima aula" e o lembrete de refeição ainda não consideram o recesso e as férias (23/12/2026 a 15/02/2027); com duas datas do calendário na mesma véspera, a Início avisa só a primeira; "Classroom: falha ao atualizar (HttpException)" aparece de vez em quando (não reproduzida em nova rodada de aberturas, sem causa provada); 14 testes de imagem falham igualmente na `main`.
+- **Versão:** 0.1.16+17.
