@@ -340,3 +340,8 @@ Prints dos temas: `flutter test test/visual_test.dart --update-goldens --tags vi
 - Mostra um destaque (aula agora ou a próxima), o resto do dia, a próxima refeição com o cardápio (só o lido no próprio dia) e até 3 avisos: livro da Biblioteca, atividades do Classroom e o próximo dia sem aula. O tamanho escolhido na tela inicial decide o que cabe.
 - Saldo do RU, matrícula e QR ficam de fora: a tela inicial qualquer um vê.
 - Dias sem aula no widget: lista de feriados do app mais o calendário da Ufac (dias sem aula e recesso até a "Volta às aulas"). "Próxima aula" da Início e lembretes de refeição ainda não usam o calendário.
+
+## 2026-12-03: Android 0.1.16 — eTICKET entra sozinho (teste no celular)
+
+- Depois de Arthur entrar à mão no eTICKET (o que regrava a senha), a sessão do eTICKET foi encerrada numa versão temporária: o app esperou o formulário, enviou uma vez e entrou sozinho. A recusa anterior indica que a senha que estava guardada não valia no eTICKET.
+- Falta conferir: o Portal entrar sozinho com a senha regravada (há um só par CPF e senha para os dois sites).
