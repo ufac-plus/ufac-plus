@@ -305,6 +305,7 @@ Prints dos temas: `flutter test test/visual_test.dart --update-goldens --tags vi
 - **Tela:** no Menu, com a fonte, a data da conferência e o botão "Abrir o PDF oficial". Semestres já encerrados somem.
 - **Aviso:** faixa na Início na véspera do começo de cada etapa e na véspera do último dia de cada prazo, com chave em Configurações (ligada por padrão). Dias sem aula não repetem o aviso de feriado.
 - **Ainda não mudou:** os dias sem aula do calendário não entram em `semAulaPorFeriado` (Próxima aula e lembrete de refeição seguem só a lista de feriados), e o 19/11/2026, que o calendário não marca, continua como feriado.
+- **iPhone 1.10 (Matheus, 04/12/2026):** o mesmo calendário, porte direto (`iphone/web/src/lib/dominio/calendario.js`, mesmas datas e textos): item "Calendário acadêmico" no Menu (aluno e professor), faixa da véspera na Início do aluno com "Ver" e chave "Avisar sobre o calendário acadêmico" em Configurações (ligada por padrão, só na tela, sem notificação). O PDF oficial abre no Safari.
 
 ## 2026-11-29: Android 0.1.16 — widget "Aulas de hoje" (issue #15)
 - **Como:** `home_widget` só como ponte e widget nativo em Kotlin (`WidgetHorarios.kt`). O app monta em Dart, dia a dia, os próximos 60 dias (validade de cada aula e feriados já resolvidos, `lib/data/widget_horarios.dart`) e grava num arquivo do próprio app; o widget só lê a data de hoje. Sem rede, sem tarefa nos sites da Ufac.
@@ -372,3 +373,12 @@ Arthur e Matheus decidiram coletar métricas mínimas para acompanhar o uso, sem
 - Portal e eTICKET podem ter senhas diferentes (confirmado por Arthur). Com um par só no cofre, a senha de um site era recusada no outro: visto no celular, o Portal estava com a recusa guardada e o eTICKET entrava sozinho.
 - Agora cada site guarda a senha digitada na própria página. Sem senha própria, o site tenta a antiga (versões até 0.1.16) ou a do outro, uma vez; se for recusada, para ali.
 - Entrar à mão libera a tentativa só naquele site. "Esquecer senha salva" e "Sair" apagam as duas.
+
+## 2026-12-04: iPhone — feriados de 2027 pela Lei 2.126/2009 (issue #11)
+- O decreto estadual de 2027 ainda não saiu: o último decreto de feriados no LEGIS é o 11.809/2025 (de 2026), conferido em 04/12/2026. A Portaria do MGI de 2027 também não saiu.
+- A Lei estadual 2.126/2009, art. 1º, na redação da Lei 2.247/2009 (https://legis.ac.gov.br/detalhar/274), adia para a sexta só os feriados estaduais que caem de terça a quinta, menos o 15/06. Os decretos de 2025 (11.610/2024) e 2026 (11.809/2025) seguiram essa regra. Por isso as 3 datas que faltavam entram já:
+  - 22/01 Dia do Católico (20/01 é quarta; Lei 3.137/2016).
+  - 08/03 Dia Internacional da Mulher (segunda, fica no dia; Lei 1.411/2001). O calendário acadêmico da Ufac (Resolução Consu 296/2026) também marca o dia sem aula.
+  - 19/11 Tratado de Petrópolis (17/11 é quarta; Lei 57/1965).
+- Por enquanto só no iPhone. O Android continua com as 4 datas de 28/11 e fica para o Arthur (issue #11 segue aberta para ele).
+- Quando o decreto de 2027 sair (costuma sair na segunda quinzena de dezembro), conferir as 7 datas locais nele.

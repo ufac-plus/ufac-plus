@@ -11,18 +11,19 @@ describe('feriados', () => {
     expect(ts(pascoa(2027))).toBe(ts(new Date(2027, 2, 28)));
     expect(ts(pascoa(2028))).toBe(ts(new Date(2028, 3, 16)));
   });
-  test('2026 tem móveis e locais; 2027 só o que a lei fixa', () => {
+  test('2026 tem móveis e locais; 2027 segue a Lei 2.126/2009', () => {
     const d26 = feriadosDoAno(2026).map((f) => ts(f.data));
     for (const [m, d] of [[2, 16], [2, 17], [4, 3], [6, 4], [6, 15], [11, 19], [12, 28]]) expect(d26).toContain(ts(new Date(2026, m - 1, d)));
     // Tratado de Petrópolis de 2026 foi adiado de 17 para 19/11 (Decreto 11.809/2025).
     expect(d26).not.toContain(ts(new Date(2026, 10, 17)));
     const d27 = feriadosDoAno(2027).map((f) => ts(f.data));
-    for (const [m, d] of [[11, 20], [1, 23], [6, 15], [9, 5], [12, 28]]) expect(d27).toContain(ts(new Date(2027, m - 1, d)));
-    // Datas que o decreto de 2027 ainda pode adiar ficam de fora até ele sair.
-    for (const [m, d] of [[1, 20], [3, 8], [11, 17]]) expect(d27).not.toContain(ts(new Date(2027, m - 1, d)));
+    for (const [m, d] of [[11, 20], [1, 22], [1, 23], [3, 8], [6, 15], [9, 5], [11, 19], [12, 28]]) expect(d27).toContain(ts(new Date(2027, m - 1, d)));
+    // De terça a quinta, o estadual vai para a sexta.
+    for (const [m, d] of [[1, 20], [11, 17]]) expect(d27).not.toContain(ts(new Date(2027, m - 1, d)));
   });
   test('avisos', () => {
-    expect(avisoFeriado(new Date(2027, 10, 19, 10))).toEqual({ titulo: 'Amanhã é feriado · Dia da Consciência Negra', texto: 'Sem aulas. Confira o funcionamento do RU.' });
+    expect(avisoFeriado(new Date(2028, 10, 19, 10))).toEqual({ titulo: 'Amanhã é feriado · Dia da Consciência Negra', texto: 'Sem aulas. Confira o funcionamento do RU.' });
+    expect(avisoFeriado(new Date(2027, 10, 18, 10)).titulo).toBe('Amanhã é feriado · Tratado de Petrópolis');
     // No dia 19/11/2026 o feriado do dia vence o de amanhã.
     expect(avisoFeriado(new Date(2026, 10, 19, 10)).titulo).toBe('Hoje é feriado · Tratado de Petrópolis');
     expect(avisoFeriado(new Date(2026, 11, 25, 23, 59)).titulo).toBe('Hoje é feriado · Natal');
