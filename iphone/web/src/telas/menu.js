@@ -17,6 +17,7 @@ export default async function menu(tela, { voltar, ir, perfil, acoes }) {
     ${cabecalho({ titulo: 'Menu', acoes: botaoRedondo('fechar', 'Fechar', 'voltar') })}
     ${!professor ? html`<button class="cartao item tocavel" data-acao="biblioteca"><span class="icone">${ic('livro')}</span><span class="cresce"><span class="titulo">Biblioteca</span><span class="apoio sub">Pesquisar no acervo</span></span><span class="seta">${ic('seta')}</span></button>` : ''}
     ${!professor ? html`<button class="cartao item tocavel" data-acao="editais"><span class="icone">${ic('megafone')}</span><span class="cresce"><span class="titulo">Editais</span><span class="apoio sub">Proaes, Prograd e Proex · horas complementares</span></span><span class="seta">${ic('seta')}</span></button>` : ''}
+    <button class="cartao item tocavel" data-acao="calendario"><span class="icone">${ic('calendario')}</span><span class="cresce"><span class="titulo">Calendário acadêmico</span><span class="apoio sub">Matrícula, trancamento, aulas e exames</span></span><span class="seta">${ic('seta')}</span></button>
     <a class="cartao item tocavel" href="${URL_MAPA_CAMPUS}" target="_blank" rel="noopener"><span class="icone">${ic('globo')}</span><span class="cresce"><span class="titulo">Mapa do campus</span><span class="apoio sub">Blocos e setores · site oficial da Ufac</span></span><span class="seta">${ic('abrir')}</span>${abreFora}</a>
     <div class="apoio">${professor ? 'Portal do Professor' : 'Portal do Aluno'} · abre no Safari</div>
     <div class="grade-2">
@@ -32,5 +33,6 @@ export default async function menu(tela, { voltar, ir, perfil, acoes }) {
   acoes.config = () => ir('configuracoes');
   acoes.biblioteca = () => ir('biblioteca');
   acoes.editais = () => ir('editais');
+  acoes.calendario = () => ir('calendario');
   acoes.sair = () => confirmarSaida(ir);
 }

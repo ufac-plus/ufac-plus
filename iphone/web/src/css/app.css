@@ -1671,3 +1671,25 @@ details summary {
 .exemplar + .exemplar::before {
   left: var(--esp-4);
 }
+
+/* Calendário acadêmico (issue #16): data à direita; dias sem aula em âmbar; o que já passou, apagado. */
+.etapa-calendario .titulo {
+  font-weight: 500;
+}
+.etapa-calendario .data-etapa {
+  flex: none;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.etapa-calendario.sem-aula .icone {
+  background: var(--chip-bg);
+  color: var(--chip-text);
+}
+.etapa-calendario.passou .titulo,
+.etapa-calendario.passou .data-etapa {
+  color: var(--muted);
+}
+.etapa-calendario.passou .icone {
+  background: var(--chrome);
+  color: var(--muted);
+}

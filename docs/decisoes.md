@@ -305,6 +305,7 @@ Prints dos temas: `flutter test test/visual_test.dart --update-goldens --tags vi
 - **Tela:** no Menu, com a fonte, a data da conferência e o botão "Abrir o PDF oficial". Semestres já encerrados somem.
 - **Aviso:** faixa na Início na véspera do começo de cada etapa e na véspera do último dia de cada prazo, com chave em Configurações (ligada por padrão). Dias sem aula não repetem o aviso de feriado.
 - **Ainda não mudou:** os dias sem aula do calendário não entram em `semAulaPorFeriado` (Próxima aula e lembrete de refeição seguem só a lista de feriados), e o 19/11/2026, que o calendário não marca, continua como feriado.
+- **iPhone 1.10 (Matheus, 04/12/2026):** o mesmo calendário, porte direto (`iphone/web/src/lib/dominio/calendario.js`, mesmas datas e textos): item "Calendário acadêmico" no Menu (aluno e professor), faixa da véspera na Início do aluno com "Ver" e chave "Avisar sobre o calendário acadêmico" em Configurações (ligada por padrão, só na tela, sem notificação). O PDF oficial abre no Safari.
 
 ## 2026-11-29: Android 0.1.16 — widget "Aulas de hoje" (issue #15)
 - **Como:** `home_widget` só como ponte e widget nativo em Kotlin (`WidgetHorarios.kt`). O app monta em Dart, dia a dia, os próximos 60 dias (validade de cada aula e feriados já resolvidos, `lib/data/widget_horarios.dart`) e grava num arquivo do próprio app; o widget só lê a data de hoje. Sem rede, sem tarefa nos sites da Ufac.

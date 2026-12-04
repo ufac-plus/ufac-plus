@@ -1,0 +1,87 @@
+// Calendário acadêmico da graduação (issue #16). Porte de android/lib/data/calendario_academico.dart.
+// Fonte: Calendário Acadêmico 2026.2 e 2027.1 – Cursos de Graduação, Resolução Consu nº 296, de 29/09/2026.
+// Se a Ufac reprogramar, a lista muda numa versão nova do app. Não inventar datas: só o que está no PDF.
+
+export const URL_CALENDARIO =
+  'https://www.ufac.br/site/academico/calendario-academico/calendarios-academicos-antigos/calendario-academico-2026-2027-cursos-de-graduacao.pdf';
+export const FONTE_CALENDARIO = 'Calendário Acadêmico da Graduação, Resolução Consu nº 296/2026';
+export const CONFERIDO_CALENDARIO = '28/11/2026';
+
+/** marco: data ou período; prazo: avisa também na véspera do último dia; semAula: dia sem aula. */
+const etapa = (nome, inicio, fim = inicio, tipo = 'marco') => ({ nome, inicio, fim, tipo });
+const prazo = (nome, inicio, fim) => etapa(nome, inicio, fim, 'prazo');
+const semAula = (nome, inicio, fim = inicio) => etapa(nome, inicio, fim, 'semAula');
+const d = (dia, mes, ano) => new Date(ano, mes - 1, dia);
+
+export const SEMESTRES = [
+  { nome: '2026-2', etapas: [
+    prazo('Pedido de matrícula no Portal do Aluno', d(15, 10, 2026), d(19, 10, 2026)),
+    prazo('Trancamento de matrícula', d(21, 10, 2026), d(23, 12, 2026)),
+    etapa('Início das aulas', d(26, 10, 2026)),
+    prazo('Ajuste de matrícula', d(26, 10, 2026), d(30, 10, 2026)),
+    semAula('Dia do Servidor Público', d(28, 10, 2026)),
+    etapa('Recesso acadêmico', d(23, 12, 2026), d(2, 1, 2027)),
+    etapa('Volta às aulas', d(16, 2, 2027)),
+    semAula('Carnaval', d(8, 2, 2027), d(10, 2, 2027)),
+    semAula('Dia Internacional da Mulher', d(8, 3, 2027)),
+    semAula('Não letivo (aprovado no Consu)', d(27, 3, 2027)),
+    etapa('Fim das aulas', d(30, 4, 2027)),
+    etapa('Exames finais', d(3, 5, 2027), d(5, 5, 2027)),
+  ] },
+  { nome: '2027-1', etapas: [
+    prazo('Pedido de matrícula no Portal do Aluno', d(26, 4, 2027), d(30, 4, 2027)),
+    etapa('Início das aulas', d(13, 5, 2027)),
+    prazo('Ajuste de matrícula', d(13, 5, 2027), d(19, 5, 2027)),
+    prazo('Trancamento de matrícula', d(13, 5, 2027), d(15, 7, 2027)),
+    semAula('Corpus Christi', d(27, 5, 2027), d(28, 5, 2027)),
+    etapa('Fim das aulas', d(17, 9, 2027)),
+    etapa('Exames finais', d(18, 9, 2027), d(21, 9, 2027)),
+  ] },
+  { nome: '2027-2', etapas: [
+    prazo('Pedido de matrícula no Portal do Aluno', d(13, 9, 2027), d(17, 9, 2027)),
+    etapa('Início das aulas', d(27, 9, 2027)),
+    prazo('Ajuste de matrícula', d(27, 9, 2027), d(30, 9, 2027)),
+    // O PDF diz "no 1º semestre" nesta linha (erro de cópia): fica só "Trancamento de matrícula".
+    prazo('Trancamento de matrícula', d(27, 9, 2027), d(3, 12, 2027)),
+    semAula('Dia do Servidor Público', d(28, 10, 2027)),
+    etapa('Recesso acadêmico', d(20, 12, 2027), d(2, 1, 2028)),
+    etapa('Fim das aulas', d(19, 2, 2028)),
+    etapa('Prazo final dos exames', d(23, 2, 2028)),
+  ] },
+];
+
+const soDia = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+export const ultimoDia = (s) => Math.max(...s.etapas.map((e) => e.fim.getTime()));
+export const ehPeriodo = (e) => e.fim.getTime() !== e.inicio.getTime();
+
+/** O semestre que ainda não acabou (contando os exames). Null depois do último da lista. */
+export const semestreAtual = (agora, lista = SEMESTRES) => lista.find((s) => ultimoDia(s) >= soDia(agora)) ?? null;
+
+/** Semestres que ainda não acabaram, com as etapas em ordem de data. */
+export const semestresVisiveis = (agora, lista = SEMESTRES) =>
+  lista.filter((s) => ultimoDia(s) >= soDia(agora)).map((s) => ({ ...s, etapas: [...s.etapas].sort((a, b) => a.inicio - b.inicio) }));
+
+const diaMes = (x) => `${String(x.getDate()).padStart(2, '0')}/${String(x.getMonth() + 1).padStart(2, '0')}`;
+
+/** "26/10" ou "13/05 a 19/05". */
+export const periodoCurto = (e) => (ehPeriodo(e) ? `${diaMes(e.inicio)} a ${diaMes(e.fim)}` : diaMes(e.inicio));
+
+/** Aviso da véspera para a Início: começo de qualquer etapa e último dia de um prazo.
+ *  Dias sem aula ficam com o aviso de feriado; o calendário não repete. */
+export function avisoCalendario(agora, lista = SEMESTRES) {
+  const amanha = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + 1).getTime();
+  for (const s of lista) {
+    for (const e of s.etapas) {
+      if (e.tipo === 'semAula') continue;
+      if (e.inicio.getTime() === amanha) {
+        return ehPeriodo(e)
+          ? { titulo: `Amanhã começa: ${e.nome}`, texto: `Vai até ${diaMes(e.fim)}. Calendário acadêmico ${s.nome}.` }
+          : { titulo: `Amanhã: ${e.nome}`, texto: `Calendário acadêmico ${s.nome}.` };
+      }
+      if (e.tipo === 'prazo' && e.fim.getTime() === amanha) {
+        return { titulo: `Amanhã é o último dia: ${e.nome}`, texto: `Calendário acadêmico ${s.nome}.` };
+      }
+    }
+  }
+  return null;
+}
