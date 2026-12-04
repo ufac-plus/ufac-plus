@@ -366,3 +366,9 @@ Arthur e Matheus decidiram coletar métricas mínimas para acompanhar o uso, sem
   3. A escolha fica fora do cofre (`metricas.json`): "Sair" não religa o que a pessoa desligou.
 - **iPhone 1.9.1 (Matheus, 03/12/2026):** os mesmos dois ajustes (aviso único na Início com "Entendi" e "Desligar", e a escolha no `localStorage`, fora do IndexedDB que o "Sair" apaga). Quem desligou a chave na 1.9 continua desligado e não vê o aviso (`trazerEscolhaAntiga`).
 - Limite do "anônimo": com poucos usuários, um dia com um único aviso mostra na prática os dados daquela pessoa.
+
+## 2026-12-03: Android 0.1.17 — uma senha para cada site (issue #26)
+
+- Portal e eTICKET podem ter senhas diferentes (confirmado por Arthur). Com um par só no cofre, a senha de um site era recusada no outro: visto no celular, o Portal estava com a recusa guardada e o eTICKET entrava sozinho.
+- Agora cada site guarda a senha digitada na própria página. Sem senha própria, o site tenta a antiga (versões até 0.1.16) ou a do outro, uma vez; se for recusada, para ali.
+- Entrar à mão libera a tentativa só naquele site. "Esquecer senha salva" e "Sair" apagam as duas.

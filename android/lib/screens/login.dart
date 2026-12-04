@@ -95,7 +95,7 @@ class _TelaLoginState extends State<TelaLogin> {
     final digitado = _digitado;
     _digitado = null;
     if (_lembrar && digitado != null) {
-      await Credenciais.instancia.guardar(digitado.$1, digitado.$2);
+      await Credenciais.instancia.guardar(digitado.$1, digitado.$2, eticket: _sistema == Sistema.eticket);
     }
     await Sessao.instancia.conectar(_sistema);
     _conectouAlgum = true;
