@@ -37,7 +37,7 @@ Versão do UFAC+ para iPhone, como app da web instalável (PWA). Fica na pasta `
 | Tamanhos fixos | Texto em `rem` sobre `-apple-system-body`: acompanha Ajustes › Tamanho do Texto, com teto nos tamanhos extremos | Dynamic Type do iPhone. |
 
 ## Novidades da 1.10 (04/12/2026)
-Calendário acadêmico da graduação (#16), igual ao Android 0.1.16: item no Menu com os semestres 2026-2 a 2027-2 (Resolução Consu nº 296/2026) e o PDF oficial, faixa na Início na véspera de cada etapa e do último dia de cada prazo, e chave em Configurações.
+Calendário acadêmico da graduação (#16), igual ao Android 0.1.16: item no Menu com os semestres 2026-2 a 2027-2 (Resolução Consu nº 296/2026) e o PDF oficial, faixa na Início na véspera de cada etapa e do último dia de cada prazo, e chave em Configurações. Feriados de 2027 (#11): Dia do Católico (22/01), Dia da Mulher (08/03) e Tratado de Petrópolis (19/11), pela Lei 2.126/2009, até sair o decreto estadual.
 
 ## Novidades da 1.9.1 (03/12/2026)
 Igual ao Android 0.1.16: nada é enviado antes de responder ao aviso único da Início ("Entendi" ou "Desligar"), e a escolha fica no `localStorage`, fora do que o "Sair" apaga. Quem desligou na 1.9 continua desligado.
