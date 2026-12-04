@@ -364,4 +364,5 @@ Arthur e Matheus decidiram coletar métricas mínimas para acompanhar o uso, sem
   1. As boas-vindas deixaram de prometer "sem servidor, sem enviar nada" e "o app nunca vê nem guarda sua senha".
   2. Nada é enviado antes de a pessoa responder ao aviso único da Início ("Entendi" ou "Desligar") ou mexer na chave. Mais restrito que o combinado (ligada por padrão): quem ignorar o aviso não conta. O iPhone não mudou.
   3. A escolha fica fora do cofre (`metricas.json`): "Sair" não religa o que a pessoa desligou.
+- **iPhone 1.9.1 (Matheus, 03/12/2026):** os mesmos dois ajustes (aviso único na Início com "Entendi" e "Desligar", e a escolha no `localStorage`, fora do IndexedDB que o "Sair" apaga). Quem desligou a chave na 1.9 continua desligado e não vê o aviso (`trazerEscolhaAntiga`).
 - Limite do "anônimo": com poucos usuários, um dia com um único aviso mostra na prática os dados daquela pessoa.

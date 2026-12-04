@@ -65,7 +65,7 @@ export default async function configuracoes(tela, { voltar, ir, perfil, acoes, p
 
       <section class="cartao lista">
         ${cabecalhoSecao('Estatísticas')}
-        ${interruptor('metricas', prefs.metricas !== false, 'Compartilhar estatísticas anônimas de uso', 'Uma vez por dia: curso, período, versão e quais áreas do app você abriu. Nunca nome, CPF, matrícula, notas ou saldo.')}
+        ${interruptor('metricas', metricas.ligado, 'Compartilhar estatísticas anônimas de uso', 'Uma vez por dia: curso, período, versão e quais áreas do app você abriu. Nunca nome, CPF, matrícula, notas ou saldo.')}
       </section>
 
       <section class="cartao lista">
@@ -102,10 +102,10 @@ export default async function configuracoes(tela, { voltar, ir, perfil, acoes, p
       avisar(ligado ? 'Ligado. Vale a partir do próximo login.' : 'Desligado. A senha salva foi apagada.');
       return desenhar();
     }
+    if (chave === 'metricas') return metricas.escolher(ligado); // fora das preferências: o Sair não religa
     await mudarPrefs((p) => {
       if (chave === 'feriados') p.feriados = ligado;
       else if (chave === 'saldoBaixo') p.saldoBaixo = ligado;
-      else if (chave === 'metricas') p.metricas = metricas.ligado = ligado;
       else if (chave === 'aulas') p.avisos.aulas = ligado;
       else if (chave === 'classroom') p.avisos.classroom = ligado;
       else if (chave === 'monitoria') p.avisos.monitoria = ligado;
@@ -114,7 +114,7 @@ export default async function configuracoes(tela, { voltar, ir, perfil, acoes, p
         p.avisos.refeicoes = ligado ? [...new Set([...p.avisos.refeicoes, id])] : p.avisos.refeicoes.filter((x) => x !== id);
       }
     });
-    if (chave === 'feriados' || chave === 'saldoBaixo' || chave === 'metricas') return;
+    if (chave === 'feriados' || chave === 'saldoBaixo') return;
     try {
       if (ligado && Notification.permission !== 'granted') await ativarPush();
       else await sincronizarAgenda();

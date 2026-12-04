@@ -350,6 +350,33 @@ test('sair apaga tudo', async ({ page }) => {
   expect(restou).toBe(0);
 });
 
+test('estatísticas anônimas: aviso único na Início, e "Desligar" vale depois do Sair (issue #25)', async ({ page }) => {
+  await workerFalso(page);
+  await entrar(page);
+  const aviso = page.getByText('O UFAC+ quer contar o uso, sem identificar você');
+  await expect(aviso).toBeVisible();
+  await print(page, '11-aviso-metricas');
+  await page.getByRole('button', { name: 'Desligar', exact: true }).click();
+  await expect(aviso).toBeHidden();
+  // Sair e entrar de novo: o aviso não volta e a chave continua desligada.
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('button', { name: 'Sair da conta' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Sair da conta' }).click();
+  await entrar(page);
+  await expect(aviso).toBeHidden();
+  await page.goto('/#/configuracoes');
+  await expect(page.getByRole('switch', { name: /Compartilhar estatísticas anônimas de uso/ }).or(page.getByLabel(/Compartilhar estatísticas anônimas de uso/))).not.toBeChecked();
+});
+
+test('estatísticas anônimas: "Entendi" esconde o aviso e mantém a chave ligada', async ({ page }) => {
+  await workerFalso(page);
+  await entrar(page);
+  await page.getByRole('button', { name: 'Entendi', exact: true }).click();
+  await expect(page.getByText('O UFAC+ quer contar o uso, sem identificar você')).toBeHidden();
+  await page.goto('/#/configuracoes');
+  await expect(page.getByRole('switch', { name: /Compartilhar estatísticas anônimas de uso/ }).or(page.getByLabel(/Compartilhar estatísticas anônimas de uso/))).toBeChecked();
+});
+
 test('páginas de instalação e privacidade', async ({ page }) => {
   await page.goto('/instalar/');
   await expect(page.getByRole('heading', { name: 'Adicionar à Tela de Início' })).toBeVisible();

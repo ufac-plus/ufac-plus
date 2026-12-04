@@ -53,6 +53,17 @@ export default async function inicio(tela, { ir, acoes }) {
         acoes: html`${botaoRedondo('sino', 'Avisos e notificações', 'avisos')}${botaoRedondo('menu', 'Menu', 'menu')}`,
       })}
       ${vencidos.length ? faixaExpirada(vencidos) : ''}
+      ${metricas.avisoPendente
+        ? faixa({
+            icone: 'info',
+            titulo: 'Estatísticas anônimas de uso',
+            texto: 'O UFAC+ quer contar o uso, sem identificar você: uma vez por dia vão curso, período, versão e quais áreas foram abertas. Nunca nome, CPF, matrícula, notas ou saldo.',
+            acao: 'metricas-sim',
+            rotuloAcao: 'Entendi',
+            acao2: 'metricas-nao',
+            rotuloAcao2: 'Desligar',
+          })
+        : ''}
       ${feriado ? faixa({ icone: 'calendario', titulo: feriado.titulo, texto: feriado.texto, compacta: true }) : ''}
       ${await falhaVisivel()}
 
@@ -192,6 +203,13 @@ export default async function inicio(tela, { ir, acoes }) {
     } catch {
       avisar('Não consegui copiar agora.');
     }
+  };
+  // Aviso único das estatísticas anônimas (issue #25): a resposta vale até depois do "Sair".
+  acoes['metricas-sim'] = () => (metricas.escolher(true), desenhar());
+  acoes['metricas-nao'] = () => {
+    metricas.escolher(false);
+    avisar('Desligado. Dá para mudar em Configurações.');
+    return desenhar();
   };
   acoes.foto = async () => (await escolherFoto()) && desenhar();
   acoes.classroom = async () => {

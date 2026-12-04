@@ -41,11 +41,9 @@ describe('preferências e agenda de monitoria', () => {
     expect(p.saldoBaixo).toBe(true);
   });
 
-  test('estatísticas anônimas (issue #25) vêm ligadas, também para quem já tinha preferências, e desligar fica salvo', async () => {
-    expect((await lerPrefs()).metricas).toBe(true);
-    gravados.prefs = { tema: 'claro' };
-    expect((await lerPrefs()).metricas).toBe(true);
-    gravados.prefs = { tema: 'claro', metricas: false };
+  test('estatísticas anônimas (issue #25): desde a 1.9.1 a escolha não mora nas preferências (o Sair as apaga)', async () => {
+    expect(await lerPrefs()).not.toHaveProperty('metricas');
+    gravados.prefs = { tema: 'claro', metricas: false }; // quem desligou na 1.9: lido uma vez por lib/metricas.js
     expect((await lerPrefs()).metricas).toBe(false);
   });
 

@@ -51,7 +51,7 @@ let telaAtual = null;
 
 export async function aplicarAparencia() {
   const prefs = await lerPrefs();
-  metricas.ligado = prefs.metricas !== false; // chave das Configurações (issue #25)
+  metricas.trazerEscolhaAntiga(prefs.metricas); // issue #25: na 1.9 a chave morava nas preferências
   const perfil = (await ler('perfil')) ?? 'aluno';
   const raiz = document.documentElement;
   raiz.dataset.perfil = perfil;

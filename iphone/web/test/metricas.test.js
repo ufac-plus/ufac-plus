@@ -7,7 +7,7 @@ const DADOS = { versao: '1.9', perfil: 'aluno', curso: 'Bacharelado em Direito',
 
 function guardaEmMemoria() {
   const valores = new Map();
-  return { valores, ler: (k) => valores.get(k) ?? null, gravar: (k, v) => valores.set(k, v) };
+  return { valores, ler: (k) => valores.get(k) ?? null, gravar: (k, v) => (v === null ? valores.delete(k) : valores.set(k, v)) };
 }
 
 let guarda, enviados, agora, respostaOk, m;
@@ -25,6 +25,7 @@ beforeEach(() => {
     },
     agora: () => agora,
   });
+  m.escolher(true); // a pessoa já respondeu "Entendi" ao aviso da Início
 });
 
 describe('montarAviso', () => {
@@ -75,11 +76,12 @@ describe('envio', () => {
   });
 
   test('com a chave desligada não manda nada nem guarda áreas', async () => {
-    m.ligado = false;
+    m.usouArea('notas');
+    m.escolher(false);
     m.usouArea('qr');
     await m.aoSairDoApp(DADOS);
     expect(enviados).toEqual([]);
-    expect(guarda.valores.size).toBe(0);
+    expect(guarda.valores.has('metricas_areas')).toBe(false);
   });
 
   test('se o envio falhar, tenta de novo na próxima saída do mesmo dia', async () => {
@@ -92,7 +94,63 @@ describe('envio', () => {
 
   test('erro de rede não quebra o app', async () => {
     const comErro = criarMetricas({ guarda, enviar: async () => { throw new Error('sem rede'); }, agora: () => agora });
+    comErro.escolher(true);
     await expect(comErro.aoSairDoApp(DADOS)).resolves.toBeUndefined();
     expect(guarda.valores.has('metricas_login_enviado')).toBe(false);
+  });
+});
+
+// 1.9.1: igual ao Android 0.1.16 (decisão de Arthur em 03/12/2026).
+describe('aviso da Início e escolha que sobrevive ao Sair', () => {
+  const nova = (g) => criarMetricas({ guarda: g, enviar: async (a) => (enviados.push(a), true), agora: () => agora });
+
+  test('antes de responder ao aviso da Início nada é enviado', async () => {
+    const g = guardaEmMemoria();
+    const n = nova(g);
+    expect(n.avisoPendente).toBe(true);
+    expect(n.ligado).toBe(true);
+    enviados = [];
+    await n.aoSairDoApp(DADOS);
+    expect(enviados).toEqual([]);
+    expect(g.valores.has('metricas_login_enviado')).toBe(false);
+  });
+
+  test('"Entendi" libera o envio e o aviso some', async () => {
+    const n = nova(guardaEmMemoria());
+    n.escolher(true);
+    expect(n.avisoPendente).toBe(false);
+    enviados = [];
+    await n.aoSairDoApp(DADOS);
+    expect(enviados.map((a) => a.tipo)).toEqual(['login', 'dia']);
+  });
+
+  test('"Desligar" vale também depois de fechar o app e do Sair (que só apaga o IndexedDB)', async () => {
+    const g = guardaEmMemoria();
+    nova(g).escolher(false);
+    const depois = nova(g); // app aberto de novo, mesmo localStorage
+    expect(depois.ligado).toBe(false);
+    expect(depois.avisoPendente).toBe(false);
+    enviados = [];
+    await depois.aoSairDoApp(DADOS);
+    expect(enviados).toEqual([]);
+  });
+
+  test('quem desligou na 1.9 (preferência no IndexedDB) continua desligado e não vê o aviso', () => {
+    const g = guardaEmMemoria();
+    const n = nova(g);
+    n.trazerEscolhaAntiga(false);
+    expect(n.ligado).toBe(false);
+    expect(n.avisoPendente).toBe(false);
+  });
+
+  test('quem não mexeu na chave da 1.9 vê o aviso; escolha nova não é desfeita pela antiga', () => {
+    const g = guardaEmMemoria();
+    const n = nova(g);
+    n.trazerEscolhaAntiga(undefined);
+    n.trazerEscolhaAntiga(true);
+    expect(n.avisoPendente).toBe(true);
+    n.escolher(true);
+    n.trazerEscolhaAntiga(false);
+    expect(n.ligado).toBe(true);
   });
 });

@@ -15,7 +15,7 @@ export const ANTECEDENCIA_MIN = 15;
 export const suportaPush = () => typeof window !== 'undefined' && 'PushManager' in window && 'serviceWorker' in navigator && 'Notification' in window;
 export const instalado = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
-export const PREFS_PADRAO = { tema: 'sistema', feriados: true, saldoBaixo: true, metricas: true, avisos: { aulas: false, refeicoes: [], classroom: false, monitoria: false } };
+export const PREFS_PADRAO = { tema: 'sistema', feriados: true, saldoBaixo: true, avisos: { aulas: false, refeicoes: [], classroom: false, monitoria: false } };
 export async function lerPrefs() {
   const salvas = (await ler('prefs')) ?? {};
   // `avisos` se mistura por dentro: quem guardou as preferências antes de existir "monitoria" não fica sem ela.

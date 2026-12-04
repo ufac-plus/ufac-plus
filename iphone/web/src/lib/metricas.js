@@ -11,6 +11,9 @@ export const AREAS = new Set(['inicio', 'horarios', 'notas', 'biblioteca', 'ru',
 const LOGIN = 'metricas_login_enviado';
 const DIA_ENVIADO = 'metricas_dia_enviado';
 const AREAS_DO_DIA = 'metricas_areas';
+// A escolha mora aqui (localStorage), fora do IndexedDB que o "Sair" apaga: quem desligou continua desligado.
+const DESLIGADO = 'metricas_desligado';
+const AVISO_VISTO = 'metricas_aviso_visto';
 
 const texto = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 
@@ -24,7 +27,7 @@ export function montarAviso(tipo, { versao, perfil, curso, periodo } = {}, areas
 
 const diaLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-/** `guarda`: { ler(k), gravar(k, v) } síncrono. `enviar(aviso)` → true se o Worker aceitou. */
+/** `guarda`: { ler(k), gravar(k, v) } síncrono; gravar null apaga. `enviar(aviso)` → true se o Worker aceitou. */
 export function criarMetricas({ guarda, enviar, agora = () => new Date() }) {
   const hoje = () => diaLocal(agora());
 
@@ -41,9 +44,30 @@ export function criarMetricas({ guarda, enviar, agora = () => new Date() }) {
     }
   }
 
+  function escolher(compartilhar) {
+    guarda.gravar(DESLIGADO, compartilhar ? null : '1');
+    guarda.gravar(AVISO_VISTO, '1');
+    if (!compartilhar) guarda.gravar(AREAS_DO_DIA, null);
+  }
+
   return {
-    /** Chave "Compartilhar estatísticas anônimas de uso" das Configurações. */
-    ligado: true,
+    /** Chave "Compartilhar estatísticas anônimas de uso" das Configurações. Vem ligada. */
+    get ligado() {
+      return !guarda.ler(DESLIGADO);
+    },
+
+    /** A pessoa ainda não respondeu ao aviso da Início (nem mexeu na chave): até lá nada é enviado. */
+    get avisoPendente() {
+      return !guarda.ler(AVISO_VISTO);
+    },
+
+    /** Resposta ao aviso da Início ("Entendi" ou "Desligar") ou à chave das Configurações. */
+    escolher,
+
+    /** Na 1.9 a chave morava nas preferências (IndexedDB): quem desligou lá continua desligado. */
+    trazerEscolhaAntiga(valor) {
+      if (valor === false && !guarda.ler(AVISO_VISTO)) escolher(false);
+    },
 
     usouArea(area) {
       if (!this.ligado || !AREAS.has(area)) return;
@@ -54,7 +78,7 @@ export function criarMetricas({ guarda, enviar, agora = () => new Date() }) {
     },
 
     async aoSairDoApp(dados) {
-      if (!this.ligado) return;
+      if (!this.ligado || this.avisoPendente) return;
       if (!guarda.ler(LOGIN)) {
         if (!(await tentar(montarAviso('login', dados)))) return;
         guarda.gravar(LOGIN, '1');
@@ -77,7 +101,8 @@ const guardaLocal = {
   },
   gravar: (k, v) => {
     try {
-      localStorage.setItem(k, v);
+      if (v === null) localStorage.removeItem(k);
+      else localStorage.setItem(k, v);
     } catch {
       /* modo privado: fica sem guardar */
     }
