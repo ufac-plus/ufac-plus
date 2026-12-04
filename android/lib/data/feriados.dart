@@ -28,14 +28,18 @@ final _locaisPorAno = <int, List<Feriado>>{
     Feriado(DateTime(2026, 11, 19), 'Tratado de Petrópolis', TipoFeriado.feriado), // 17/11 adiado (Lei 2.126/2009)
     Feriado(DateTime(2026, 12, 28), 'Aniversário de Rio Branco', TipoFeriado.feriado),
   ],
-  // 2027: o decreto estadual ainda não saiu (costuma sair em dezembro). Entram só as datas que a lei fixa
-  // e que não podem ser adiadas: as de fim de semana, o 15/06 (exceção da Lei 2.126/2009) e o municipal.
-  // Ficam de fora até o decreto: Dia do Católico (20/01, quarta), Dia da Mulher (08/03, segunda)
-  // e Tratado de Petrópolis (17/11, quarta). Igual ao iPhone (iphone/web/src/lib/dominio/feriados.js).
+  // 2027: o decreto estadual ainda não saiu (conferido no LEGIS em 04/12/2026). As datas seguem a lei:
+  // a Lei 2.126/2009, art. 1º (redação da Lei 2.247/2009), adia para a sexta só os estaduais de terça a quinta,
+  // menos o 15/06; segunda e fim de semana ficam no dia. Igual ao iPhone (iphone/web/src/lib/dominio/feriados.js).
+  // Quando o decreto de 2027 sair, conferir estas datas nele.
   2027: [
+    Feriado(DateTime(2027, 1, 22), 'Dia do Católico', TipoFeriado.feriado), // 20/1 (quarta) adiado; Lei 3.137/2016
     Feriado(DateTime(2027, 1, 23), 'Dia do Evangélico', TipoFeriado.feriado), // sábado; Lei estadual 1.538/2004
+    // Segunda, sem adiamento; Lei estadual 1.411/2001. O calendário da Ufac também marca o dia sem aula.
+    Feriado(DateTime(2027, 3, 8), 'Dia Internacional da Mulher', TipoFeriado.feriado),
     Feriado(DateTime(2027, 6, 15), 'Aniversário do Acre', TipoFeriado.feriado), // Lei estadual 14/1964, sem adiamento
     Feriado(DateTime(2027, 9, 5), 'Dia da Amazônia', TipoFeriado.feriado), // domingo; Lei estadual 243/1968
+    Feriado(DateTime(2027, 11, 19), 'Tratado de Petrópolis', TipoFeriado.feriado), // 17/11 (quarta) adiado; Lei 57/1965
     // Lei municipal 330/1981; a Prefeitura pode transferir por decreto.
     Feriado(DateTime(2027, 12, 28), 'Aniversário de Rio Branco', TipoFeriado.feriado),
   ],

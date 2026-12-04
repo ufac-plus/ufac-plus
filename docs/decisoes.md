@@ -366,3 +366,11 @@ Arthur e Matheus decidiram coletar métricas mínimas para acompanhar o uso, sem
   3. A escolha fica fora do cofre (`metricas.json`): "Sair" não religa o que a pessoa desligou.
 - **iPhone 1.9.1 (Matheus, 03/12/2026):** os mesmos dois ajustes (aviso único na Início com "Entendi" e "Desligar", e a escolha no `localStorage`, fora do IndexedDB que o "Sair" apaga). Quem desligou a chave na 1.9 continua desligado e não vê o aviso (`trazerEscolhaAntiga`).
 - Limite do "anônimo": com poucos usuários, um dia com um único aviso mostra na prática os dados daquela pessoa.
+
+## 2026-12-04: feriados de 2027 pela Lei 2.126/2009 (issue #11)
+- O decreto estadual de 2027 ainda não saiu: o último decreto de feriados no LEGIS é o 11.809/2025 (de 2026), conferido em 04/12/2026. A Portaria do MGI de 2027 também não saiu.
+- A Lei estadual 2.126/2009, art. 1º, na redação da Lei 2.247/2009 (https://legis.ac.gov.br/detalhar/274), adia para a sexta só os feriados estaduais que caem de terça a quinta, menos o 15/06. Os decretos de 2025 (11.610/2024) e 2026 (11.809/2025) seguiram essa regra. Por isso as 3 datas que faltavam entram já:
+  - 22/01 Dia do Católico (20/01 é quarta; Lei 3.137/2016).
+  - 08/03 Dia Internacional da Mulher (segunda, fica no dia; Lei 1.411/2001). O calendário acadêmico da Ufac (Resolução Consu 296/2026) também marca o dia sem aula.
+  - 19/11 Tratado de Petrópolis (17/11 é quarta; Lei 57/1965).
+- Quando o decreto de 2027 sair (costuma sair na segunda quinzena de dezembro), conferir as 7 datas locais nele. Android e iPhone iguais.
