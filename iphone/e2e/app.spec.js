@@ -308,6 +308,30 @@ test('saldo baixo no RU avisa no cartão e some quando a chave é desligada (iss
   await expect(page.getByText('Saldo baixo')).toHaveCount(0);
 });
 
+test('calendário acadêmico: aviso na véspera, tela pelo Menu e chave nas Configurações (issue #16)', async ({ page }) => {
+  // Terça, 22/12/2026: amanhã é o último dia do trancamento de 2026-2.
+  await page.clock.setFixedTime(new Date('2026-12-22T18:40:00-05:00'));
+  await workerFalso(page);
+  await entrar(page);
+  await expect(page.getByText('Amanhã é o último dia: Trancamento de matrícula')).toBeVisible();
+  await print(page, 'calendario-aviso-inicio');
+  await page.getByRole('button', { name: 'Ver', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Calendário acadêmico' })).toBeVisible();
+  await expect(page.getByText('Semestre 2026-2')).toBeVisible();
+  await expect(page.getByText('Agora')).toBeVisible();
+  await print(page, 'calendario', { fullPage: true });
+  // Pelo Menu também.
+  await page.goto('/#/menu');
+  await page.getByRole('button', { name: /Calendário acadêmico/ }).click();
+  await expect(page.getByRole('heading', { name: 'Calendário acadêmico' })).toBeVisible();
+  // A chave desliga o aviso.
+  await page.goto('/#/configuracoes');
+  await page.getByText('Avisar sobre o calendário acadêmico').click();
+  await page.goto('/#/inicio');
+  await expect(page.getByRole('heading', { name: 'Olá, Pessoa' })).toBeVisible();
+  await expect(page.getByText('Amanhã é o último dia')).toHaveCount(0);
+});
+
 test('modo escuro', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await workerFalso(page);

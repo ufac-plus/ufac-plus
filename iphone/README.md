@@ -36,6 +36,9 @@ Versão do UFAC+ para iPhone, como app da web instalável (PWA). Fica na pasta `
 | Cartões de vidro | Cartões sólidos; vidro só nos controles que flutuam (abas, botões do topo, folhas, avisos) | O HIG do Liquid Glass pede vidro só na camada de controles; no conteúdo ele custa desempenho e atrapalha a leitura. |
 | Tamanhos fixos | Texto em `rem` sobre `-apple-system-body`: acompanha Ajustes › Tamanho do Texto, com teto nos tamanhos extremos | Dynamic Type do iPhone. |
 
+## Novidades da 1.10 (04/12/2026)
+Calendário acadêmico da graduação (#16), igual ao Android 0.1.16: item no Menu com os semestres 2026-2 a 2027-2 (Resolução Consu nº 296/2026) e o PDF oficial, faixa na Início na véspera de cada etapa e do último dia de cada prazo, e chave em Configurações.
+
 ## Novidades da 1.9.1 (03/12/2026)
 Igual ao Android 0.1.16: nada é enviado antes de responder ao aviso único da Início ("Entendi" ou "Desligar"), e a escolha fica no `localStorage`, fora do que o "Sair" apaga. Quem desligou na 1.9 continua desligado.
 

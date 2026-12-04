@@ -6,6 +6,7 @@ import { atualizarClassroom, classroomDisponivel, conectado, conectar, ErroClass
 import { iniciais, primeiroNome, proximaAula, semestreCurto } from '../lib/dominio/academico.js';
 import { atividadesDaSemana } from '../lib/dominio/classroom.js';
 import { avisoFeriado } from '../lib/dominio/feriados.js';
+import { avisoCalendario } from '../lib/dominio/calendario.js';
 import { formatarData, formatarHoraMin, formatarPrazoCurto, rotuloAtualizado } from '../lib/dominio/formatos.js';
 import { AVISO_REPETIDO, cardapioValeEm, itensDoCardapio, proximaRefeicao, refeicaoRepetida } from '../lib/dominio/refeicoes.js';
 import { atualizarSelo, lerPrefs, sincronizarAgenda } from '../lib/push.js';
@@ -33,6 +34,7 @@ export default async function inicio(tela, { ir, acoes }) {
     // Página do Portal que o app não reconheceu: oferece mandar a forma dela (sem dados pessoais) para corrigir.
     const diagnostico = !ident ? await ler('diagnosticoPortal') : null;
     const feriado = prefs.feriados ? avisoFeriado(agora) : null;
+    const calendario = prefs.calendario ? avisoCalendario(agora) : null;
     const aula = horarios ? proximaAula(horarios.aulas, agora) : null;
     const refeicao = proximaRefeicao(agora);
     // Depois do jantar é o café de amanhã: a página do eTICKET não tem data, então nunca mostra o café de hoje como o de amanhã.
@@ -65,6 +67,7 @@ export default async function inicio(tela, { ir, acoes }) {
           })
         : ''}
       ${feriado ? faixa({ icone: 'calendario', titulo: feriado.titulo, texto: feriado.texto, compacta: true }) : ''}
+      ${calendario ? faixa({ icone: 'calendario', titulo: calendario.titulo, texto: calendario.texto, acao: 'ver-calendario', rotuloAcao: 'Ver', compacta: true }) : ''}
       ${await falhaVisivel()}
 
       <section class="cartao" aria-label="Identificação">
@@ -183,6 +186,7 @@ export default async function inicio(tela, { ir, acoes }) {
 
   acoes.menu = () => ir('menu');
   acoes.avisos = () => ir('configuracoes/avisos');
+  acoes['ver-calendario'] = () => ir('calendario');
   acoes.qr = () => abrirQr();
   // Depois do jantar, abre o RU sem escolher refeição: ele explica que o de amanhã ainda não saiu.
   acoes.refeicao = () => {
