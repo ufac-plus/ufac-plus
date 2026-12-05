@@ -399,3 +399,9 @@ Arthur e Matheus decidiram coletar métricas mínimas para acompanhar o uso, sem
 - Um registro por dia: anotar de novo no mesmo dia troca a quantidade. Dá para apagar na mesma folha.
 - Fica só no iPhone (IndexedDB, chave `faltasAnotadas`, por semestre e disciplina). "Limpar dados salvos" não apaga, porque não dá para ler de novo da Ufac; "Sair" apaga, como todo o resto.
 - Código: `iphone/web/src/lib/dominio/faltasAnotadas.js`, `iphone/web/src/lib/faltasAnotadas.js` e `telas/notas.js`. O Android ainda não tem.
+
+## 2026-12-05: site — novidades e animações novas
+- Seção **Novidades** com o destaque das faltas anotadas (iPhone 1.11) numa demonstração que a pessoa usa (dados fictícios, mesma regra do app: vale o maior entre portal e anotações, empate fica com o portal) e a lista do que chegou desde o site de 17/11, com a plataforma de cada recurso: calendário acadêmico, lembretes, widget (só Android), exame, editais e horas complementares, Biblioteca, Mapa do campus e saldo baixo.
+- Herói: o celular entra voando, a tela acende e quatro cartões do app (saldo, próxima aula, falta anotada, QR) saltam para fora com mola e seguem o mouse; recolhem quando a rolagem começa. A troca de telas virou uma cortina circular que sai da barra de abas. Tudo desligado com "reduzir movimento".
+- Rótulos sem caixa-alta e as etapas com o ícone da aba em vez de números (não são uma sequência).
+- Privacidade: as faltas anotadas ficam só no iPhone (Limpar dados salvos não apaga; Sair apaga) e o widget e os lembretes do Android são montados no celular.
