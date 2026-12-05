@@ -25,7 +25,7 @@
   --fundo:#F3F5F9;--cartao:#FFFFFF;--texto:#0E1726;--sec:#536074;--borda:#E3E8F0;--cromo:#E6EBF2;
   --prim:#0B4FA8;--sobrePrimSec:#D3E1F7;--acento:#F2A516;--sobreAcento:#1A1300;
   --chipFundo:#FFF1D6;--chipTexto:#7A4A00;--navAtiva:#0B4FA8;--navAtivaFundo:#E2ECFB;
-  --verde:#1F7A44;--verdeFundo:#E1F4E8;
+  --verde:#1F7A44;--verdeFundo:#E1F4E8;--perigo:#B42318;--perigoFundo:#FDE8E6;
   --vidro:rgba(243,245,249,.78);--sombra:rgba(11,79,168,.16);--moldura:#0E1726;--moldura2:#2A3550;
   --brilho:radial-gradient(60% 50% at 75% 20%,rgba(11,79,168,.10),transparent 70%);
   --telaFundo:#F3F5F9;--telaTexto:#0E1726;
@@ -34,7 +34,7 @@
   --fundo:#0A0F1A;--cartao:#141B2A;--texto:#E9EEF6;--sec:#9AA6BA;--borda:#232D40;--cromo:#1A2233;
   --prim:#16438C;--sobrePrimSec:#C6D7F4;--acento:#F5B23A;--sobreAcento:#1A1300;
   --chipFundo:#3A2A0A;--chipTexto:#F8C76A;--navAtiva:#8DB4FF;--navAtivaFundo:#1B2A47;
-  --verde:#7BD69E;--verdeFundo:#163323;
+  --verde:#7BD69E;--verdeFundo:#163323;--perigo:#FF9C8F;--perigoFundo:#3A1714;
   --vidro:rgba(10,15,26,.74);--sombra:rgba(0,0,0,.55);--moldura:#2A3448;--moldura2:#4A5670;
   --brilho:radial-gradient(60% 50% at 75% 20%,rgba(141,180,255,.10),transparent 70%);
   --telaFundo:#000000;--telaTexto:#FFFFFF;
@@ -83,7 +83,7 @@ h1,h2,h3{text-wrap:balance}
 /* ---------- Herói + história com o celular ---------- */
 .historia{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:48px;align-items:start}
 .heroi{min-height:calc(100vh - 64px);min-height:calc(100svh - 64px);display:flex;flex-direction:column;justify-content:center;padding:48px 0}
-.selo{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;font-size:13px;font-weight:700;color:var(--chipTexto);background:var(--chipFundo);padding:6px 12px;border-radius:999px}
+.selo{text-decoration:none;display:inline-flex;align-items:center;gap:8px;align-self:flex-start;font-size:13px;font-weight:700;color:var(--chipTexto);background:var(--chipFundo);padding:6px 12px;border-radius:999px}
 .selo i{width:6px;height:6px;border-radius:50%;background:currentColor}
 h1{font-size:clamp(40px,6.2vw,68px);line-height:1.04;letter-spacing:-.035em;font-weight:800;margin:20px 0 0}
 h1 em{font-style:normal;color:var(--navAtiva)}
@@ -98,7 +98,8 @@ h1 em{font-style:normal;color:var(--navAtiva)}
 .js .passo.ativo{opacity:1}
 /* A última etapa ocupa uma tela inteira, para o celular terminar inteiro e centralizado. */
 @media (min-width:901px){#recursos .passo:last-child{min-height:calc(100vh - 64px);min-height:calc(100svh - 64px)}}
-.passo .num{font-size:13px;font-weight:700;color:var(--navAtiva);letter-spacing:.06em;text-transform:uppercase}
+.passo .num{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;font-size:14px;font-weight:700;color:var(--navAtiva);background:var(--navAtivaFundo);padding:6px 12px 6px 8px;border-radius:999px}
+.passo .num .icone{width:18px;height:18px}
 .passo h2{font-size:clamp(28px,3.4vw,40px);line-height:1.12;letter-spacing:-.025em;font-weight:800;margin:10px 0 0;max-width:18ch}
 .passo p{color:var(--sec);font-size:17px;max-width:40ch;margin:14px 0 0}
 .passo ul{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:10px}
@@ -107,7 +108,29 @@ h1 em{font-style:normal;color:var(--navAtiva)}
 .passo .mini{display:none}
 
 /* Coluna do celular: fica parada enquanto o texto rola. */
-.palco{position:sticky;top:64px;height:calc(100vh - 64px);height:calc(100svh - 64px);display:flex;align-items:center;justify-content:center;perspective:1600px}
+.palco{position:sticky;top:64px;height:calc(100vh - 64px);height:calc(100svh - 64px);display:flex;align-items:center;justify-content:center}
+.cena{position:relative;perspective:1600px}
+.js .cena{animation:acende .5s ease both}
+@keyframes acende{from{opacity:0}to{opacity:1}}
+
+/* Cartões do app que saltam para fora do celular no herói (dados fictícios). */
+.flutua{position:absolute;z-index:6;display:flex;align-items:center;gap:12px;background:var(--cartao);color:var(--texto);border:1px solid var(--borda);border-radius:20px;padding:14px 16px;white-space:nowrap;
+  box-shadow:0 40px 70px -30px var(--sombra),0 12px 24px -16px rgba(0,0,0,.3);pointer-events:none;will-change:transform,opacity;font-size:13px;line-height:1.35}
+.js .flutua{opacity:0}
+.flutua small{display:block;color:var(--sec);font-weight:600;font-size:12px}
+.flutua strong{display:block;font-size:15px;font-weight:700;letter-spacing:-.01em}
+.flutua .quad{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--navAtivaFundo);color:var(--navAtiva)}
+.flutua .quad .icone{width:20px;height:20px}
+.flutua.saldo{left:-40%;top:16%;background:var(--prim);border-color:transparent;color:#fff;display:block;padding:16px 20px}
+.flutua.saldo small{color:var(--sobrePrimSec)}
+.flutua.saldo .valor{display:block;font-size:30px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin-top:2px}
+.flutua.aula{right:-22%;top:40%}
+@media (min-width:1240px){.flutua.aula{right:-40%}.flutua.qr{right:-24%}}
+.flutua.aula .chip{display:inline-block;font-size:11px;font-weight:700;color:var(--chipTexto);background:var(--chipFundo);padding:2px 8px;border-radius:999px;margin-bottom:4px}
+.flutua.falta{left:-34%;bottom:15%}
+.flutua.falta .quad{background:var(--chipFundo);color:var(--chipTexto)}
+.flutua.qr{right:-10%;bottom:6%;padding:10px}
+.flutua.qr svg{width:64px;height:64px;display:block;color:#0E1726;background:#fff;border-radius:8px;padding:4px}
 .fone{position:relative;height:min(680px,calc(100svh - 120px));aspect-ratio:393/821;transform-style:preserve-3d;will-change:transform;transform:rotateY(-18deg) rotateX(8deg) rotateZ(-2deg)}
 .fone .caixa{position:absolute;inset:0;border-radius:15.5%/7.2%;background:linear-gradient(140deg,var(--moldura2),var(--moldura) 40%,var(--moldura) 70%,var(--moldura2));padding:3.4%;
   box-shadow:0 1px 0 1px rgba(255,255,255,.06) inset,0 50px 90px -30px var(--sombra),0 30px 50px -40px rgba(0,0,0,.5)}
@@ -119,14 +142,18 @@ h1 em{font-style:normal;color:var(--navAtiva)}
 .fone .ilha{position:absolute;top:1.5%;left:50%;width:31%;height:3.4%;transform:translateX(-50%);background:#000;border-radius:999px;z-index:3}
 .fone .reflexo{position:absolute;inset:0;border-radius:inherit;z-index:4;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,.16),rgba(255,255,255,0) 32%);mix-blend-mode:soft-light}
 .fone .botao-lateral{position:absolute;right:-1.2%;top:24%;width:1.4%;height:11%;border-radius:0 3px 3px 0;background:var(--moldura2)}
-.tela picture{position:absolute;inset:6.34% 0 0 0;opacity:0;transition:opacity .45s ease;z-index:1}
-.tela picture.ativa{opacity:1;z-index:2}
+.tela picture{position:absolute;inset:6.34% 0 0 0;z-index:0;clip-path:circle(0% at 50% 96%);transition:clip-path .8s cubic-bezier(.7,0,.2,1)}
+.tela picture.anterior{z-index:1;clip-path:circle(150% at 50% 96%);transition:none}
+.tela picture.ativa{z-index:2;clip-path:circle(150% at 50% 96%)}
+.fone-heroi .tela picture,.mini .tela picture{clip-path:none;transition:none}
+/* Tela "desligada" no começo da animação de entrada. */
+.tela::after{content:"";position:absolute;inset:0;z-index:5;background:#000;opacity:var(--apagada,0);pointer-events:none}
 .tela img{width:100%;height:100%;object-fit:cover;object-position:top}
 
 /* ---------- Seções ---------- */
 .secao{padding:112px 0}
 .secao .cabeca{max-width:640px}
-.secao .rotulo{font-size:13px;font-weight:700;color:var(--navAtiva);letter-spacing:.06em;text-transform:uppercase}
+.secao .rotulo{font-size:15px;font-weight:700;color:var(--navAtiva)}
 .secao h2{font-size:clamp(30px,3.6vw,44px);line-height:1.1;letter-spacing:-.03em;font-weight:800;margin:10px 0 0}
 .secao .cabeca p{color:var(--sec);font-size:17px;margin:16px 0 0}
 .grade{display:grid;gap:16px;margin-top:48px}
@@ -162,6 +189,58 @@ h1 em{font-style:normal;color:var(--navAtiva)}
 .outro button{font:inherit;color:var(--navAtiva);font-weight:700;background:none;border:0;padding:0 4px;min-height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--cromo);padding:2px 6px;border-radius:6px}
 
+/* Novidades */
+.destaque{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);gap:56px;align-items:center;margin-top:56px}
+.destaque h3{font-size:clamp(24px,2.6vw,32px);line-height:1.15;letter-spacing:-.025em;font-weight:800;margin:14px 0 0;max-width:20ch}
+.destaque>div>p{color:var(--sec);font-size:17px;max-width:44ch;margin:14px 0 0}
+.destaque ul{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:12px;max-width:46ch}
+.destaque li{display:flex;gap:12px;font-size:15px;color:var(--sec)}
+.destaque li strong{color:var(--texto)}
+.destaque li .icone{margin-top:3px;color:var(--verde);width:18px;height:18px}
+.etiqueta{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--chipTexto);background:var(--chipFundo);padding:5px 11px;border-radius:999px}
+
+/* Demonstração das faltas anotadas: imita o cartão de disciplina do app. */
+.demo{position:relative;background:var(--cartao);border:1px solid var(--borda);border-radius:26px;padding:24px;box-shadow:0 50px 90px -50px var(--sombra)}
+.demo::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;background:conic-gradient(from var(--giro,0deg),transparent 0 70%,var(--acento) 80%,var(--navAtiva) 90%,transparent 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:contorno 6s linear infinite;pointer-events:none}
+@property --giro{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes contorno{to{--giro:360deg}}
+.demo .disc{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+.demo .disc h4{margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em}
+.demo .disc small{color:var(--sec);font-size:13px;font-weight:600}
+.demo .pct{font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--verdeFundo);color:var(--verde);white-space:nowrap;transition:background-color .3s ease,color .3s ease}
+.demo .faltas{margin-top:22px;display:flex;align-items:baseline;gap:8px}
+.demo .faltas b{font-size:40px;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums;line-height:1;display:inline-block}
+.demo .faltas b.pula{animation:pula .45s cubic-bezier(.34,1.56,.64,1)}
+@keyframes pula{0%{transform:translateY(10px) scale(.8);opacity:.2}100%{transform:none;opacity:1}}
+.demo .faltas span{color:var(--sec);font-size:14px;font-weight:600}
+.trilho{position:relative;height:12px;border-radius:999px;background:var(--cromo);margin-top:14px;overflow:hidden}
+.trilho i{position:absolute;inset:0 auto 0 0;border-radius:inherit;transition:width .7s cubic-bezier(.34,1.3,.64,1),background-color .3s ease}
+.trilho .portal{background:var(--navAtiva);z-index:2}
+.trilho .anotadas{background:repeating-linear-gradient(-45deg,var(--acento) 0 6px,color-mix(in srgb,var(--acento) 70%,transparent) 6px 12px);z-index:1}
+.demo .origem{margin:10px 0 0;font-size:14px;color:var(--sec);font-weight:600}
+.demo .origem em{font-style:normal;color:var(--texto)}
+.demo .vale{margin:4px 0 0;font-size:13px;color:var(--sec);min-height:1.6em}
+.demo .lista{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:8px}
+.demo .lista li{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--fundo);border-radius:14px;padding:6px 6px 6px 14px;font-size:14px;font-weight:600;animation:entra .45s cubic-bezier(.16,1,.3,1)}
+.demo .lista li.sai{animation:sai .3s ease forwards}
+@keyframes entra{from{opacity:0;transform:translateY(-8px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes sai{to{opacity:0;transform:translateX(24px)}}
+.demo .lista button{font:inherit;font-size:13px;color:var(--perigo);background:none;border:0;min-height:36px;padding:0 10px;border-radius:10px;cursor:pointer}
+.demo .lista button:hover{background:var(--perigoFundo)}
+.demo .acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.demo .acoes .botao{min-height:46px;font-size:15px;padding:0 18px;flex:1 1 auto}
+.demo .acoes .botao.principal{background:var(--navAtiva);color:var(--cartao)}
+.demo .rodape-demo{margin:14px 0 0;font-size:12px;color:var(--sec)}
+
+.recursos-novos{list-style:none;padding:0;margin:72px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:56px;border-top:1px solid var(--borda)}
+.recursos-novos li{display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:18px;padding:26px 0;border-bottom:1px solid var(--borda)}
+.recursos-novos .quadrado{margin:0;grid-row:span 3}
+.recursos-novos h3{margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em}
+.recursos-novos p{margin:6px 0 0;color:var(--sec);font-size:15px;max-width:52ch}
+.onde{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.onde span{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--cromo);color:var(--sec)}
+
 /* Privacidade */
 .garantias{grid-template-columns:repeat(4,minmax(0,1fr))}
 .links-politica{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
@@ -185,7 +264,7 @@ details p{color:var(--sec);font-size:15px;margin:0 0 20px}
 .pessoa{display:flex;gap:20px;align-items:flex-start}
 .avatar{flex:none;width:56px;height:56px;border-radius:16px;display:grid;place-items:center;font-weight:800;font-size:18px;background:var(--navAtivaFundo);color:var(--navAtiva)}
 .avatar.ambar{background:var(--chipFundo);color:var(--chipTexto)}
-.pessoa .papel{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--sec);margin:4px 0 0}
+.pessoa .papel{display:inline-block;font-size:13px;font-weight:700;color:var(--sec);margin:4px 0 0}
 .pessoa h3{font-size:19px}
 .uso-ia{margin-top:16px}
 .uso-ia p{max-width:70ch}
@@ -219,6 +298,8 @@ details p{color:var(--sec);font-size:15px;margin:0 0 20px}
   .passo .mini{display:flex;justify-content:center;margin-top:32px;perspective:1200px}
   .rolar{display:none}
   .garantias{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .destaque{grid-template-columns:minmax(0,1fr);gap:36px;margin-top:40px}
+  .recursos-novos{grid-template-columns:minmax(0,1fr);margin-top:48px}
   .sobre{grid-template-columns:minmax(0,1fr);gap:40px}
   .chamada{flex-direction:column;align-items:flex-start;padding:40px 28px}
   .chamada .botoes{align-self:stretch}
@@ -227,7 +308,19 @@ details p{color:var(--sec);font-size:15px;margin:0 0 20px}
   .rodape .envelope>div:first-child{grid-column:1/-1}
   .secao{padding:80px 0}
 }
-.fone-heroi{display:none;justify-content:center;margin-top:48px;perspective:1200px}
+.fone-heroi{display:none;justify-content:center;margin-top:48px;perspective:1200px;position:relative}
+.fone-heroi .entrada{position:relative}
+.js .fone-heroi .entrada{animation:surge 1.3s cubic-bezier(.16,1,.3,1) both}
+@keyframes surge{from{opacity:0;transform:translateY(90px) rotateX(38deg) scale(.82)}to{opacity:1;transform:none}}
+.fone-heroi .flutua{font-size:12px;padding:10px 12px;border-radius:16px}
+.fone-heroi .flutua.saldo{left:-13%;top:20%;padding:12px 14px}
+.fone-heroi .flutua.saldo .valor{font-size:22px}
+.fone-heroi .flutua.aula{right:-13%;left:auto;top:54%}
+.js .fone-heroi .flutua{animation:salta .9s cubic-bezier(.34,1.56,.64,1) both}
+.js .fone-heroi .flutua.saldo{animation-delay:.75s}
+.js .fone-heroi .flutua.aula{animation-delay:.95s}
+@keyframes salta{from{opacity:0;transform:translateZ(0) scale(.6) translateX(var(--volta,40px))}to{opacity:1;transform:none}}
+.fone-heroi .flutua.aula{--volta:-40px}
 .fone.pequeno{height:auto;width:min(260px,70vw)}
 @media (max-width:640px){
   .envelope{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
@@ -244,7 +337,9 @@ details p{color:var(--sec);font-size:15px;margin:0 0 20px}
   html{scroll-behavior:auto}
   .fone{transform:none!important}
   .rolar .icone{animation:none}
-  .passo,.tela picture{transition:none}
+  .passo,.tela picture,.trilho i{transition:none}
+  .js .cena,.js .fone-heroi .entrada,.js .fone-heroi .flutua,.demo::before,.demo .lista li,.demo .faltas b.pula{animation:none}
+  .js .flutua{opacity:1}
 }
 </style>
 </head>
@@ -256,6 +351,7 @@ details p{color:var(--sec);font-size:15px;margin:0 0 20px}
     <a class="marca" href="#" aria-label="UFAC+, início da página"><img src="assets/icone-192.png" alt="" width="32" height="32">UFAC+</a>
     <nav aria-label="Seções">
       <a href="#recursos">Recursos</a>
+      <a href="#novidades">Novidades</a>
       <a href="#baixar">Baixar</a>
       <a href="#privacidade">Privacidade</a>
       <a href="#sobre">Sobre</a>
@@ -274,9 +370,9 @@ details p{color:var(--sec);font-size:15px;margin:0 0 20px}
     <div class="historia" id="historia">
       <div>
         <section class="heroi" data-tela="boas-vindas" aria-labelledby="titulo">
-          <span class="selo"><i></i>Android e iPhone · grátis</span>
+          <a class="selo" href="#novidades"><i></i>Novo no iPhone: anote suas faltas</a>
           <h1 id="titulo">Portal do Aluno e RU <em>num app só</em></h1>
-          <p class="lead">Horários, notas, relatórios, saldo do RU, cardápio e o QR de entrada. Abre na hora e mostra o que já foi carregado mesmo sem internet.</p>
+          <p class="lead">Horários, notas, faltas, saldo do RU, cardápio e o QR de entrada. Grátis para Android e iPhone, abre na hora e funciona mesmo sem internet.</p>
           <div class="botoes">
             <a class="botao principal" id="ctaPrincipal" href="#baixar">
               <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14"/></svg>
@@ -286,16 +382,16 @@ details p{color:var(--sec);font-size:15px;margin:0 0 20px}
           </div>
           <p class="nota-oficial">App independente, feito por alunos. Não é um aplicativo oficial da Ufac.</p>
           <a class="rolar" href="#recursos"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>Veja por dentro</a>
-          <div class="fone-heroi" aria-hidden="true">
-            <div class="fone pequeno gira"><div class="caixa"><div class="tela"><span class="ilha"></span><span class="barra"><b>9:41</b><svg viewBox="0 0 68 12" aria-hidden="true"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2.5" width="3" height="9.5" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/><path d="M33 3.2a9 9 0 0 1 11 0l-1.4 1.6a6.8 6.8 0 0 0-8.2 0Zm2.6 3a5 5 0 0 1 5.8 0L38.5 9.5Z"/><rect x="47" y=".5" width="18" height="11" rx="3" fill="none" stroke="currentColor" stroke-opacity=".4"/><rect x="49" y="2.5" width="14" height="7" rx="1.6"/><rect x="66" y="4" width="1.6" height="4" rx=".8" fill-opacity=".4"/></svg></span>
+          <div class="fone-heroi" aria-hidden="true"><div class="entrada">
+            <span class="flutua saldo"><small>Saldo no RU</small><span class="valor">R$ 12,50</span></span><span class="flutua aula"><span><span class="chip">começa em 12 min</span><strong>Processo Civil IV</strong><small>19h00 às 20h40</small></span></span><div class="fone pequeno gira"><div class="caixa"><div class="tela"><span class="ilha"></span><span class="barra"><b>9:41</b><svg viewBox="0 0 68 12" aria-hidden="true"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2.5" width="3" height="9.5" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/><path d="M33 3.2a9 9 0 0 1 11 0l-1.4 1.6a6.8 6.8 0 0 0-8.2 0Zm2.6 3a5 5 0 0 1 5.8 0L38.5 9.5Z"/><rect x="47" y=".5" width="18" height="11" rx="3" fill="none" stroke="currentColor" stroke-opacity=".4"/><rect x="49" y="2.5" width="14" height="7" rx="1.6"/><rect x="66" y="4" width="1.6" height="4" rx=".8" fill-opacity=".4"/></svg></span>
               <picture class="ativa"><source srcset="assets/app/boas-vindas-escuro.webp" media="(prefers-color-scheme: dark)"><img src="assets/app/boas-vindas-claro.webp" alt="" width="393" height="798"></picture>
               <span class="reflexo"></span></div></div></div>
-          </div>
+          </div></div>
         </section>
 
         <div id="recursos">
           <section class="passo" data-tela="inicio" aria-labelledby="p1">
-            <span class="num">01 · Início</span>
+            <span class="num"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Início</span>
             <h2 id="p1">O que importa logo na primeira tela</h2>
             <p>Seu cartão de aluno com matrícula, período e semestre, o saldo do RU, a próxima aula e a próxima refeição.</p>
             <ul>
@@ -310,7 +406,7 @@ details p{color:var(--sec);font-size:15px;margin:0 0 20px}
           </section>
 
           <section class="passo" data-tela="horarios" aria-labelledby="p2">
-            <span class="num">02 · Horários</span>
+            <span class="num"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>Horários</span>
             <h2 id="p2">Sua semana de aulas num relance</h2>
             <p>As aulas de cada dia em linha do tempo, com o dia de hoje em destaque. Sem caçar a grade no portal.</p>
             <div class="mini" aria-hidden="true"><div class="fone pequeno gira"><div class="caixa"><div class="tela"><span class="ilha"></span><span class="barra"><b>9:41</b><svg viewBox="0 0 68 12" aria-hidden="true"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2.5" width="3" height="9.5" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/><path d="M33 3.2a9 9 0 0 1 11 0l-1.4 1.6a6.8 6.8 0 0 0-8.2 0Zm2.6 3a5 5 0 0 1 5.8 0L38.5 9.5Z"/><rect x="47" y=".5" width="18" height="11" rx="3" fill="none" stroke="currentColor" stroke-opacity=".4"/><rect x="49" y="2.5" width="14" height="7" rx="1.6"/><rect x="66" y="4" width="1.6" height="4" rx=".8" fill-opacity=".4"/></svg></span>
@@ -319,16 +415,21 @@ details p{color:var(--sec);font-size:15px;margin:0 0 20px}
           </section>
 
           <section class="passo" data-tela="notas" aria-labelledby="p3">
-            <span class="num">03 · Notas</span>
+            <span class="num"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m6 10V4m6 16v-7m4 7H2"/></svg>Notas e faltas</span>
             <h2 id="p3">Notas e faltas sem surpresa</h2>
             <p>O quadro completo de cada disciplina, com pesos, exame e média final, e um aviso antes de as faltas chegarem ao limite.</p>
+            <ul>
+              <li><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>Quanto você precisa tirar no exame</li>
+              <li><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>Limite de faltas pela carga horária de cada disciplina</li>
+              <li><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>Semestres anteriores e, no iPhone, as faltas que você anotar</li>
+            </ul>
             <div class="mini" aria-hidden="true"><div class="fone pequeno gira"><div class="caixa"><div class="tela"><span class="ilha"></span><span class="barra"><b>9:41</b><svg viewBox="0 0 68 12" aria-hidden="true"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2.5" width="3" height="9.5" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/><path d="M33 3.2a9 9 0 0 1 11 0l-1.4 1.6a6.8 6.8 0 0 0-8.2 0Zm2.6 3a5 5 0 0 1 5.8 0L38.5 9.5Z"/><rect x="47" y=".5" width="18" height="11" rx="3" fill="none" stroke="currentColor" stroke-opacity=".4"/><rect x="49" y="2.5" width="14" height="7" rx="1.6"/><rect x="66" y="4" width="1.6" height="4" rx=".8" fill-opacity=".4"/></svg></span>
               <picture class="ativa"><source srcset="assets/app/notas-escuro.webp" media="(prefers-color-scheme: dark)"><img src="assets/app/notas-claro.webp" alt="" width="393" height="798" loading="lazy"></picture>
               <span class="reflexo"></span></div></div></div></div>
           </section>
 
           <section class="passo" data-tela="relatorios" aria-labelledby="p4">
-            <span class="num">04 · Relatórios</span>
+            <span class="num"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h4"/></svg>Relatórios</span>
             <h2 id="p4">Atestado e histórico sem abrir o portal</h2>
             <p>Os PDFs do Portal do Aluno, como atestado de matrícula e histórico escolar, para ver, salvar ou compartilhar.</p>
             <div class="mini" aria-hidden="true"><div class="fone pequeno gira"><div class="caixa"><div class="tela"><span class="ilha"></span><span class="barra"><b>9:41</b><svg viewBox="0 0 68 12" aria-hidden="true"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2.5" width="3" height="9.5" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/><path d="M33 3.2a9 9 0 0 1 11 0l-1.4 1.6a6.8 6.8 0 0 0-8.2 0Zm2.6 3a5 5 0 0 1 5.8 0L38.5 9.5Z"/><rect x="47" y=".5" width="18" height="11" rx="3" fill="none" stroke="currentColor" stroke-opacity=".4"/><rect x="49" y="2.5" width="14" height="7" rx="1.6"/><rect x="66" y="4" width="1.6" height="4" rx=".8" fill-opacity=".4"/></svg></span>
@@ -337,7 +438,7 @@ details p{color:var(--sec);font-size:15px;margin:0 0 20px}
           </section>
 
           <section class="passo" data-tela="ru" aria-labelledby="p5">
-            <span class="num">05 · RU</span>
+            <span class="num"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v8a2 2 0 0 0 2 2v8M5 3v5m4-5v5M17 3c-1.7 0-3 2-3 5s1.3 4 3 4v9"/></svg>Restaurante Universitário</span>
             <h2 id="p5">Quanto tem de saldo e o que tem no almoço</h2>
             <p>O saldo do eTICKET e o cardápio de café, almoço e jantar. A recarga abre o site oficial do eTICKET.</p>
             <div class="mini" aria-hidden="true"><div class="fone pequeno gira"><div class="caixa"><div class="tela"><span class="ilha"></span><span class="barra"><b>9:41</b><svg viewBox="0 0 68 12" aria-hidden="true"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2.5" width="3" height="9.5" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/><path d="M33 3.2a9 9 0 0 1 11 0l-1.4 1.6a6.8 6.8 0 0 0-8.2 0Zm2.6 3a5 5 0 0 1 5.8 0L38.5 9.5Z"/><rect x="47" y=".5" width="18" height="11" rx="3" fill="none" stroke="currentColor" stroke-opacity=".4"/><rect x="49" y="2.5" width="14" height="7" rx="1.6"/><rect x="66" y="4" width="1.6" height="4" rx=".8" fill-opacity=".4"/></svg></span>
@@ -346,7 +447,7 @@ details p{color:var(--sec);font-size:15px;margin:0 0 20px}
           </section>
 
           <section class="passo" data-tela="qr" aria-labelledby="p6">
-            <span class="num">06 · QR de entrada</span>
+            <span class="num"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2"/></svg>QR de entrada</span>
             <h2 id="p6">Entre no RU mesmo sem sinal</h2>
             <p>O QR é gerado no próprio celular e funciona sem internet. No Android, o brilho vai ao máximo sozinho; no iPhone, a tela fica acesa enquanto o QR está aberto.</p>
             <div class="mini" aria-hidden="true"><div class="fone pequeno gira"><div class="caixa"><div class="tela"><span class="ilha"></span><span class="barra"><b>9:41</b><svg viewBox="0 0 68 12" aria-hidden="true"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2.5" width="3" height="9.5" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/><path d="M33 3.2a9 9 0 0 1 11 0l-1.4 1.6a6.8 6.8 0 0 0-8.2 0Zm2.6 3a5 5 0 0 1 5.8 0L38.5 9.5Z"/><rect x="47" y=".5" width="18" height="11" rx="3" fill="none" stroke="currentColor" stroke-opacity=".4"/><rect x="49" y="2.5" width="14" height="7" rx="1.6"/><rect x="66" y="4" width="1.6" height="4" rx=".8" fill-opacity=".4"/></svg></span>
@@ -357,7 +458,11 @@ details p{color:var(--sec);font-size:15px;margin:0 0 20px}
       </div>
 
       <!-- O celular grande (só em telas largas). Os prints usam dados fictícios. -->
-      <div class="palco" aria-hidden="true">
+      <div class="palco" aria-hidden="true"><div class="cena" id="cena">
+        <span class="flutua saldo" data-x="150" data-y="40" data-z="120"><small>Saldo no RU</small><span class="valor" id="contaSaldo" data-valor="12.5">R$ 12,50</span></span>
+        <span class="flutua aula" data-x="-160" data-y="-10" data-z="90"><span class="quad"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg></span><span><span class="chip">começa em 12 min</span><strong>Processo Civil IV</strong><small>19h00 às 20h40</small></span></span>
+        <span class="flutua falta" data-x="130" data-y="-60" data-z="150"><span class="quad"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4m8-4v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm7 10v4m-2-2h4"/></svg></span><span><small>Anotadas por você</small><strong>+2 faltas · qua, 2 de dez</strong></span></span>
+        <span class="flutua qr" data-x="-110" data-y="-90" data-z="60"><svg viewBox="0 0 21 21" aria-hidden="true" fill="currentColor"><path d="M0 0h7v7H0zM1 1v5h5V1zM2 2h3v3H2zM14 0h7v7h-7zm1 1v5h5V1zm1 1h3v3h-3zM0 14h7v7H0zm1 1v5h5v-5zm1 1h3v3H2zM8 0h2v2H8zm3 1h2v3h-2zM8 3h2v3H8zm1 5h3v2H9zM8 11h2v2H8zm4 0h3v2h-3zM0 8h2v2H0zm3 0h3v2H3zm11 0h2v2h-2zm3 0h4v2h-4zM8 14h3v2H8zm4 0h2v4h-2zm3 1h3v2h-3zm4 0h2v2h-2zM8 17h3v4H8zm7 2h6v2h-6zm2-2h2v2h-2z"/></svg></span>
         <div class="fone" id="fone">
           <div class="caixa"><div class="tela"><span class="ilha"></span><span class="barra"><b>9:41</b><svg viewBox="0 0 68 12" aria-hidden="true"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2.5" width="3" height="9.5" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/><path d="M33 3.2a9 9 0 0 1 11 0l-1.4 1.6a6.8 6.8 0 0 0-8.2 0Zm2.6 3a5 5 0 0 1 5.8 0L38.5 9.5Z"/><rect x="47" y=".5" width="18" height="11" rx="3" fill="none" stroke="currentColor" stroke-opacity=".4"/><rect x="49" y="2.5" width="14" height="7" rx="1.6"/><rect x="66" y="4" width="1.6" height="4" rx=".8" fill-opacity=".4"/></svg></span>
             <picture data-tela="boas-vindas" class="ativa"><source srcset="assets/app/boas-vindas-escuro.webp" media="(prefers-color-scheme: dark)"><img src="assets/app/boas-vindas-claro.webp" alt="" width="393" height="798"></picture>
@@ -371,9 +476,85 @@ details p{color:var(--sec);font-size:15px;margin:0 0 20px}
           </div></div>
           <span class="botao-lateral"></span>
         </div>
-      </div>
+      </div></div>
     </div>
   </div>
+
+  <!-- Novidades -->
+  <section class="secao" id="novidades" aria-labelledby="t-nov">
+    <div class="envelope">
+      <div class="cabeca">
+        <span class="rotulo">Novidades</span>
+        <h2 id="t-nov">O que chegou nas últimas versões</h2>
+        <p>O UFAC+ ganha coisa nova quase toda semana. Estas são as mais recentes, de Android 0.1.17 e iPhone 1.11.</p>
+      </div>
+
+      <div class="destaque">
+        <div>
+          <span class="etiqueta">Novo no iPhone 1.11</span>
+          <h3>Anote as faltas que o portal ainda não mostra</h3>
+          <p>Tem professor que faz a chamada no papel e só lança as faltas no fim do semestre. Agora você mesmo anota e acompanha o limite desde o primeiro dia.</p>
+          <ul>
+            <li><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg><span><strong>Em Notas › Anotar falta</strong>, escolha o dia e quantas faltas. O app sugere o número pelos seus horários, porque o portal conta uma falta por hora-aula.</span></li>
+            <li><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg><span><strong>Nada conta duas vezes:</strong> vale o maior número entre o portal e as suas anotações. Quando o professor lançar, passa a valer o portal.</span></li>
+            <li><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg><span><strong>Fica só no seu iPhone.</strong> As anotações não saem do aparelho.</span></li>
+          </ul>
+        </div>
+
+        <div class="demo" id="demoFaltas">
+          <div class="disc">
+            <div><h4>Processo Civil IV</h4><small>72 h · até 16 faltas</small></div>
+            <span class="pct" id="dPct">97% de frequência</span>
+          </div>
+          <div class="faltas" aria-live="polite"><b id="dTotal">2</b><span id="dDe">faltas de 16 permitidas</span></div>
+          <div class="trilho" aria-hidden="true"><i class="anotadas" id="dBarAnot" style="width:0"></i><i class="portal" id="dBarPortal" style="width:12.5%"></i></div>
+          <p class="origem">No portal: <em id="dPortal">2</em> · Anotadas por você: <em id="dAnot">0</em></p>
+          <p class="vale" id="dVale">Valendo o número do portal.</p>
+          <ul class="lista" id="dLista"></ul>
+          <div class="acoes">
+            <button class="botao principal" type="button" id="dAnotar">Anotar falta</button>
+            <button class="botao contorno" type="button" id="dLancar">Professor lançou no portal</button>
+          </div>
+          <p class="rodape-demo">Experimente: é uma demonstração com dados fictícios.</p>
+        </div>
+      </div>
+
+      <ul class="recursos-novos">
+        <li><span class="quadrado"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4m8-4v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/></svg></span>
+          <h3>Calendário acadêmico</h3>
+          <p>Matrícula, trancamento, aulas e exames de 2026-2 a 2027-2, conferidos no calendário oficial. A Início avisa na véspera de cada prazo.</p>
+          <div class="onde"><span>Android</span><span>iPhone</span></div></li>
+        <li><span class="quadrado ambar"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg></span>
+          <h3>Lembretes no celular</h3>
+          <p>Aviso antes da refeição e, conforme o aparelho, antes da aula (iPhone) ou do prazo de devolução do livro (Android).</p>
+          <div class="onde"><span>Android</span><span>iPhone</span></div></li>
+        <li><span class="quadrado"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></span>
+          <h3>Widget “UFAC+ hoje”</h3>
+          <p>Na tela inicial do Android: a próxima aula, o resto do dia, a próxima refeição e os prazos. Sem saldo, matrícula ou QR.</p>
+          <div class="onde"><span>Android</span></div></li>
+        <li><span class="quadrado verde"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m6 10V4m6 16v-7m4 7H2"/></svg></span>
+          <h3>Quanto preciso no exame</h3>
+          <p>As Notas dizem a nota mínima no exame, mostram a frequência em porcentagem e abrem os semestres anteriores.</p>
+          <div class="onde"><span>Android</span><span>iPhone</span></div></li>
+        <li><span class="quadrado ambar"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h4"/></svg></span>
+          <h3>Editais e horas complementares</h3>
+          <p>Editais da Proaes, Prograd e Proex num lugar só, com a estimativa de horas complementares e aviso quando sai edital de monitoria.</p>
+          <div class="onde"><span>Android</span><span>iPhone</span></div></li>
+        <li><span class="quadrado"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></span>
+          <h3>Biblioteca</h3>
+          <p>Busca no acervo da Ufac, com os exemplares disponíveis, e os seus empréstimos com o prazo de devolução.</p>
+          <div class="onde"><span>Android</span><span>iPhone</span></div></li>
+        <li><span class="quadrado verde"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11Zm0-8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/></svg></span>
+          <h3>Mapa do campus</h3>
+          <p>Os prédios da Ufac com setores e horários. No Android, um mapa próprio com busca, de Rio Branco e de Cruzeiro do Sul.</p>
+          <div class="onde"><span>Android</span><span>iPhone</span></div></li>
+        <li><span class="quadrado ambar"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v12H3zM3 7l2-4h14l2 4M16 13h2"/></svg></span>
+          <h3>RU com aviso de saldo baixo</h3>
+          <p>O cartão do RU avisa quando o saldo fica em R$ 2,00 ou menos. No Android, o histórico mostra quanto você gastou por mês.</p>
+          <div class="onde"><span>Android</span><span>iPhone</span></div></li>
+      </ul>
+    </div>
+  </section>
 
   <!-- Baixar -->
   <section class="secao" id="baixar" aria-labelledby="t-baixar">
@@ -438,7 +619,7 @@ details p{color:var(--sec);font-size:15px;margin:0 0 20px}
         <div class="cartao">
           <span class="quadrado verde"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg></span>
           <h3>Dados no seu celular</h3>
-          <p>Notas, horários, saldo e o número do QR ficam salvos no aparelho. Sair da conta apaga tudo do aparelho.</p>
+          <p>Notas, horários, saldo, o número do QR e as faltas que você anotar ficam salvos no aparelho. Sair da conta apaga tudo.</p>
         </div>
         <div class="cartao">
           <span class="quadrado verde"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.4 8.3 8 9 4.6-.7 8-4 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg></span>
@@ -482,6 +663,10 @@ details p{color:var(--sec);font-size:15px;margin:0 0 20px}
         <details>
           <summary>Funciona para professores?<svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
           <p>Sim. Na primeira tela, escolha <strong>Sou professor</strong> para ver turmas e horários do Portal do Professor.</p>
+        </details>
+        <details>
+          <summary>As faltas que eu anoto valem no portal?<svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
+          <p>Não. Elas servem só para você acompanhar o limite enquanto o professor não lança. O registro oficial continua sendo o do Portal do Aluno, e o app passa a usá-lo assim que as faltas aparecem lá.</p>
         </details>
         <details>
           <summary>Encontrei um problema. Como aviso?<svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
@@ -616,17 +801,33 @@ details p{color:var(--sec);font-size:15px;margin:0 0 20px}
   marcar();
 })();
 
-// 3) O celular: troca de tela por seção e gira conforme a rolagem.
+// 3) O celular grande: entra voando, a tela acende e os cartões do app saltam para fora.
+//    Depois troca de tela por seção e gira conforme a rolagem. Nas telas estreitas, as miniaturas giram.
 (function () {
   var parado = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var largo = window.matchMedia('(min-width: 901px)');
+  var fino = window.matchMedia('(pointer: fine)');
   var historia = document.getElementById('historia');
   var fone = document.getElementById('fone');
+  var tela = fone.querySelector('.tela');
   var telas = fone.querySelectorAll('picture');
   var secoes = historia.querySelectorAll('section[data-tela]');
   var minis = document.querySelectorAll('.fone.pequeno.gira');
+  var cartoes = Array.prototype.map.call(document.querySelectorAll('.cena .flutua'), function (el) {
+    return { el: el, x: +el.dataset.x, y: +el.dataset.y, z: +el.dataset.z };
+  });
+  var saldo = document.getElementById('contaSaldo');
+  var valorSaldo = +saldo.dataset.valor;
 
+  var atual = 'boas-vindas';
   function ativar(nome) {
-    telas.forEach(function (t) { t.classList.toggle('ativa', t.dataset.tela === nome); });
+    if (nome === atual) return;
+    telas.forEach(function (t) {
+      t.classList.remove('anterior');
+      if (t.dataset.tela === atual) t.classList.add('anterior');
+      t.classList.toggle('ativa', t.dataset.tela === nome);
+    });
+    atual = nome;
   }
   var observador = new IntersectionObserver(function (itens) {
     itens.forEach(function (item) {
@@ -637,36 +838,140 @@ details p{color:var(--sec);font-size:15px;margin:0 0 20px}
   }, { rootMargin: '-45% 0px -45% 0px' });
   secoes.forEach(function (s) { observador.observe(s); });
 
-  var largo = window.matchMedia('(min-width: 901px)');
-  var pedido = false;
-  function girar() {
-    pedido = false;
-    if (parado.matches) return;
+  function lim(v) { return Math.min(1, Math.max(0, v)); }
+  function saida(v) { return 1 - Math.pow(1 - v, 4); }
+  function mola(v) { var c = 1.6; return 1 + (c + 1) * Math.pow(v - 1, 3) + c * Math.pow(v - 1, 2); }
+  function reais(v) { return 'R$ ' + v.toFixed(2).replace('.', ','); }
+
+  var inicio = performance.now();
+  var DURACAO = 2200;
+  var alvoX = 0, alvoY = 0, mx = 0, my = 0;
+  window.addEventListener('pointermove', function (e) {
+    if (!fino.matches) return;
+    alvoX = e.clientX / window.innerWidth * 2 - 1;
+    alvoY = e.clientY / window.innerHeight * 2 - 1;
+    pedir();
+  }, { passive: true });
+
+  function desenhar(agora) {
     var vh = window.innerHeight;
-    if (largo.matches) {
-      // Celular grande: progresso de 0 a 1 ao longo da história. Começa inclinado, balança e endireita no fim.
-      var r = historia.getBoundingClientRect();
-      var p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - vh)));
-      var ry = -18 * Math.cos(p * Math.PI * 3) * (1 - p * 0.65);
-      var rx = 8 - 6 * p;
-      var rz = -2 * Math.cos(p * Math.PI * 2);
-      fone.style.transform = 'rotateY(' + ry.toFixed(2) + 'deg) rotateX(' + rx.toFixed(2) + 'deg) rotateZ(' + rz.toFixed(2) + 'deg)';
-      return;
+    if (!largo.matches) {
+      if (parado.matches) return false;
+      // Miniaturas: cada uma gira enquanto passa pela tela. Primeiro as leituras, depois as escritas.
+      var caixas = Array.prototype.map.call(minis, function (m) { return m.getBoundingClientRect(); });
+      minis.forEach(function (m, i) {
+        var b = caixas[i];
+        if (!b.height || b.bottom < -100 || b.top > vh + 100) return;
+        var c = ((b.top + b.height / 2) - vh / 2) / vh;
+        var lado = i % 2 ? 1 : -1;
+        m.style.transform = 'rotateY(' + (lado * 22 * c).toFixed(2) + 'deg) rotateX(' + (10 * c).toFixed(2) + 'deg)';
+      });
+      return false;
     }
-    // Miniaturas (celular): cada uma gira enquanto passa pela tela. Primeiro todas as leituras, depois as escritas.
-    var caixas = Array.prototype.map.call(minis, function (m) { return m.getBoundingClientRect(); });
-    minis.forEach(function (m, i) {
-      var b = caixas[i];
-      if (!b.height || b.bottom < -100 || b.top > vh + 100) return;
-      var c = ((b.top + b.height / 2) - vh / 2) / vh; // -1 (acima) a 1 (abaixo)
-      var lado = i % 2 ? 1 : -1;
-      m.style.transform = 'rotateY(' + (lado * 22 * c).toFixed(2) + 'deg) rotateX(' + (10 * c).toFixed(2) + 'deg)';
+    var r = historia.getBoundingClientRect();
+    var p = lim(-r.top / Math.max(1, r.height - vh));
+    var dobra = lim(-r.top / (vh * 0.55));       // 0 no herói, 1 quando a história começa
+    if (parado.matches) {
+      tela.style.setProperty('--apagada', 0);
+      cartoes.forEach(function (c) { c.el.style.opacity = dobra < 0.5 ? 1 : 0; c.el.style.transform = 'none'; });
+      return false;
+    }
+    var t = lim((agora - inicio) / DURACAO);
+    mx += (alvoX - mx) * 0.07; my += (alvoY - my) * 0.07;
+    var solto = 1 - dobra;
+
+    // Aparelho: voa do fundo nos primeiros 45% da entrada.
+    var e = saida(lim(t / 0.45));
+    var ry = -18 * Math.cos(p * Math.PI * 3) * (1 - p * 0.65) - 55 * (1 - e) + mx * 7 * solto;
+    var rx = 8 - 6 * p + 20 * (1 - e) - my * 5 * solto;
+    var rz = -2 * Math.cos(p * Math.PI * 2) + 6 * (1 - e);
+    var tz = -700 * (1 - e);
+    var ty = 120 * (1 - e);
+    fone.style.transform = 'translate3d(0,' + ty.toFixed(1) + 'px,' + tz.toFixed(1) + 'px) rotateY(' + ry.toFixed(2) + 'deg) rotateX(' + rx.toFixed(2) + 'deg) rotateZ(' + rz.toFixed(2) + 'deg)';
+    // A tela acende como um celular ligando.
+    tela.style.setProperty('--apagada', (1 - lim((t - 0.3) / 0.18)).toFixed(3));
+
+    // Cartões: saltam do celular um por vez, com mola, e se recolhem quando a rolagem começa.
+    cartoes.forEach(function (c, i) {
+      var sai = lim((t - 0.5 - i * 0.07) / 0.3);
+      var o = (sai > 0 ? mola(sai) : 0) * solto;
+      var vis = lim(sai * 3) * solto;
+      var x = c.x * (1 - o) + mx * c.z * 0.14;
+      var y = c.y * (1 - o) + my * c.z * 0.14;
+      c.el.style.opacity = vis.toFixed(3);
+      c.el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,' + (c.z * o).toFixed(1) + 'px) rotateY(' + (mx * -10).toFixed(2) + 'deg) rotateX(' + (my * 8).toFixed(2) + 'deg) scale(' + (0.6 + 0.4 * Math.min(1, o)).toFixed(3) + ')';
+      if (i === 0) saldo.textContent = reais(valorSaldo * saida(lim((t - 0.5) / 0.45)));
+    });
+    return t < 1 || Math.abs(alvoX - mx) > 0.002 || Math.abs(alvoY - my) > 0.002;
+  }
+
+  var pedido = false;
+  function pedir() { if (!pedido) { pedido = true; requestAnimationFrame(quadro); } }
+  function quadro(agora) { pedido = false; if (desenhar(agora)) pedir(); }
+  window.addEventListener('scroll', pedir, { passive: true });
+  window.addEventListener('resize', pedir);
+  pedir();
+})();
+
+// 4) Demonstração das faltas anotadas: vale o maior entre o portal e a soma das anotações (empate fica com o portal).
+(function () {
+  var LIMITE = 16;
+  var dias = ['seg, 23 de nov', 'qua, 25 de nov', 'seg, 30 de nov', 'qua, 2 de dez', 'sex, 4 de dez', 'seg, 7 de dez', 'qua, 9 de dez'];
+  var portal = 2, anot = [], proximo = 0;
+  var $ = function (id) { return document.getElementById(id); };
+  var total = $('dTotal'), lista = $('dLista'), anotar = $('dAnotar'), lancar = $('dLancar');
+  var parado = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  function soma() { return anot.reduce(function (s, a) { return s + a.qtd; }, 0); }
+  function pinta() {
+    var s = soma(), vale = Math.max(portal, s);
+    if (total.textContent !== String(vale)) {
+      total.textContent = vale;
+      if (!parado.matches) { total.classList.remove('pula'); void total.offsetWidth; total.classList.add('pula'); }
+    }
+    $('dPortal').textContent = portal;
+    $('dAnot').textContent = s;
+    $('dVale').textContent = s > portal ? 'Valendo as suas anotações, que passam do portal.' : (s && s === portal ? 'O portal e as suas anotações batem: valendo o portal.' : 'Valendo o número do portal.');
+    $('dBarPortal').style.width = Math.min(100, portal / LIMITE * 100) + '%';
+    $('dBarAnot').style.width = Math.min(100, s / LIMITE * 100) + '%';
+    var freq = Math.max(0, Math.round(100 - vale / (LIMITE / 0.25) * 100));
+    var pct = $('dPct');
+    pct.textContent = freq + '% de frequência';
+    var perto = vale > LIMITE * 0.75, passou = vale > LIMITE;
+    pct.style.background = passou ? 'var(--perigoFundo)' : perto ? 'var(--chipFundo)' : '';
+    pct.style.color = passou ? 'var(--perigo)' : perto ? 'var(--chipTexto)' : '';
+    $('dDe').textContent = passou ? 'faltas: passou do limite de 16' : 'faltas de 16 permitidas';
+    anotar.disabled = proximo >= dias.length;
+    anotar.textContent = anotar.disabled ? 'Semana cheia por aqui' : 'Anotar falta';
+  }
+  function desenha() {
+    lista.innerHTML = '';
+    anot.forEach(function (a, i) {
+      var li = document.createElement('li');
+      li.innerHTML = '<span>' + a.dia + ' · ' + a.qtd + ' faltas</span>';
+      var b = document.createElement('button');
+      b.type = 'button'; b.textContent = 'Apagar';
+      b.setAttribute('aria-label', 'Apagar as faltas de ' + a.dia);
+      b.addEventListener('click', function () {
+        li.classList.add('sai');
+        setTimeout(function () { anot.splice(anot.indexOf(a), 1); desenha(); pinta(); }, parado.matches ? 0 : 280);
+      });
+      li.appendChild(b);
+      lista.appendChild(li);
     });
   }
-  function agendar() { if (!pedido) { pedido = true; requestAnimationFrame(girar); } }
-  window.addEventListener('scroll', agendar, { passive: true });
-  window.addEventListener('resize', agendar);
-  girar();
+  anotar.addEventListener('click', function () {
+    if (proximo >= dias.length) return;
+    // O app sugere 2: uma falta por hora-aula de 50 min, e a aula tem duas.
+    anot.unshift({ dia: dias[proximo++], qtd: 2 });
+    desenha(); pinta();
+  });
+  lancar.addEventListener('click', function () {
+    // O professor lança no portal o que foi anotado (ou mais 2, se não havia nada).
+    portal = Math.max(portal + (soma() ? 0 : 2), soma());
+    pinta();
+  });
+  pinta();
 })();
 </script>
 </body>
