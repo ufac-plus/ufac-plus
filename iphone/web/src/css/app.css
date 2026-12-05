@@ -1056,6 +1056,64 @@ h2[tabindex='-1']:focus {
   background: var(--danger);
 }
 
+/* Faltas anotadas pelo aluno: de onde vem o número da barra, e a folha de anotar. */
+.origem-faltas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--esp-3);
+  margin-top: var(--esp-2);
+  font-size: var(--fs-legenda);
+}
+.origem-faltas .apoio {
+  flex-basis: 100%;
+}
+.anotar-falta svg {
+  width: 18px;
+  height: 18px;
+}
+.rotulo-campo {
+  font-size: var(--fs-legenda);
+  font-weight: 600;
+  color: var(--muted);
+}
+.campo input[type='date'] {
+  width: 100%;
+  -webkit-appearance: none;
+  appearance: none;
+  text-align: left;
+}
+.passo-faltas {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-4);
+}
+.passo-faltas .botao-redondo {
+  font-size: 1.4rem;
+  font-weight: 600;
+}
+.passo-faltas .botao-redondo[disabled] {
+  opacity: 0.4;
+}
+.passo-valor {
+  min-width: 2ch;
+  text-align: center;
+  font-size: 1.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.lista-anotadas {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: var(--esp-2);
+}
+.item-anotada {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  min-height: 52px;
+}
+
 /* ---------- Cardápio ---------- */
 
 .lista-cardapio {
