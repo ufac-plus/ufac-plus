@@ -13,16 +13,24 @@ class Credenciais {
 
   static const _cofre = FlutterSecureStorage();
   static const _chaveCpf = 'login_cpf';
+  /// Chave das versões antigas, com uma senha só. Vale para o site que ainda não tiver a sua.
   static const _chaveSenha = 'login_senha';
   static const _chaveLigado = 'login_automatico';
   static const _chaveRecusa = 'login_recusado';
 
-  String? _cpf, _senha;
+  String? _cpf;
+
+  /// Senhas pela chave do cofre: o Portal e o eTICKET podem ter senhas diferentes (issue #26).
+  final Map<String, String> _senhas = {};
   bool _carregou = false;
 
   final Set<String> _recusas = {};
 
   static String _sistema(bool eticket) => eticket ? 'eticket' : 'portal';
+
+  static String _chaveDoSite(bool eticket) => '${_chaveSenha}_${_sistema(eticket)}';
+
+  static final _chavesDeSenha = [_chaveSenha, _chaveDoSite(false), _chaveDoSite(true)];
 
   /// Algum site recusou a senha guardada.
   bool get falhou => _recusas.isNotEmpty;
@@ -32,13 +40,17 @@ class Credenciais {
   Future<void> marcarRecusa({required bool eticket}) async {
     await _carregar();
     _recusas.add(_sistema(eticket));
-    await _cofre.write(key: _chaveRecusa, value: _recusas.join(','));
+    await _gravarRecusas();
   }
 
   Future<void> _carregar() async {
     if (_carregou) return;
     _cpf = await _cofre.read(key: _chaveCpf);
-    _senha = await _cofre.read(key: _chaveSenha);
+    _senhas.clear();
+    for (final chave in _chavesDeSenha) {
+      final senha = await _cofre.read(key: chave);
+      if (senha != null) _senhas[chave] = senha;
+    }
     final recusas = await _cofre.read(key: _chaveRecusa) ?? '';
     _recusas
       ..clear()
@@ -56,49 +68,53 @@ class Credenciais {
 
   Future<bool> temSalvas() async {
     await _carregar();
-    return _cpf != null && _senha != null;
+    return _cpf != null && _senhas.isNotEmpty;
   }
 
-  /// (cpf, senha) para o login automático. Null se não houver, se a chave estiver desligada
-  /// ou se a última tentativa foi recusada.
+  /// (cpf, senha) para o login automático num site. Usa a senha daquele site; sem ela, a antiga ou a do
+  /// outro site (quem tem a mesma senha nos dois não precisa entrar duas vezes). Null se não houver, se a
+  /// chave estiver desligada ou se aquele site recusou a última tentativa.
   Future<(String, String)?> paraLoginAutomatico({bool eticket = false}) async {
     if (!await ligado()) return null;
     await _carregar();
     if (_recusas.contains(_sistema(eticket))) return null;
-    final cpf = _cpf, senha = _senha;
+    final cpf = _cpf;
+    final senha = _senhas[_chaveDoSite(eticket)] ?? _senhas[_chaveSenha] ?? _senhas[_chaveDoSite(!eticket)];
     return cpf == null || senha == null ? null : (cpf, senha);
   }
 
-  Future<void> guardar(String cpf, String senha) async {
+  /// Guarda o que a pessoa digitou na página daquele site e libera a tentativa só nele.
+  Future<void> guardar(String cpf, String senha, {required bool eticket}) async {
     final soDigitos = cpf.replaceAll(RegExp(r'\D'), '');
     if (soDigitos.length != 11 || senha.isEmpty) return;
+    await _carregar();
+    final chave = _chaveDoSite(eticket);
     await _cofre.write(key: _chaveCpf, value: soDigitos);
-    await _cofre.write(key: _chaveSenha, value: senha);
+    await _cofre.write(key: chave, value: senha);
     _cpf = soDigitos;
-    _senha = senha;
-    _carregou = true;
-    await _limparRecusas();
+    _senhas[chave] = senha;
+    if (_recusas.remove(_sistema(eticket))) await _gravarRecusas();
   }
 
-  Future<void> _limparRecusas() async {
-    _recusas.clear();
-    await _cofre.delete(key: _chaveRecusa);
-  }
+  Future<void> _gravarRecusas() => _recusas.isEmpty
+      ? _cofre.delete(key: _chaveRecusa)
+      : _cofre.write(key: _chaveRecusa, value: _recusas.join(','));
 
   Future<void> esquecer({bool manterChave = false}) async {
     await _cofre.delete(key: _chaveCpf);
-    await _cofre.delete(key: _chaveSenha);
+    for (final chave in _chavesDeSenha) {
+      await _cofre.delete(key: chave);
+    }
+    await _cofre.delete(key: _chaveRecusa);
     if (!manterChave) await _cofre.delete(key: _chaveLigado);
-    await _limparRecusas();
-    _cpf = null;
-    _senha = null;
+    limparMemoria();
     _carregou = true;
   }
 
   /// Depois de "Sair": o cofre inteiro já foi apagado; aqui só a memória.
   void limparMemoria() {
     _cpf = null;
-    _senha = null;
+    _senhas.clear();
     _carregou = false;
     _recusas.clear();
   }

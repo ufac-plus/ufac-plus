@@ -368,6 +368,12 @@ Arthur e Matheus decidiram coletar métricas mínimas para acompanhar o uso, sem
 - **iPhone 1.9.1 (Matheus, 03/12/2026):** os mesmos dois ajustes (aviso único na Início com "Entendi" e "Desligar", e a escolha no `localStorage`, fora do IndexedDB que o "Sair" apaga). Quem desligou a chave na 1.9 continua desligado e não vê o aviso (`trazerEscolhaAntiga`).
 - Limite do "anônimo": com poucos usuários, um dia com um único aviso mostra na prática os dados daquela pessoa.
 
+## 2026-12-03: Android 0.1.17 — uma senha para cada site (issue #26)
+
+- Portal e eTICKET podem ter senhas diferentes (confirmado por Arthur). Com um par só no cofre, a senha de um site era recusada no outro: visto no celular, o Portal estava com a recusa guardada e o eTICKET entrava sozinho.
+- Agora cada site guarda a senha digitada na própria página. Sem senha própria, o site tenta a antiga (versões até 0.1.16) ou a do outro, uma vez; se for recusada, para ali.
+- Entrar à mão libera a tentativa só naquele site. "Esquecer senha salva" e "Sair" apagam as duas.
+
 ## 2026-12-04: iPhone — feriados de 2027 pela Lei 2.126/2009 (issue #11)
 - O decreto estadual de 2027 ainda não saiu: o último decreto de feriados no LEGIS é o 11.809/2025 (de 2026), conferido em 04/12/2026. A Portaria do MGI de 2027 também não saiu.
 - A Lei estadual 2.126/2009, art. 1º, na redação da Lei 2.247/2009 (https://legis.ac.gov.br/detalhar/274), adia para a sexta só os feriados estaduais que caem de terça a quinta, menos o 15/06. Os decretos de 2025 (11.610/2024) e 2026 (11.809/2025) seguiram essa regra. Por isso as 3 datas que faltavam entram já:
@@ -376,6 +382,15 @@ Arthur e Matheus decidiram coletar métricas mínimas para acompanhar o uso, sem
   - 19/11 Tratado de Petrópolis (17/11 é quarta; Lei 57/1965).
 - Por enquanto só no iPhone. O Android continua com as 4 datas de 28/11 e fica para o Arthur (issue #11 segue aberta para ele).
 - Quando o decreto de 2027 sair (costuma sair na segunda quinzena de dezembro), conferir as 7 datas locais nele.
+
+## 2026-12-04: site — o botão do Android baixa o APK direto
+
+- Pedido de Arthur: o site não deve mandar a pessoa para a página do GitHub para baixar. O botão agora aponta para o arquivo `.apk` e um script troca o endereço pela versão mais nova. Se a consulta falhar, baixa a 0.1.17, que depois se atualiza sozinha.
+- O arquivo continua hospedado nas Releases (o site não guarda APKs de 61 MB no repositório).
+
+## 2026-12-04: site — aviso de que o projeto usa o Claude
+
+- Pedido de Arthur, por transparência: cartão nos Créditos e menção no rodapé dizendo que o app e o site foram feitos com a ajuda do Claude (Anthropic), que o app não tem IA nem envia dados ao Claude e que a Anthropic não faz parte do projeto.
 
 ## 2026-12-05: iPhone — faltas anotadas pelo aluno
 - Alguns professores fazem a chamada no papel e só lançam as faltas no portal no fim do semestre. Até lá o portal mostra poucas faltas (ou nenhuma). Em Notas, cada disciplina do semestre atual ganhou o botão "Anotar falta": dia (hoje ou antes) e quantas faltas, de 1 a 8.

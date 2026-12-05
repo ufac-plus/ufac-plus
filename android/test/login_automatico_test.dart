@@ -40,7 +40,7 @@ void main() {
     });
 
     test('com a senha guardada, envia uma vez; voltar ao login sem erro não desliga', () async {
-      await Credenciais.instancia.guardar('12345678901', 'segredo');
+      await Credenciais.instancia.guardar('12345678901', 'segredo', eticket: false);
       final entrada = EntradaAutomatica();
       final scripts = <String>[];
       expect(
@@ -58,14 +58,14 @@ void main() {
     });
 
     test('a Ufac recusou a senha: para de tentar até a pessoa entrar de novo', () async {
-      await Credenciais.instancia.guardar('12345678901', 'antiga');
+      await Credenciais.instancia.guardar('12345678901', 'antiga', eticket: false);
       final entrada = EntradaAutomatica();
       await entrada.aoCarregar(login, (s) async => 'enviado');
       await entrada.aoCarregar(login, (s) async => 'recusado');
       expect(Credenciais.instancia.falhou, isTrue);
       expect(await Credenciais.instancia.paraLoginAutomatico(), isNull);
       // Ao digitar a senha nova e entrar, ela é guardada e o login automático volta.
-      await Credenciais.instancia.guardar('12345678901', 'nova');
+      await Credenciais.instancia.guardar('12345678901', 'nova', eticket: false);
       expect(await Credenciais.instancia.paraLoginAutomatico(), isNotNull);
     });
   });

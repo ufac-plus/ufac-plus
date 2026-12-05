@@ -34,6 +34,7 @@ class _TelaSiteOficialState extends State<TelaSiteOficial> {
 
   /// CPF e senha digitados no login desta página: só na memória, até a Ufac aceitar.
   (String, String)? _digitado;
+  bool _digitadoNoEticket = false;
 
   Future<NavigationActionPolicy> _aoNavegar(InAppWebViewController controle, NavigationAction acao) async {
     final destino = acao.request.url;
@@ -140,12 +141,15 @@ class _TelaSiteOficialState extends State<TelaSiteOficial> {
                         );
                         if (enviou) return;
                         if (eticket != null) {
+                          _digitadoNoEticket = eticket;
                           await controle.evaluateJavascript(source: scriptCapturarLogin(eticket: eticket));
                         } else if (_digitado != null) {
                           // Saiu do login: a Ufac aceitou o que a pessoa digitou.
                           final d = _digitado!;
                           _digitado = null;
-                          if (await Credenciais.instancia.ligado()) await Credenciais.instancia.guardar(d.$1, d.$2);
+                          if (await Credenciais.instancia.ligado()) {
+                            await Credenciais.instancia.guardar(d.$1, d.$2, eticket: _digitadoNoEticket);
+                          }
                         }
                       }
                       final js = widget.jsAoCarregar;

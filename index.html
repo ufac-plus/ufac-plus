@@ -187,6 +187,8 @@ details p{color:var(--sec);font-size:15px;margin:0 0 20px}
 .avatar.ambar{background:var(--chipFundo);color:var(--chipTexto)}
 .pessoa .papel{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--sec);margin:4px 0 0}
 .pessoa h3{font-size:19px}
+.uso-ia{margin-top:16px}
+.uso-ia p{max-width:70ch}
 
 /* Faixa final */
 .chamada{background:var(--prim);color:#fff;border-radius:28px;padding:56px;display:flex;align-items:center;justify-content:space-between;gap:32px;position:relative;overflow:hidden}
@@ -390,12 +392,13 @@ details p{color:var(--sec);font-size:15px;margin:0 0 20px}
           <h3>Android</h3>
           <p>Instale pelo arquivo <code>.apk</code>. O app avisa quando houver versão nova.</p>
           <ol>
-            <li><span>Toque em <strong>Baixar para Android</strong> e, na página que abrir, no arquivo <code>ufac-mais-v….apk</code>.</span></li>
+            <li><span>Toque em <strong>Baixar para Android</strong>: o arquivo <code>.apk</code> baixa direto.</span></li>
             <li><span>Abra o arquivo e permita <strong>instalar apps desta fonte</strong>.</span></li>
             <li><span>Entre com seu ID Ufac (Portal e eTICKET).</span></li>
           </ol>
           <span class="espaco"></span>
-          <a class="botao principal" href="https://github.com/ufac-plus/ufac-plus/releases/latest" rel="noopener">Baixar para Android</a>
+          <!-- O endereço baixa o arquivo na hora; o script no fim da página troca pela versão mais nova. -->
+          <a class="botao principal apk" href="https://github.com/ufac-plus/ufac-plus/releases/download/v0.1.17/ufac-mais-v0.1.17.apk" rel="noopener">Baixar para Android</a>
         </article>
 
         <article class="cartao plataforma" id="iphone">
@@ -424,7 +427,7 @@ details p{color:var(--sec);font-size:15px;margin:0 0 20px}
       <div class="cabeca">
         <span class="rotulo">Privacidade</span>
         <h2 id="t-priv">Seus dados ficam com você</h2>
-        <p>O UFAC+ lê as mesmas páginas que você já acessa e guarda o resultado no seu celular. No iPhone, um repassador sem registros só leva os pedidos até a Ufac. Nenhum servidor guarda suas notas, sua senha ou seus dados do RU, e não há anúncios. Só estatísticas anônimas de uso (curso, período e versão, sem nome ou matrícula), que dá para desligar.</p>
+        <p>O UFAC+ lê as mesmas páginas que você já acessa e guarda o resultado no seu celular. No iPhone, um repassador sem registros só leva os pedidos até a Ufac. Nenhum servidor guarda suas notas, sua senha ou seus dados do RU, e não há anúncios. Só estatísticas anônimas de uso (curso, período e versão, sem nome ou matrícula), que dá para desligar. Se você conectar o Google Classroom, o app só lê suas turmas e atividades, e elas ficam no seu celular.</p>
       </div>
       <div class="grade garantias">
         <div class="cartao">
@@ -513,6 +516,11 @@ details p{color:var(--sec);font-size:15px;margin:0 0 20px}
           </div>
         </article>
       </div>
+      <article class="cartao uso-ia" id="claude">
+        <h3>Feito com a ajuda do Claude</h3>
+        <p>Por transparência: usamos o <strong>Claude</strong>, uma inteligência artificial da Anthropic, para fazer o UFAC+. Ele ajudou a escrever o código dos apps e este site, a pedido e sob as decisões de quem faz o projeto.</p>
+        <p>O app não tem inteligência artificial dentro e não envia nada seu ao Claude. A Anthropic não faz parte do projeto.</p>
+      </article>
     </div>
   </section>
 
@@ -535,7 +543,7 @@ details p{color:var(--sec);font-size:15px;margin:0 0 20px}
   <div class="envelope">
     <div>
       <a class="marca" href="#"><img src="assets/icone-192.png" alt="" width="32" height="32">UFAC+</a>
-      <p>App independente, feito por alunos em Rio Branco, Acre. <strong>Não é um aplicativo oficial da Ufac.</strong></p>
+      <p>App independente, feito por alunos em Rio Branco, Acre, <a href="#claude">com a ajuda do Claude</a>. <strong>Não é um aplicativo oficial da Ufac.</strong></p>
     </div>
     <div>
       <h2>Projeto</h2>
@@ -581,7 +589,23 @@ details p{color:var(--sec);font-size:15px;margin:0 0 20px}
   // O botão do topo já leva direto ao download certo.
   var cta = document.getElementById('ctaPrincipal');
   cta.href = meu.querySelector('.botao').href;
+  if (android) cta.classList.add('apk');
   cta.querySelector('span').textContent = android ? 'Baixar para Android' : 'Instalar no iPhone';
+})();
+
+// Os botões de Android baixam o APK da versão mais nova, sem abrir outra página. Se a consulta falhar,
+// fica o endereço escrito no botão (uma versão anterior, que depois se atualiza sozinha).
+(function () {
+  fetch('https://api.github.com/repos/ufac-plus/ufac-plus/releases/latest')
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (versao) {
+      var apk = ((versao && versao.assets) || []).filter(function (a) {
+        return /\.apk$/.test(a.name) && a.browser_download_url.indexOf('https://github.com/ufac-plus/ufac-plus/releases/download/') === 0;
+      })[0];
+      if (!apk) return;
+      document.querySelectorAll('a.apk').forEach(function (a) { a.href = apk.browser_download_url; });
+    })
+    .catch(function () {});
 })();
 
 // 2) Borda do topo ao rolar.

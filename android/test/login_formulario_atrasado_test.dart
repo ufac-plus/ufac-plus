@@ -11,7 +11,7 @@ void main() {
   setUp(() async {
     FlutterSecureStorage.setMockInitialValues({});
     Credenciais.instancia.limparMemoria();
-    await Credenciais.instancia.guardar('12345678901', 'segredo');
+    await Credenciais.instancia.guardar('12345678901', 'segredo', eticket: false);
   });
 
   test('espera o formulário aparecer e envia uma única vez', () async {
@@ -52,8 +52,8 @@ void main() {
     Credenciais.instancia.limparMemoria(); // como fechar e abrir o app: o cofre fica
     expect(await Credenciais.instancia.paraLoginAutomatico(eticket: true), isNull);
     expect(await Credenciais.instancia.paraLoginAutomatico(), isNotNull);
-    // Entrar à mão de novo guarda a senha e libera a tentativa.
-    await Credenciais.instancia.guardar('12345678901', 'nova');
+    // Entrar à mão de novo no eTICKET guarda a senha dele e libera a tentativa.
+    await Credenciais.instancia.guardar('12345678901', 'nova', eticket: true);
     expect(await Credenciais.instancia.paraLoginAutomatico(eticket: true), isNotNull);
   });
 
