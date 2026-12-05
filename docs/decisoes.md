@@ -382,3 +382,8 @@ Arthur e Matheus decidiram coletar métricas mínimas para acompanhar o uso, sem
   - 19/11 Tratado de Petrópolis (17/11 é quarta; Lei 57/1965).
 - Por enquanto só no iPhone. O Android continua com as 4 datas de 28/11 e fica para o Arthur (issue #11 segue aberta para ele).
 - Quando o decreto de 2027 sair (costuma sair na segunda quinzena de dezembro), conferir as 7 datas locais nele.
+
+## 2026-12-04: site — o botão do Android baixa o APK direto
+
+- Pedido de Arthur: o site não deve mandar a pessoa para a página do GitHub para baixar. O botão agora aponta para o arquivo `.apk` e um script troca o endereço pela versão mais nova. Se a consulta falhar, baixa a 0.1.17, que depois se atualiza sozinha.
+- O arquivo continua hospedado nas Releases (o site não guarda APKs de 61 MB no repositório).
