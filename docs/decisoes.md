@@ -387,3 +387,7 @@ Arthur e Matheus decidiram coletar métricas mínimas para acompanhar o uso, sem
 
 - Pedido de Arthur: o site não deve mandar a pessoa para a página do GitHub para baixar. O botão agora aponta para o arquivo `.apk` e um script troca o endereço pela versão mais nova. Se a consulta falhar, baixa a 0.1.17, que depois se atualiza sozinha.
 - O arquivo continua hospedado nas Releases (o site não guarda APKs de 61 MB no repositório).
+
+## 2026-12-04: site — aviso de que o projeto usa o Claude
+
+- Pedido de Arthur, por transparência: cartão nos Créditos e menção no rodapé dizendo que o app e o site foram feitos com a ajuda do Claude (Anthropic), que o app não tem IA nem envia dados ao Claude e que a Anthropic não faz parte do projeto.
