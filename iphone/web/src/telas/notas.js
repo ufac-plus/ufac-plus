@@ -1,22 +1,125 @@
 import { ler } from '../lib/armazenamento.js';
 import { atualizarNotas, atualizarSemestre, listaDeSemestres, precisaLer, semestreEmCache } from '../lib/dados.js';
 import { exameDaDisciplina, formatarNota, semestreCurto, situacaoApresentavel, situacaoFaltas, totalDaNota } from '../lib/dominio/academico.js';
-import { rotuloAtualizado } from '../lib/dominio/formatos.js';
-import { abrirFolha, anunciar, barraCompacta, botaoRedondo, cabecalho, cru, html, ic, montar, notaRodape, remontar, puxarParaAtualizar, vazio } from '../ui/componentes.js';
+import { faltasCombinadas, sugestaoDeFaltas, totalAnotado } from '../lib/dominio/faltasAnotadas.js';
+import { dataISO, deDataISO, formatarDataCurta, rotuloAtualizado } from '../lib/dominio/formatos.js';
+import { anotacoesDe, anotarFalta, lerAnotacoes, lerTodasAnotacoes, MAXIMO_POR_DIA, removerFalta } from '../lib/faltasAnotadas.js';
+import { abrirFolha, anunciar, avisar, barraCompacta, botaoRedondo, cabecalho, cru, html, ic, montar, notaRodape, remontar, puxarParaAtualizar, vazio } from '../ui/componentes.js';
 import { expirado, faixaExpirada, faixaFalha, fraseDeFalha } from './comum.js';
 
-function blocoFaltas(d) {
-  const s = situacaoFaltas(d.faltas, { cargaHoraria: d.cargaHoraria });
-  if (!s) return '';
+/**
+ * Faltas do portal juntas com as anotadas pelo aluno (professores que fazem a chamada no papel e só lançam no fim).
+ * Vale o maior dos dois números, para nunca contar a mesma falta duas vezes.
+ */
+function blocoFaltas(d, i, anotacoes, podeAnotar) {
+  const c = faltasCombinadas(d.faltas, anotacoes);
+  const botao = podeAnotar
+    ? html`<button class="botao claro pequeno tocavel anotar-falta" data-acao="anotar" data-valor="${i}" aria-label="${c?.anotadas ? 'Anotar ou ver faltas anotadas' : 'Anotar falta'} em ${d.disciplina}">${ic('mais')}<span>${c?.anotadas ? 'Faltas anotadas' : 'Anotar falta'}</span></button>`
+    : '';
+  if (!c) return botao ? html`<div style="margin-top:10px">${botao}</div>` : '';
+  const s = situacaoFaltas(String(c.consideradas), { cargaHoraria: d.cargaHoraria });
   const largura = Math.min(100, (s.faltas / (s.permitidas + 1)) * 100);
   const texto = s.nivel === 'limite' ? `${s.faltas} faltas: passou do limite de ${s.permitidas}` : `${s.faltas} de ${s.permitidas} faltas permitidas`;
   // Sem a carga horária da turma, o limite é o de uma disciplina de 72 h: deixar claro que é estimativa.
   const detalhe = s.estimado
     ? 'Estimativa: não consegui ler a carga horária desta disciplina.'
     : `Frequência ${s.frequencia}% · carga de ${s.cargaHoraria} h · a ${s.permitidas + 1}ª falta reprova`;
+  const origem = !c.anotadas
+    ? ''
+    : html`<div class="origem-faltas">
+        <span>No portal: <strong>${c.portal ?? '—'}</strong></span><span>Anotadas por você: <strong>${c.anotadas}</strong></span>
+        <div class="apoio">${c.origem === 'anotadas'
+          ? 'Contando as suas anotações até o professor lançar no portal.'
+          : 'O portal já tem estas faltas: as suas anotações não somam.'}</div>
+      </div>`;
   return html`<div style="margin-top:10px"><div class="linha"><span class="apoio cresce">${texto}</span>${s.nivel !== 'tranquilo' ? html`<span class="selo ${s.nivel === 'limite' ? 'perigo' : ''}">${s.nivel === 'limite' ? 'Passou do limite' : 'Perto do limite'}</span>` : ''}</div>
     <div class="barra-faltas ${s.nivel}" role="meter" aria-valuemin="0" aria-valuemax="${s.permitidas + 1}" aria-valuenow="${s.faltas}" aria-valuetext="${s.faltas} faltas de ${s.permitidas} permitidas${s.estimado ? ', estimativa' : `, frequência ${s.frequencia}%`}" aria-label="Faltas"><div style="width:${largura}%"></div></div>
-    <div class="apoio" style="margin-top:6px">${detalhe}</div></div>`;
+    <div class="apoio" style="margin-top:6px">${detalhe}</div>
+    ${origem}
+    ${botao ? html`<div style="margin-top:10px">${botao}</div>` : ''}</div>`;
+}
+
+const rotuloFaltas = (n) => (n === 1 ? '1 falta' : `${n} faltas`);
+
+/**
+ * Folha para anotar uma falta (dia + quantas horas-aula) e ver ou apagar as já anotadas.
+ * A quantidade começa pela sugestão do quadro de horários; o portal lança uma falta por hora-aula.
+ */
+function folhaAnotar(d, semestre, aulas, aoMudar) {
+  const hoje = dataISO(new Date());
+  let data = hoje;
+  let tocouQuantidade = false;
+  const sugestao = () => sugestaoDeFaltas(aulas, d.disciplina, deDataISO(data));
+  let quantidade = sugestao() ?? 2;
+
+  const dica = () => {
+    const sug = sugestao();
+    return sug != null
+      ? `Pelos seus horários, a aula desse dia tem ${sug === 1 ? '1 hora-aula' : `${sug} horas-aula`}.`
+      : 'Não achei aula desta disciplina nesse dia nos seus horários. O portal conta uma falta por hora-aula.';
+  };
+  const listaAnotadas = (lista) => (lista.length
+    ? html`<h3 class="rotulo" style="margin-top:20px">Anotadas por você · ${rotuloFaltas(totalAnotado(lista))}</h3>
+      <div class="lista-anotadas">${[...lista].reverse().map((a) => html`<div class="item-anotada">
+        <span class="cresce">${formatarDataCurta(deDataISO(a.data))}</span><span class="apoio">${rotuloFaltas(a.quantidade)}</span>
+        <button class="botao-redondo claro tocavel" data-f="remover" data-data="${a.data}" aria-label="Apagar a falta de ${formatarDataCurta(deDataISO(a.data))}">${ic('fechar')}</button>
+      </div>`)}</div>`
+    : html`<p class="apoio" style="margin-top:16px">Use quando o professor faz a chamada no papel e só lança no portal no fim do semestre. Fica só neste iPhone.</p>`);
+
+  const { folha, fechar } = abrirFolha(html`
+    <h2>Anotar falta</h2>
+    <div class="apoio">${d.disciplina}</div>
+    <div class="campo" style="margin-top:16px"><label for="falta-data">Dia</label>
+      <input id="falta-data" type="date" value="${hoje}" max="${hoje}"></div>
+    <div class="campo" style="margin-top:14px"><span class="rotulo-campo" id="falta-qtd-rotulo">Faltas nesse dia</span>
+      <div class="passo-faltas" role="group" aria-labelledby="falta-qtd-rotulo">
+        <button class="botao-redondo claro tocavel" data-f="menos" aria-label="Menos uma">−</button>
+        <output class="passo-valor" aria-live="polite">${quantidade}</output>
+        <button class="botao-redondo claro tocavel" data-f="mais" aria-label="Mais uma">${ic('mais')}</button>
+      </div>
+      <div class="apoio dica-faltas">${dica()}</div></div>
+    <button class="botao largo tocavel" data-f="anotar" style="margin-top:16px">Anotar</button>
+    <div class="anotadas"></div>
+    <button class="botao largo claro tocavel" data-fechar style="margin-top:14px">Fechar</button>`);
+
+  const valor = folha.querySelector('.passo-valor');
+  const desenharQuantidade = () => {
+    valor.textContent = quantidade;
+    folha.querySelector('[data-f="menos"]').disabled = quantidade <= 1;
+    folha.querySelector('[data-f="mais"]').disabled = quantidade >= MAXIMO_POR_DIA;
+  };
+  const desenharLista = async () => remontar(folha.querySelector('.anotadas'), listaAnotadas(await lerAnotacoes(semestre, d.disciplina)));
+  desenharQuantidade();
+  desenharLista();
+
+  folha.querySelector('#falta-data').addEventListener('change', (e) => {
+    data = e.target.value || hoje;
+    if (!tocouQuantidade) quantidade = sugestao() ?? quantidade;
+    remontar(folha.querySelector('.dica-faltas'), dica());
+    desenharQuantidade();
+  });
+  folha.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-fechar]')) return fechar();
+    const alvo = e.target.closest('[data-f]');
+    if (!alvo) return;
+    const f = alvo.dataset.f;
+    if (f === 'menos' || f === 'mais') {
+      tocouQuantidade = true;
+      quantidade = Math.min(MAXIMO_POR_DIA, Math.max(1, quantidade + (f === 'mais' ? 1 : -1)));
+      desenharQuantidade();
+    } else if (f === 'anotar') {
+      if (data > hoje) return avisar('Só dá para anotar faltas de hoje ou de dias que já passaram.');
+      await anotarFalta(semestre, d.disciplina, { data, quantidade });
+      await aoMudar();
+      fechar();
+      avisar(`${rotuloFaltas(quantidade)} anotada${quantidade === 1 ? '' : 's'} em ${formatarDataCurta(deDataISO(data))}`, { ok: true });
+    } else if (f === 'remover') {
+      await removerFalta(semestre, d.disciplina, alvo.dataset.data);
+      await desenharLista();
+      await aoMudar();
+      anunciar('Falta apagada');
+    }
+  });
 }
 
 /** "(50.00%)" do portal vira "50%"; "(12,50%)" fica "12,5%". */
@@ -85,6 +188,7 @@ export default async function notas(tela, { ir, acoes }) {
     const n = semestreEmCache(cache, escolhido);
     const vazioAinda = escolhido ? { semestre: escolhido, atual: false } : null;
     const s = n ?? vazioAinda;
+    const anotadas = await lerTodasAnotacoes();
     remontar(tela.querySelector('.pilha'), html`
       ${cabecalho({ titulo: 'Notas', sub: s ? html`${seletorSemestre(semestres, s)}${n?.lidoEm ? ` · ${rotuloAtualizado(n.lidoEm)}` : ''}` : 'Semestre atual', acoes: botaoRedondo('menu', 'Menu', 'menu') })}
       ${(await expirado('portal')) ? faixaExpirada('portal') : ''}
@@ -99,7 +203,7 @@ export default async function notas(tela, { ir, acoes }) {
                 <div class="cresce"><div class="forte">${d.disciplina}</div><div class="apoio">${situacaoApresentavel(d.situacao)}</div></div>
                 <div style="text-align:right"><div class="rotulo">Média</div><div class="media-valor">${d.media || '—'}</div></div>
               </button>
-              ${blocoFaltas(d)}
+              ${blocoFaltas(d, i, anotacoesDe(anotadas, n.semestre, d.disciplina), n.atual)}
               ${aberta === i
                 ? html`<table class="tabela-notas">${d.notas.map((nota) => html`<tr><td>${nota.rotulo}${nota.peso ? html` <span class="apoio">${pesoCurto(nota.peso)}</span>` : ''}</td><td>${totalDaNota(nota) || '—'}</td></tr>`)}
                     ${d.resumo.map((r) => html`<tr class="${/m[ée]dia final/i.test(r.rotulo) ? 'final' : ''}"><td>${r.rotulo}</td><td>${r.valor || '—'}</td></tr>`)}</table>
@@ -107,7 +211,7 @@ export default async function notas(tela, { ir, acoes }) {
                     ${blocoExame(d, n.atual)}`
                 : ''}
             </section>`)}
-      ${n ? notaRodape('É preciso ter 75% de frequência. As faltas permitidas dependem da carga horária de cada disciplina: 16 numa de 72 h, 8 numa de 36 h.') : ''}
+      ${n ? notaRodape('É preciso ter 75% de frequência. As faltas permitidas dependem da carga horária de cada disciplina: 16 numa de 72 h, 8 numa de 36 h. Se o professor ainda não lançou as faltas no portal, anote as suas: vale o maior número, sem contar duas vezes.') : ''}
     `);
   }
 
@@ -119,6 +223,12 @@ export default async function notas(tela, { ir, acoes }) {
     const i = Number(el.dataset.valor);
     aberta = aberta === i ? null : i;
     desenhar();
+  };
+  acoes.anotar = async (el) => {
+    const n = semestreEmCache(await ler('notas'), escolhido);
+    const d = n?.disciplinas[Number(el.dataset.valor)];
+    if (!d) return;
+    folhaAnotar(d, n.semestre, (await ler('horarios'))?.aulas, desenhar);
   };
   acoes.semestres = async () => {
     const antes = await ler('notas');

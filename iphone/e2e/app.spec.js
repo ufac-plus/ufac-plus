@@ -249,6 +249,38 @@ test('Notas: quanto preciso no exame, com a regra do Regimento', async ({ page }
   await expect(page.getByText('no exame', { exact: false })).toHaveCount(0);
 });
 
+test('Notas: anotar faltas à mão, juntas com as do portal sem contar duas vezes', async ({ page }) => {
+  await workerFalso(page);
+  await entrar(page);
+  await page.getByRole('link', { name: 'Notas' }).click();
+  await expect(page.getByText('4 de 13 faltas permitidas').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Anotar falta em Disciplina Atual' }).click();
+  const folha = page.getByRole('dialog', { name: 'Anotar falta' });
+  await expect(folha.getByRole('textbox', { name: 'Dia' })).toBeVisible();
+  // Do mínimo (1) até 6 faltas nesse dia.
+  for (let i = 0; i < 8; i++) if (await folha.getByRole('button', { name: 'Menos uma' }).isEnabled()) await folha.getByRole('button', { name: 'Menos uma' }).click();
+  for (let i = 0; i < 5; i++) await folha.getByRole('button', { name: 'Mais uma' }).click();
+  await expect(folha.locator('.passo-valor')).toHaveText('6');
+  await print(page, '37-anotar-falta');
+  await folha.getByRole('button', { name: 'Anotar', exact: true }).click();
+  // Portal com 4, anotadas 6: vale 6, sem somar.
+  await expect(page.getByText('6 de 13 faltas permitidas')).toBeVisible();
+  await expect(page.getByText('Anotadas por você: 6')).toBeVisible();
+  await expect(page.getByText('Contando as suas anotações até o professor lançar no portal.')).toBeVisible();
+  await page.evaluate(() => document.querySelector('.origem-faltas').scrollIntoView({ block: 'center' }));
+  await print(page, '38-faltas-anotadas');
+  // Fica guardada no iPhone: recarregar o app mantém a anotação.
+  await page.reload();
+  await page.getByRole('link', { name: 'Notas' }).click();
+  await expect(page.getByText('6 de 13 faltas permitidas')).toBeVisible();
+  // Apagar volta ao número do portal.
+  await page.getByRole('button', { name: 'Anotar ou ver faltas anotadas em Disciplina Atual' }).click();
+  await page.getByRole('button', { name: /^Apagar a falta de / }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Fechar', exact: true }).click();
+  await expect(page.getByText('4 de 13 faltas permitidas').first()).toBeVisible();
+  await expect(page.getByText('Anotadas por você')).toHaveCount(0);
+});
+
 test('Portal entra sozinho quando a sessão cai, e para quando a chave é desligada', async ({ page }) => {
   const estado = await workerFalso(page);
   const loginsDoPortal = async () => (await estado.pedidos()).filter((p) => p === 'POST /portal/aluno/j_security_check').length;

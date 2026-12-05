@@ -391,3 +391,11 @@ Arthur e Matheus decidiram coletar métricas mínimas para acompanhar o uso, sem
 ## 2026-12-04: site — aviso de que o projeto usa o Claude
 
 - Pedido de Arthur, por transparência: cartão nos Créditos e menção no rodapé dizendo que o app e o site foram feitos com a ajuda do Claude (Anthropic), que o app não tem IA nem envia dados ao Claude e que a Anthropic não faz parte do projeto.
+
+## 2026-12-05: iPhone — faltas anotadas pelo aluno
+- Alguns professores fazem a chamada no papel e só lançam as faltas no portal no fim do semestre. Até lá o portal mostra poucas faltas (ou nenhuma). Em Notas, cada disciplina do semestre atual ganhou o botão "Anotar falta": dia (hoje ou antes) e quantas faltas, de 1 a 8.
+- **Vale o maior número** entre o portal e a soma das anotações, nunca a soma dos dois: quando o professor lança, as mesmas faltas entram no portal e seriam contadas duas vezes. Empate fica com o portal. Abaixo da barra aparece "No portal: X · Anotadas por você: Y" e de onde veio o número. Risco aceito: se o professor lançar só parte das faltas, a conta pode sair menor.
+- O portal conta uma falta por hora-aula. A quantidade começa pela sugestão do quadro de horários (blocos de 50 min da disciplina naquele dia); sem aula nesse dia, começa em 2 e a pessoa ajusta.
+- Um registro por dia: anotar de novo no mesmo dia troca a quantidade. Dá para apagar na mesma folha.
+- Fica só no iPhone (IndexedDB, chave `faltasAnotadas`, por semestre e disciplina). "Limpar dados salvos" não apaga, porque não dá para ler de novo da Ufac; "Sair" apaga, como todo o resto.
+- Código: `iphone/web/src/lib/dominio/faltasAnotadas.js`, `iphone/web/src/lib/faltasAnotadas.js` e `telas/notas.js`. O Android ainda não tem.
