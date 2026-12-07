@@ -365,7 +365,7 @@ details p{color:var(--sec);font-size:15px;margin:0 0 20px}
 </header>
 
 <main id="conteudo">
-  <!-- Herói e recursos dividem a mesma grade: o celular fica parado à direita e gira enquanto o texto rola. -->
+  <!-- Herói e recursos dividem a mesma grade: o celular fica parado à direita enquanto o texto rola. -->
   <div class="envelope">
     <div class="historia" id="historia">
       <div>
@@ -802,7 +802,7 @@ details p{color:var(--sec);font-size:15px;margin:0 0 20px}
 })();
 
 // 3) O celular grande: entra voando, a tela acende e os cartões do app saltam para fora.
-//    Depois troca de tela por seção e gira conforme a rolagem. Nas telas estreitas, as miniaturas giram.
+//    Depois troca de tela por seção, sem girar. Nas telas estreitas, as miniaturas também ficam paradas.
 (function () {
   var parado = window.matchMedia('(prefers-reduced-motion: reduce)');
   var largo = window.matchMedia('(min-width: 901px)');
@@ -812,7 +812,6 @@ details p{color:var(--sec);font-size:15px;margin:0 0 20px}
   var tela = fone.querySelector('.tela');
   var telas = fone.querySelectorAll('picture');
   var secoes = historia.querySelectorAll('section[data-tela]');
-  var minis = document.querySelectorAll('.fone.pequeno.gira');
   var cartoes = Array.prototype.map.call(document.querySelectorAll('.cena .flutua'), function (el) {
     return { el: el, x: +el.dataset.x, y: +el.dataset.y, z: +el.dataset.z };
   });
@@ -856,20 +855,10 @@ details p{color:var(--sec);font-size:15px;margin:0 0 20px}
   function desenhar(agora) {
     var vh = window.innerHeight;
     if (!largo.matches) {
-      if (parado.matches) return false;
-      // Miniaturas: cada uma gira enquanto passa pela tela. Primeiro as leituras, depois as escritas.
-      var caixas = Array.prototype.map.call(minis, function (m) { return m.getBoundingClientRect(); });
-      minis.forEach(function (m, i) {
-        var b = caixas[i];
-        if (!b.height || b.bottom < -100 || b.top > vh + 100) return;
-        var c = ((b.top + b.height / 2) - vh / 2) / vh;
-        var lado = i % 2 ? 1 : -1;
-        m.style.transform = 'rotateY(' + (lado * 22 * c).toFixed(2) + 'deg) rotateX(' + (10 * c).toFixed(2) + 'deg)';
-      });
+      // Miniaturas: ficam paradas, na inclinação do CSS.
       return false;
     }
     var r = historia.getBoundingClientRect();
-    var p = lim(-r.top / Math.max(1, r.height - vh));
     var dobra = lim(-r.top / (vh * 0.55));       // 0 no herói, 1 quando a história começa
     if (parado.matches) {
       tela.style.setProperty('--apagada', 0);
@@ -880,11 +869,11 @@ details p{color:var(--sec);font-size:15px;margin:0 0 20px}
     mx += (alvoX - mx) * 0.07; my += (alvoY - my) * 0.07;
     var solto = 1 - dobra;
 
-    // Aparelho: voa do fundo nos primeiros 45% da entrada.
+    // Aparelho: voa do fundo nos primeiros 45% da entrada e depois fica parado, na inclinação do CSS.
     var e = saida(lim(t / 0.45));
-    var ry = -18 * Math.cos(p * Math.PI * 3) * (1 - p * 0.65) - 55 * (1 - e) + mx * 7 * solto;
-    var rx = 8 - 6 * p + 20 * (1 - e) - my * 5 * solto;
-    var rz = -2 * Math.cos(p * Math.PI * 2) + 6 * (1 - e);
+    var ry = -18 - 55 * (1 - e);
+    var rx = 8 + 20 * (1 - e);
+    var rz = -2 + 6 * (1 - e);
     var tz = -700 * (1 - e);
     var ty = 120 * (1 - e);
     fone.style.transform = 'translate3d(0,' + ty.toFixed(1) + 'px,' + tz.toFixed(1) + 'px) rotateY(' + ry.toFixed(2) + 'deg) rotateX(' + rx.toFixed(2) + 'deg) rotateZ(' + rz.toFixed(2) + 'deg)';
