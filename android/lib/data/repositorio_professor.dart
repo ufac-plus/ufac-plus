@@ -8,6 +8,7 @@ import '../session/regras_sessao.dart';
 import '../session/sessao.dart';
 import 'academico.dart';
 import 'banco.dart';
+import 'lembrete_aula.dart';
 import 'professor.dart';
 import 'repositorio_portal.dart' show ResultadoPortal;
 
@@ -91,6 +92,8 @@ class RepositorioProfessor extends ChangeNotifier {
       notifyListeners();
     }
     turmas = lidas;
+    // Horários novos refazem os avisos de "Próxima aula" (issue #34).
+    LembreteAula.instancia.reagendar();
     lidoEm = DateTime.now();
     await Banco.gravar(
       _chave,
