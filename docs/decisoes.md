@@ -405,3 +405,7 @@ Arthur e Matheus decidiram coletar métricas mínimas para acompanhar o uso, sem
 - Herói: o celular entra voando, a tela acende e quatro cartões do app (saldo, próxima aula, falta anotada, QR) saltam para fora com mola e seguem o mouse; recolhem quando a rolagem começa. A troca de telas virou uma cortina circular que sai da barra de abas. Tudo desligado com "reduzir movimento".
 - Rótulos sem caixa-alta e as etapas com o ícone da aba em vez de números (não são uma sequência).
 - Privacidade: as faltas anotadas ficam só no iPhone (Limpar dados salvos não apaga; Sair apaga) e o widget e os lembretes do Android são montados no celular.
+
+## 2026-12-07: Classroom sem limite de 100 contas
+- Conferido no Google Cloud (projeto "Mais ufac"): o app já está **Em produção**, público Externo, e os escopos do Classroom estão em **não confidenciais**. O limite de 100 usuários só conta escopos confidenciais ou restritos não aprovados, então não se aplica, e a verificação do Google não é necessária. Teste de conexão no celular funcionou.
+- Ficou pronto, para o caso de um escopo confidencial no futuro: política de privacidade detalhada sobre o Classroom (site, 05/12) e domínio `ufac-plus.github.io` verificado no Search Console, pelo repositório público `ufac-plus/ufac-plus.github.io` (raiz do domínio, só redireciona para o site e guarda o arquivo de verificação).

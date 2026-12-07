@@ -40,7 +40,7 @@ O primeiro teste responde a pergunta principal: **a Ufac deixa um app de fora le
 ## 5. Usuários de teste
 1. Em **Público** → **Usuários de teste** → **Adicionar usuários**.
 2. Coloque o **seu e-mail da Ufac**, o que você usa no Classroom.
-3. Depois você pode acrescentar os e-mails da Ufac dos seus amigos (limite de 100).
+3. Isso só vale enquanto o app está em teste. Depois de passar para **Em produção** (ver "Limites" no fim), não precisa cadastrar mais ninguém.
 
 ## 6. Credencial do app Android
 1. Em **Clientes** (ou **Credenciais** → **Criar credenciais** → **ID do cliente OAuth**).
@@ -72,5 +72,6 @@ Me mande **só** o **ID do cliente** que aparece no fim (termina em `.apps.googl
 
 ## Limites que você precisa saber
 - **Modo de teste:** só entra quem estiver na lista de usuários de teste. O Google também pode pedir para a pessoa autorizar de novo depois de alguns dias.
-- **Para não precisar autorizar de novo:** dá para mudar o app para "Em produção" sem passar pela verificação. O aviso de "não verificado" continua, e o limite de 100 pessoas também. Decidimos isso depois do teste.
+- **Em produção (como está desde novembro, projeto "Mais ufac"):** qualquer conta entra, sem lista e sem autorizar de novo a cada semana. Conferido em 07/12/2026: os dois escopos do Classroom aparecem em **Escopos não confidenciais**, então o limite de 100 pessoas (que só conta escopos confidenciais ou restritos não aprovados) não se aplica e não é preciso pedir verificação ao Google. No teste de 07/12, a conexão funcionou. O painel lista `classroom.student-submissions.me.readonly`, que é o nome antigo de `classroom.coursework.me.readonly`, pedido pelo app.
+- **Se um dia o app pedir um escopo confidencial** (por exemplo, ler notas ou o Drive), aí volta o limite de 100 e a verificação. O site e a política já estão prontos para isso: domínio `ufac-plus.github.io` verificado no Search Console (arquivo de verificação no repositório `ufac-plus/ufac-plus.github.io`).
 - **Privacidade:** o app pede só leitura das turmas e das suas atividades. Não lê e-mail, Drive nem notas do Classroom.
