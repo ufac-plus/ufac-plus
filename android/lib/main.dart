@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'data/faltas_anotadas.dart';
 import 'data/foto_perfil.dart';
 import 'data/metricas.dart';
 import 'data/perfil.dart';
@@ -36,6 +37,7 @@ Future<void> main() async {
     } else {
       await RepositorioPortal.instancia.carregarSalvos();
       await RepositorioBiblioteca.instancia.carregarSalvos();
+      await FaltasAnotadas.instancia.carregar();
     }
   }
   runApp(UfacNoBolso(loginConcluido: loginConcluido));

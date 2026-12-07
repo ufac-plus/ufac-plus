@@ -3,6 +3,7 @@ import 'package:flutter/semantics.dart';
 
 import '../config.dart';
 import '../data/academico.dart';
+import '../data/faltas_anotadas.dart';
 import '../data/repositorio_portal.dart';
 import '../theme/app_cores.dart';
 import '../theme/app_medidas.dart';
@@ -10,6 +11,7 @@ import '../theme/app_texto.dart';
 import '../ui/componentes.dart';
 import '../ui/formatos.dart';
 import 'acoes_portal.dart';
+import 'anotar_falta.dart';
 import 'aviso_faltas.dart';
 import 'menu.dart';
 
@@ -137,10 +139,11 @@ class _TelaNotasState extends State<TelaNotas> {
             child: EstadoVazio(icone: Icons.grading_rounded, titulo: 'Sem disciplinas neste semestre'),
           )
         else ...[
-          for (final n in s.disciplinas) _CartaoNota(nota: n, atual: s.atual),
+          for (final n in s.disciplinas) _CartaoNota(nota: n, atual: s.atual, semestre: s.semestre),
           Text(
             'É preciso ter 75% de frequência. As faltas permitidas dependem da carga horária de cada disciplina: '
-            '${faltasPermitidas(72)} numa de 72 h, ${faltasPermitidas(36)} numa de 36 h.',
+            '${faltasPermitidas(72)} numa de 72 h, ${faltasPermitidas(36)} numa de 36 h. Se o professor ainda não '
+            'lançou as faltas no portal, anote as suas: vale o maior número, sem contar duas vezes.',
             style: AppTexto.rotulo.copyWith(color: c.secundario),
           ),
         ],
@@ -251,9 +254,12 @@ Future<String?> _escolherSemestre(
 }
 
 class _CartaoNota extends StatelessWidget {
-  const _CartaoNota({required this.nota, required this.atual});
+  const _CartaoNota({required this.nota, required this.atual, required this.semestre});
 
   final NotasDisciplina nota;
+
+  /// Para achar as faltas anotadas desta disciplina.
+  final String semestre;
 
   /// Só o semestre atual tem "quanto preciso no exame".
   final bool atual;
@@ -312,10 +318,22 @@ class _CartaoNota extends StatelessWidget {
             _CaixaExame(exame: exame),
           ],
           const SizedBox(height: 10),
-          AvisoFaltas(nota: nota),
-          if (_detalheFaltas(nota) case final detalhe?) ...[
-            const SizedBox(height: 6),
-            Text(detalhe, style: AppTexto.rotulo.copyWith(color: c.secundario)),
+          AvisoFaltas(nota: nota, semestre: semestre),
+          ListenableBuilder(
+            listenable: FaltasAnotadas.instancia,
+            builder: (context, _) => switch (_detalheFaltas(nota, semestre)) {
+              final detalhe? => Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(detalhe, style: AppTexto.rotulo.copyWith(color: c.secundario)),
+              ),
+              null => const SizedBox.shrink(),
+            },
+          ),
+          OrigemDasFaltas(nota: nota, semestre: semestre),
+          // Anotar só no semestre em andamento: depois, o portal já tem o número final.
+          if (atual) ...[
+            const SizedBox(height: 4),
+            BotaoAnotarFalta(nota: nota, semestre: semestre),
           ],
         ],
       ),
@@ -324,9 +342,10 @@ class _CartaoNota extends StatelessWidget {
 }
 
 /// Frequência em porcentagem (issue #13). Sem a carga horária da turma, o limite é o de uma disciplina de 60 h:
-/// deixar claro que é estimativa.
-String? _detalheFaltas(NotasDisciplina nota) {
-  final s = situacaoFaltas(nota.faltas, cargaHoraria: nota.cargaHoraria, permitidasSemCarga: limiteFaltas);
+/// deixar claro que é estimativa. Conta as faltas anotadas quando passam das do portal (issue #33).
+String? _detalheFaltas(NotasDisciplina nota, String semestre) {
+  final faltas = faltasConsideradas(nota, FaltasAnotadas.instancia.de(semestre, nota.disciplina));
+  final s = situacaoFaltas(faltas, cargaHoraria: nota.cargaHoraria, permitidasSemCarga: limiteFaltas);
   if (s == null) return null;
   if (s.estimado) return 'Estimativa: não consegui ler a carga horária desta disciplina.';
   return 'Frequência ${s.frequencia}% · carga de ${s.cargaHoraria} h · a ${s.permitidas + 1}ª falta reprova';

@@ -121,7 +121,7 @@ class TelaInicio extends StatelessWidget {
                       ),
                       if (notasDaDisciplina(portal.notas, aula.aula.disciplina) case final n?) ...[
                         const SizedBox(height: 10),
-                        AvisoFaltas(nota: n),
+                        AvisoFaltas(nota: n, semestre: portal.semestreDasNotas),
                       ],
                     ],
                   ),
