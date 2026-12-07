@@ -51,7 +51,7 @@ class UfacNoBolso extends StatelessWidget {
     return ListenableBuilder(
       listenable: Listenable.merge([Preferencias.instancia, Perfil.instancia]),
       builder: (context, _) => MaterialApp(
-        title: 'UFAC+',
+        title: 'MaisUfac',
         debugShowCheckedModeBanner: false,
         // Alunos em azul, professores em âmbar. O ícone é o mesmo para todos.
         theme: Perfil.instancia.ehProfessor ? AppTema.professorClaro : AppTema.claro,

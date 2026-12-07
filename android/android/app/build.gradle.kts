@@ -37,7 +37,7 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        manifestPlaceholders["rotuloApp"] = "UFAC+"
+        manifestPlaceholders["rotuloApp"] = "MaisUfac"
     }
 
     signingConfigs {
@@ -58,7 +58,7 @@ android {
             // Versão de teste (UFAC_TESTE=1): instala ao lado do app oficial, com outro nome.
             if (System.getenv("UFAC_TESTE") == "1") {
                 applicationIdSuffix = ".teste"
-                manifestPlaceholders["rotuloApp"] = "UFAC+ Teste"
+                manifestPlaceholders["rotuloApp"] = "MaisUfac Teste"
                 signingConfig = signingConfigs.getByName("debug")
             }
         }

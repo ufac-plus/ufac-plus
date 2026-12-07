@@ -151,7 +151,7 @@ class TelaConfiguracoes extends StatelessWidget {
     await showDialog<void>(
       context: context,
       builder: (dialogo) => AlertDialog(
-        title: const Text('Sobre o UFAC+'),
+        title: const Text('Sobre o MaisUfac'),
         content: Text(
           'Versão ${pacote.version}\n\n'
           'App independente, feito por um aluno. Não é um aplicativo oficial da Ufac.\n\n'
@@ -359,7 +359,7 @@ class TelaConfiguracoes extends StatelessWidget {
                 icone: Icons.info_rounded,
                 corIcone: c.navAtivo,
                 fundoIcone: c.navAtivoFundo,
-                titulo: 'Sobre o UFAC+',
+                titulo: 'Sobre o MaisUfac',
                 aoTocar: () => _sobre(context),
               ),
               ItemLista(
@@ -367,7 +367,7 @@ class TelaConfiguracoes extends StatelessWidget {
                 corIcone: c.navAtivo,
                 fundoIcone: c.navAtivoFundo,
                 titulo: 'Créditos',
-                subtitulo: 'Quem faz o UFAC+',
+                subtitulo: 'Quem faz o MaisUfac',
                 aoTocar: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TelaCreditos())),
               ),
               BotaoContorno(

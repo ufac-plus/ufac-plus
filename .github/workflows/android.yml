@@ -5,7 +5,7 @@
 # - OFICIAL: se a chave de assinatura estiver cadastrada nos Secrets do repositório.
 #   Gera o app-release.apk assinado com a mesma chave de sempre, que instala POR CIMA
 #   do app do celular (mantém login e dados). Confere a impressão digital (SHA-1) da chave.
-# - TESTE: sem a chave. Gera "UFAC+ Teste", com outro identificador, que fica AO LADO
+# - TESTE: sem a chave. Gera "MaisUfac Teste", com outro identificador, que fica AO LADO
 #   do app oficial. O Classroom não funciona nela (o Google só aceita o app oficial).
 #
 # O APK fica na página da execução ("Artifacts"). Só no modo OFICIAL, num push ao main,
@@ -152,7 +152,7 @@ jobs:
       # ---------- Modo TESTE ----------
       # A chave de teste fica guardada no cache do GitHub, para que a próxima cópia de teste
       # instale por cima da anterior. Se o cache expirar (7 dias sem uso), basta desinstalar
-      # só o "UFAC+ Teste" e instalar de novo.
+      # só o "MaisUfac Teste" e instalar de novo.
       - name: Reaproveitar a chave de teste
         if: steps.modo.outputs.modo == 'teste'
         uses: actions/cache@v4
@@ -161,7 +161,7 @@ jobs:
           key: chave-teste-ufac-plus
 
       # A versão de teste é a mesma do PC (UFAC_TESTE=1 no build.gradle.kts): identificador
-      # "….teste", nome "UFAC+ Teste" e chave de depuração. Instala ao lado do app oficial.
+      # "….teste", nome "MaisUfac Teste" e chave de depuração. Instala ao lado do app oficial.
       - name: Compilar APK de teste
         if: steps.modo.outputs.modo == 'teste'
         env:
@@ -229,7 +229,7 @@ jobs:
           # O iPhone publica sempre com --latest=false; o Android é sempre a Latest.
           gh release create "$tag" "ufac-mais-$tag.apk" \
             --target "$GITHUB_SHA" \
-            --title "UFAC+ Android $VERSAO" \
+            --title "MaisUfac Android $VERSAO" \
             --notes-file "$notas" \
             --latest
           echo "### Publicada: $tag" >> "$GITHUB_STEP_SUMMARY"

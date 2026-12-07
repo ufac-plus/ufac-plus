@@ -118,10 +118,10 @@ ResultadoIcs gerarIcs(List<Aula> aulas, [DateTime? agora]) {
   final linhas = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//UFAC+//Horarios//PT-BR',
+    'PRODID:-//MaisUfac//Horarios//PT-BR',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
-    'X-WR-CALNAME:Aulas (UFAC+)',
+    'X-WR-CALNAME:Aulas (MaisUfac)',
     'X-WR-TIMEZONE:$fusoAgenda',
     'BEGIN:VTIMEZONE',
     'TZID:$fusoAgenda',

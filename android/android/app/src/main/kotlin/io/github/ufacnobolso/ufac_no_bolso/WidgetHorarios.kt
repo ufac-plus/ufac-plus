@@ -19,7 +19,7 @@ import java.util.Calendar
 import java.util.Locale
 
 /**
- * Widget "UFAC+ hoje" (issue #15). Só lê o que o app gravou (lib/data/widget_horarios.dart), já separado
+ * Widget "MaisUfac hoje" (issue #15). Só lê o que o app gravou (lib/data/widget_horarios.dart), já separado
  * por dia; aqui só se escolhe pela hora a próxima aula e a próxima refeição. Sem rede, sem matrícula, sem
  * QR e sem saldo.
  */
@@ -61,12 +61,12 @@ class WidgetHorarios : HomeWidgetProvider() {
         try {
             val dados = json?.let { JSONObject(it) }
             if (dados == null || !dados.optBoolean("lido")) {
-                return aviso(v, "Ainda não li seus horários", "Abra o UFAC+ e entre no Portal.")
+                return aviso(v, "Ainda não li seus horários", "Abra o MaisUfac e entre no Portal.")
             }
             val agora = Calendar.getInstance()
             val minutos = agora.get(Calendar.HOUR_OF_DAY) * 60 + agora.get(Calendar.MINUTE)
             val dias = dados.getJSONObject("dias")
-            val hoje = dias.optJSONObject(chave(agora)) ?: return aviso(v, "Dados antigos", "Abra o UFAC+ para atualizar.")
+            val hoje = dias.optJSONObject(chave(agora)) ?: return aviso(v, "Dados antigos", "Abra o MaisUfac para atualizar.")
             v.setTextViewText(R.id.widget_titulo, hoje.optString("titulo"))
             val resto = destaque(v, hoje, minutos)
 
@@ -82,13 +82,13 @@ class WidgetHorarios : HomeWidgetProvider() {
             }
             avisos(v, hoje, if (altura >= 280) 3 else if (altura >= 250) 1 else 0)
         } catch (e: Exception) {
-            aviso(v, "Não consegui ler os dados", "Abra o UFAC+ para atualizar.")
+            aviso(v, "Não consegui ler os dados", "Abra o MaisUfac para atualizar.")
         }
     }
 
     /** Estados sem dados: só o cartão, com a explicação. */
     private fun aviso(v: RemoteViews, titulo: String, texto: String) {
-        v.setTextViewText(R.id.widget_titulo, "UFAC+")
+        v.setTextViewText(R.id.widget_titulo, "MaisUfac")
         v.setViewVisibility(R.id.widget_chip, View.GONE)
         v.setTextViewText(R.id.widget_destaque_titulo, titulo)
         v.setTextViewText(R.id.widget_destaque_texto, texto)

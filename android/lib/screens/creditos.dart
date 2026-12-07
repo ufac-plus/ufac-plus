@@ -4,7 +4,7 @@ import '../theme/app_cores.dart';
 import '../theme/app_texto.dart';
 import '../ui/componentes.dart';
 
-/// Quem faz o UFAC+ e o que cada um fez. Mesmo texto do iPhone e da seção "Créditos" do site.
+/// Quem faz o MaisUfac e o que cada um fez. Mesmo texto do iPhone e da seção "Créditos" do site.
 class _Pessoa {
   const _Pessoa(this.iniciais, this.nome, this.papel, this.texto, {this.ambar = false});
   final String iniciais, nome, papel, texto;
@@ -16,13 +16,13 @@ const _pessoas = [
     'AH',
     'Arthur Henrique de Souza Cavalcante Ferreira',
     'Idealizador e criador',
-    'Idealizou e criou o UFAC+, desenhou as telas e desenvolve o app para Android.',
+    'Idealizou e criou o MaisUfac, desenhou as telas e desenvolve o app para Android.',
   ),
   _Pessoa(
     'MB',
     'Matheus Barros Cardoso',
     'Colaborador · versão iPhone',
-    'Implementou recursos do app, levou o UFAC+ inteiro para o iPhone como app da web e colabora no site.',
+    'Implementou recursos do app, levou o MaisUfac inteiro para o iPhone como app da web e colabora no site.',
     ambar: true,
   ),
 ];
@@ -49,7 +49,7 @@ class TelaCreditos extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('Créditos', style: AppTexto.tituloTela),
-                    Text('Quem faz o UFAC+', style: AppTexto.apoio.copyWith(color: c.secundario)),
+                    Text('Quem faz o MaisUfac', style: AppTexto.apoio.copyWith(color: c.secundario)),
                   ],
                 ),
               ),
