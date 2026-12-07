@@ -147,7 +147,7 @@ Future<void> _adicionarAAgenda(BuildContext context, List<Aula> aulas) async {
       final r = await SharePlus.instance.share(
         ShareParams(
           files: [XFile(arquivo.path, mimeType: 'text/calendar')],
-          title: 'Aulas (UFAC+)',
+          title: 'Aulas (MaisUfac)',
         ),
       );
       if (r.status == ShareResultStatus.dismissed) return; // a pessoa fechou a folha

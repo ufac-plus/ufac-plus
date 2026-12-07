@@ -142,7 +142,7 @@ ErroClassroom traduzirErroLogin(GoogleSignInException e) {
   if (texto.contains('access_denied') || texto.contains('not verified') || texto.contains('não verificado')) {
     return const ErroClassroom(
       'O Google não liberou o acesso. Se apareceu "O Google não verificou este app", toque em Avançado e depois '
-      'em Acessar UFAC+. É um app feito por um aluno, ainda sem a revisão do Google.',
+      'em Acessar MaisUfac. É um app feito por um aluno, ainda sem a revisão do Google.',
     );
   }
   if (texto.contains('invalid_scope') || texto.contains('scope')) {
@@ -161,7 +161,7 @@ ErroClassroom traduzirErroLogin(GoogleSignInException e) {
     case GoogleSignInExceptionCode.canceled:
       return const ErroClassroom(
         'O login não foi concluído. Se o Google mostrou "não verificado", toque em Avançado e depois em Acessar '
-        'UFAC+. Se mostrou "Acesso bloqueado", a instituição não permite apps externos nesta conta.',
+        'MaisUfac. Se mostrou "Acesso bloqueado", a instituição não permite apps externos nesta conta.',
       );
     case GoogleSignInExceptionCode.clientConfigurationError:
     case GoogleSignInExceptionCode.providerConfigurationError:

@@ -1,5 +1,6 @@
-// Desenha o ícone do app (capelo branco com borla âmbar sobre azul), sem logo da Ufac.
-// Rodar: dart run tools/gerar_icone.dart
+// ÍCONE ANTIGO (UFAC+): capelo branco com borla âmbar sobre azul. Desde 07/12/2026 o ícone
+// é a capivara do MaisUfac, gerada por tools/gerar_icone_capivara.ps1. Rodar este arquivo
+// sobrescreve a capivara. Rodar: dart run tools/gerar_icone.dart
 import 'dart:io';
 import 'dart:math';
 

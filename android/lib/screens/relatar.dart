@@ -28,7 +28,7 @@ String montarRelato({
   required String tela,
   String tecnico = '',
 }) =>
-    'Olá! Encontrei um problema no UFAC+.\n\n'
+    'Olá! Encontrei um problema no MaisUfac.\n\n'
     'O que aconteceu?\n\n\n'
     '---\n'
     'Versão do app: $versao\n'
@@ -141,7 +141,7 @@ Future<void> abrirRelatar(BuildContext context) async {
                 cor: c.navAtivo,
                 aoTocar: () {
                   Navigator.of(folha).pop();
-                  final assunto = Uri.encodeComponent('Problema no UFAC+');
+                  final assunto = Uri.encodeComponent('Problema no MaisUfac');
                   _abrir(context, Uri.parse('mailto:$contatoEmail?subject=$assunto&body=${Uri.encodeComponent(relato)}'));
                 },
               ),

@@ -494,7 +494,7 @@ class _AvisoMetricas extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'O UFAC+ quer contar o uso, sem identificar você: uma vez por dia vão curso, período, versão e '
+            'O MaisUfac quer contar o uso, sem identificar você: uma vez por dia vão curso, período, versão e '
             'quais áreas foram abertas. Nunca nome, CPF, matrícula, notas ou saldo.',
             style: AppTexto.apoio.copyWith(color: c.chipTexto),
           ),

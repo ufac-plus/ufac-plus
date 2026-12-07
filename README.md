@@ -1,4 +1,4 @@
-# UFAC+
+# MaisUfac
 
 **Portal do Aluno e RU da Ufac num app só:** seus dados, horários, notas, relatórios em PDF, saldo do RU, QR de entrada (funciona offline), cardápio e as atividades do Google Classroom. Tem também um perfil para professores.
 
@@ -10,7 +10,7 @@
 |---|---|---|
 | **Como instalar** | Baixe o `.apk` da release **[Latest](https://github.com/ufac-plus/ufac-plus/releases/latest)** e permita "instalar apps desta fonte". | Abra **[ufac-plus-ios.pages.dev/instalar](https://ufac-plus-ios.pages.dev/instalar/)** no Safari e toque em **Compartilhar › Adicionar à Tela de Início**. |
 | **Atualizações** | Pela faixa "Nova versão disponível" na tela Início. | Sozinho, ao abrir o app. |
-| **Notas das versões** | [Releases "UFAC+ Android"](https://github.com/ufac-plus/ufac-plus/releases) | [Releases "UFAC+ iPhone"](https://github.com/ufac-plus/ufac-plus/releases) |
+| **Notas das versões** | [Releases "MaisUfac Android"](https://github.com/ufac-plus/ufac-plus/releases) | [Releases "MaisUfac iPhone"](https://github.com/ufac-plus/ufac-plus/releases) |
 
 Ou abra **[ufac-plus.github.io/ufac-plus](https://ufac-plus.github.io/ufac-plus/)** no celular: a página mostra a versão certa para ele.
 

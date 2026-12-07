@@ -14,6 +14,6 @@
     <color name="widget_chip">#FFF1D6</color>
     <color name="widget_no_chip">#7A4A00</color>
     <color name="widget_verde">#1F7A44</color>
-    <string name="widget_horarios_nome">UFAC+ hoje</string>
+    <string name="widget_horarios_nome">MaisUfac hoje</string>
     <string name="widget_horarios_descricao">Aulas, refeição do RU e prazos do dia</string>
 </resources>

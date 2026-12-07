@@ -32,7 +32,7 @@ class TelaBoasVindas extends StatelessWidget {
                       child: Image.asset('assets/icon/icone.png', width: 84, height: 84),
                     ),
                     const SizedBox(height: 20),
-                    Text('UFAC+', style: AppTexto.tituloTela),
+                    Text('MaisUfac', style: AppTexto.tituloTela),
                     const SizedBox(height: 6),
                     Text(
                       'Portal do Aluno e RU num lugar só: horários, notas, relatórios, saldo e QR de entrada.',

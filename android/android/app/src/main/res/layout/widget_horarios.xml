@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Widget "UFAC+ hoje": um destaque, o resto do dia, a próxima refeição e até 3 avisos. O que não tem
+<!-- Widget "MaisUfac hoje": um destaque, o resto do dia, a próxima refeição e até 3 avisos. O que não tem
      conteúdo (ou não cabe no tamanho escolhido) fica escondido. Cores em values/ e values-night/. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_raiz"

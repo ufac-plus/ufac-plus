@@ -103,7 +103,7 @@ void main() {
     });
   });
 
-  testWidgets('Créditos: quem faz o UFAC+', (tester) async {
+  testWidgets('Créditos: quem faz o MaisUfac', (tester) async {
     await tester.pumpWidget(MaterialApp(theme: AppTema.claro, home: const TelaCreditos()));
     expect(find.text('Créditos'), findsOneWidget);
     expect(find.text('Idealizador e criador'), findsOneWidget);
