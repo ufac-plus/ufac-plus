@@ -78,8 +78,13 @@ class RepositorioBiblioteca extends ChangeNotifier {
     carregandoHistorico = true;
     notifyListeners();
     final (r, html) = await _ler(urlBibliotecaHistorico);
-    final lista = html == null ? null : lerHistoricoBiblioteca(html);
+    var lista = html == null ? null : lerHistoricoBiblioteca(html);
     if (lista != null) {
+      // O histórico não separa "atrasado" de "devolvido" (os dois têm data passada): a Renovação lista só o que
+      // está com a pessoa. Se ela falhar, vale o que a leitura anterior disse.
+      final (_, renovacao) = await _ler(urlBibliotecaRenovacao);
+      final ativos = renovacao == null ? null : lerRenovacao(renovacao);
+      lista = cruzarComRenovacao(lista, ativos, anterior: historico);
       historico = lista;
       // Prazo novo do site (ex.: renovação) e livro devolvido atualizam o "Lembrar devolução".
       await LembretesDevolucao.instancia.sincronizar(lista);
