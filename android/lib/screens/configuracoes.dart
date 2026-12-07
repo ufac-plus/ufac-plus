@@ -7,6 +7,7 @@ import '../data/avisos_classroom.dart';
 import '../data/classroom.dart';
 import '../data/editais.dart';
 import '../data/foto_perfil.dart';
+import '../data/lembrete_aula.dart';
 import '../data/lembrete_refeicao.dart';
 import '../data/perfil.dart';
 import '../data/preferencias.dart';
@@ -311,6 +312,7 @@ class TelaConfiguracoes extends StatelessWidget {
                   ],
                 ),
               ),
+              const _CartaoAvisoAula(),
               const _CartaoLembreteRefeicao(),
               Cartao(
                 child: Row(
@@ -557,6 +559,51 @@ class _CartaoLembreteRefeicao extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// Aviso de "Próxima aula" (issue #34): chave desligada por padrão, para alunos e professores.
+class _CartaoAvisoAula extends StatelessWidget {
+  const _CartaoAvisoAula();
+
+  Future<void> _mudar(BuildContext context, bool ligar) async {
+    final mensageiro = ScaffoldMessenger.of(context);
+    await Preferencias.instancia.definirAvisarAula(ligar);
+    if (ligar && !await LembreteAula.instancia.pedirPermissoes()) {
+      mensageiro
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(
+          content: Text('Sem a permissão de alarmes, o Android pode entregar o aviso alguns minutos atrasado.'),
+        ));
+    }
+    await LembreteAula.instancia.reagendar();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cores;
+    return ListenableBuilder(
+      listenable: Preferencias.instancia,
+      builder: (context, _) => Cartao(
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Avisar antes da aula', style: AppTexto.corpoForte),
+                  Text(
+                    '$antecedenciaAula min antes de cada aula, fora dos feriados',
+                    style: AppTexto.apoio.copyWith(color: c.secundario),
+                  ),
+                ],
+              ),
+            ),
+            Switch(value: Preferencias.instancia.avisarAula, onChanged: (v) => _mudar(context, v)),
+          ],
+        ),
+      ),
     );
   }
 }

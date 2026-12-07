@@ -4,6 +4,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../data/atualizacoes.dart';
 import '../data/aviso_monitoria.dart';
 import '../data/classroom.dart';
+import '../data/lembrete_aula.dart';
 import '../data/lembrete_devolucao.dart';
 import '../data/lembrete_refeicao.dart';
 import '../data/metricas.dart';
@@ -49,6 +50,8 @@ class _CascaState extends State<Casca> with WidgetsBindingObserver {
     RepositorioRu.instancia.aoAbrirApp();
     // Refaz os lembretes de refeição dos próximos 14 dias (com o saldo guardado; a leitura nova atualiza).
     LembreteRefeicao.instancia.reagendar(saldo: RepositorioRu.instancia.saldo);
+    // E os de "Próxima aula" dos próximos 7 dias, com os horários salvos (issue #34).
+    LembreteAula.instancia.reagendar();
     final professor = Perfil.instancia.ehProfessor;
     if (professor) {
       RepositorioProfessor.instancia.aoAbrirApp();

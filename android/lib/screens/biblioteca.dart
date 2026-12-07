@@ -18,6 +18,15 @@ import 'site_oficial.dart';
 
 String _dia(DateTime d) => '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
 
+/// Linha de apoio de um livro que está com a pessoa, com o prazo do site (vencido ou não).
+String _retiradaEPrazo(EmprestimoHistorico e, DateTime agora) {
+  final prazo = e.prazo(agora);
+  if (prazo == null) return 'Retirado em ${_dia(e.retirada)}';
+  return e.atrasado(agora)
+      ? 'Retirado em ${_dia(e.retirada)} · prazo venceu em ${_dia(prazo)}'
+      : 'Retirado em ${_dia(e.retirada)} · devolver até ${_dia(prazo)}';
+}
+
 class TelaBiblioteca extends StatefulWidget {
   const TelaBiblioteca({super.key});
 
@@ -123,13 +132,15 @@ class _TelaBibliotecaState extends State<TelaBiblioteca> {
                     for (final e in comVoce) ...[
                       const SizedBox(height: 10),
                       Text(e.titulo, style: AppTexto.corpoForte, maxLines: 2, overflow: TextOverflow.ellipsis),
-                      Text(
-                        e.prazo(agora) == null
-                            ? 'Retirado em ${_dia(e.retirada)}'
-                            : 'Retirado em ${_dia(e.retirada)} · devolver até ${_dia(e.prazo(agora)!)}',
-                        style: AppTexto.apoio.copyWith(color: c.secundario),
-                      ),
-                      _BotaoLembrarDevolucao(emprestimo: e),
+                      Text(_retiradaEPrazo(e, agora), style: AppTexto.apoio.copyWith(color: c.secundario)),
+                      // Atrasado: lembrete de prazo vencido não faz sentido; o selo avisa e a Renovação resolve.
+                      if (e.atrasado(agora))
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Selo(texto: 'Atrasado', cor: c.perigo, fundo: c.perigoFundo),
+                        )
+                      else
+                        _BotaoLembrarDevolucao(emprestimo: e),
                     ],
                     const SizedBox(height: 12),
                     BotaoContorno(
@@ -286,7 +297,6 @@ class _LinhaEmprestimo extends StatelessWidget {
     final e = emprestimo;
     final agora = DateTime.now();
     final comVoce = e.comVoce(agora);
-    final prazo = e.prazo(agora);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
@@ -299,10 +309,8 @@ class _LinhaEmprestimo extends StatelessWidget {
                 Text(e.titulo, style: AppTexto.corpoForte, maxLines: 2, overflow: TextOverflow.ellipsis),
                 const SizedBox(height: 2),
                 Text(
-                  prazo != null
-                      ? 'Retirado em ${_dia(e.retirada)} · devolver até ${_dia(prazo)}'
-                      : comVoce || e.entrega == null
-                      ? 'Retirado em ${_dia(e.retirada)}'
+                  comVoce || e.entrega == null
+                      ? _retiradaEPrazo(e, agora)
                       : '${_dia(e.retirada)} a ${_dia(e.entrega!)}',
                   style: AppTexto.apoio.copyWith(color: c.secundario),
                 ),
@@ -310,7 +318,9 @@ class _LinhaEmprestimo extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          comVoce
+          e.atrasado(agora)
+              ? Selo(texto: 'Atrasado', cor: c.perigo, fundo: c.perigoFundo)
+              : comVoce
               ? Selo(texto: 'Com você', cor: c.chipTexto, fundo: c.chipFundo)
               : Selo(texto: 'Devolvido', cor: c.verde, fundo: c.verdeFundo),
         ],

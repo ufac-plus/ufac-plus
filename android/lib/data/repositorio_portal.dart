@@ -9,6 +9,7 @@ import '../session/regras_sessao.dart';
 import '../session/sessao.dart';
 import 'academico.dart';
 import 'banco.dart';
+import 'lembrete_aula.dart';
 
 enum ResultadoPortal { atualizado, sessaoExpirada, falhou }
 
@@ -135,6 +136,8 @@ class RepositorioPortal extends ChangeNotifier {
     if (lidas == null) return ResultadoPortal.falhou;
     aulas = lidas;
     await Banco.gravar(_chaveAulas, jsonEncode(lidas.map((a) => a.paraMapa()).toList()));
+    // Horários novos refazem os avisos de "Próxima aula" (issue #34).
+    LembreteAula.instancia.reagendar();
     notifyListeners();
     return _lerNotas(id);
   }

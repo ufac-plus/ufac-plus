@@ -69,11 +69,46 @@ List<Exemplar>? lerExemplares(String pagina) {
   return lista;
 }
 
-/// "03/10/2026 14:05:11" vira DateTime. Null se vier vazio ou em outro formato.
+/// "03/10/2026 14:05:11" (histórico) ou "03/10/2026 às 14:05" (Renovação) vira DateTime. Null se vier vazio ou
+/// em outro formato.
 DateTime? _dataHora(Object? texto) {
-  final m = RegExp(r'^(\d{2})/(\d{2})/(\d{4})(?:\s+(\d{2}):(\d{2}))?').firstMatch('${texto ?? ''}'.trim());
+  final m = RegExp(r'^(\d{2})/(\d{2})/(\d{4})(?:\s+(?:às\s+)?(\d{2}):(\d{2}))?').firstMatch(_limpo('${texto ?? ''}'));
   if (m == null) return null;
   return DateTime(int.parse(m[3]!), int.parse(m[2]!), int.parse(m[1]!), int.parse(m[4] ?? '0'), int.parse(m[5] ?? '0'));
+}
+
+/// Página Renovação: os empréstimos ativos, inclusive os atrasados. Sem empréstimo ativo o site volta para o
+/// Meu Espaço, e isso é lista vazia. Null se for outra página (login, erro).
+List<EmprestimoAtivo>? lerRenovacao(String pagina) {
+  final doc = html.parse(pagina);
+  if (doc.querySelector('input[type="password"]') != null) return null;
+  final tabela = doc.querySelector('table.renovacao');
+  if (tabela == null) {
+    final meuEspaco = doc
+        .querySelectorAll('[onclick]')
+        .any((e) => (e.attributes['onclick'] ?? '').contains('/biblioteca/usuario/renovacao/emprestimos.action'));
+    return meuEspaco ? const [] : null;
+  }
+  final titulos = [for (final th in tabela.querySelectorAll('thead th')) _limpo(th.text).toLowerCase()];
+  int coluna(String trecho) => titulos.indexWhere((t) => t.contains(trecho));
+  final iTitulo = coluna('título'), iRetirada = coluna('retirada'), iDevolucao = coluna('devolu');
+  if (iTitulo < 0 || iRetirada < 0) return null;
+  String? celula(List<Element> cels, int i) => i < 0 || i >= cels.length ? null : _ouNulo(cels[i].text);
+  final lista = <EmprestimoAtivo>[];
+  for (final tr in tabela.querySelectorAll('tbody tr')) {
+    final titulo = celula(tr.children, iTitulo), retirada = _dataHora(celula(tr.children, iRetirada));
+    if (titulo == null || retirada == null) continue;
+    lista.add(
+      EmprestimoAtivo(
+        titulo: titulo,
+        retirada: retirada,
+        prazo: _dataHora(celula(tr.children, iDevolucao)),
+        atrasado: tr.querySelector('.atrasado-devolucao') != null ||
+            (tr.attributes['title'] ?? '').toLowerCase().contains('atrasad'),
+      ),
+    );
+  }
+  return lista;
 }
 
 /// Histórico de empréstimos. O site responde JSON; pela WebView ele chega dentro de um <pre>.

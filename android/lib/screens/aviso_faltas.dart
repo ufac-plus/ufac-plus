@@ -2,20 +2,31 @@ import 'package:flutter/material.dart';
 
 import '../config.dart';
 import '../data/academico.dart';
+import '../data/faltas_anotadas.dart';
 import '../theme/app_cores.dart';
 import '../theme/app_texto.dart';
 
-/// "6 de 16 faltas permitidas", em âmbar perto do limite e em vermelho ao passar dele.
+/// "6 de 16 faltas permitidas", em âmbar perto do limite e em vermelho ao passar dele. Conta as faltas anotadas
+/// pelo aluno no [semestre] quando passam das do portal (issue #33).
 class AvisoFaltas extends StatelessWidget {
-  const AvisoFaltas({super.key, required this.nota});
+  const AvisoFaltas({super.key, required this.nota, this.semestre});
 
   final NotasDisciplina nota;
 
+  /// Semestre das notas, para achar as anotações. Null: só o portal.
+  final String? semestre;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: FaltasAnotadas.instancia,
+    builder: (context, _) => _desenhar(context),
+  );
+
+  Widget _desenhar(BuildContext context) {
     final c = context.cores;
+    final faltas = faltasConsideradas(nota, FaltasAnotadas.instancia.de(semestre, nota.disciplina));
     // Limite pela carga horária da turma; sem ela, as 16 de uma disciplina de 60 h (issue #22).
-    final s = situacaoFaltas(nota.faltas, cargaHoraria: nota.cargaHoraria, permitidasSemCarga: limiteFaltas);
+    final s = situacaoFaltas(faltas, cargaHoraria: nota.cargaHoraria, permitidasSemCarga: limiteFaltas);
     if (s == null) return const SizedBox.shrink();
     final restam = s.permitidas - s.faltas;
     final (cor, fundo, icone, texto) = switch (s.nivel) {
