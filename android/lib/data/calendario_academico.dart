@@ -7,7 +7,7 @@ const urlCalendarioAcademico =
     'https://www.ufac.br/site/academico/calendario-academico/calendarios-academicos-antigos/'
     'calendario-academico-2026-2027-cursos-de-graduacao.pdf';
 const fonteCalendario = 'Calendário Acadêmico da Graduação, Resolução Consu nº 296/2026';
-final conferidoCalendario = DateTime(2026, 11, 28);
+final conferidoCalendario = DateTime(2026, 12, 8);
 
 enum TipoEtapa {
   /// Data ou período de algo que a pessoa faz ou acompanha (matrícula, aulas, exames).
@@ -18,6 +18,10 @@ enum TipoEtapa {
 
   /// Dia sem aula marcado no calendário da Ufac.
   semAula,
+
+  /// Recesso ou férias: intervalo sem aulas, com aviso na véspera. O PDF não usa a palavra "férias" para
+  /// alunos; o intervalo sai das datas dele (fim dos exames, recesso, retorno e início do semestre).
+  ferias,
 }
 
 class EtapaCalendario {
@@ -41,6 +45,8 @@ class SemestreCalendario {
 DateTime _d(int dia, int mes, int ano) => DateTime(ano, mes, dia);
 
 EtapaCalendario _prazo(String nome, DateTime inicio, DateTime fim) => EtapaCalendario(nome, inicio, fim, TipoEtapa.prazo);
+EtapaCalendario _ferias(String nome, DateTime inicio, DateTime fim) =>
+    EtapaCalendario(nome, inicio, fim, TipoEtapa.ferias);
 EtapaCalendario _semAula(String nome, DateTime inicio, [DateTime? fim]) =>
     EtapaCalendario(nome, inicio, fim, TipoEtapa.semAula);
 
@@ -51,9 +57,12 @@ final semestresCalendario = [
     EtapaCalendario('Início das aulas', _d(26, 10, 2026)),
     _prazo('Ajuste de matrícula', _d(26, 10, 2026), _d(30, 10, 2026)),
     _semAula('Dia do Servidor Público', _d(28, 10, 2026)),
-    EtapaCalendario('Recesso acadêmico', _d(23, 12, 2026), _d(2, 1, 2027)),
-    EtapaCalendario('Volta às aulas', _d(16, 2, 2027)),
+    _ferias('Recesso acadêmico', _d(23, 12, 2026), _d(2, 1, 2027)),
+    // Janeiro tem 0 dia letivo e o "Retorno às aulas" é em 16/02.
+    _ferias('Férias', _d(3, 1, 2027), _d(15, 2, 2027)),
+    EtapaCalendario('Início do Período Letivo Especial (PLE 2027)', _d(4, 1, 2027)),
     _semAula('Carnaval', _d(8, 2, 2027), _d(10, 2, 2027)),
+    EtapaCalendario('Volta às aulas', _d(16, 2, 2027)),
     _semAula('Dia Internacional da Mulher', _d(8, 3, 2027)),
     _semAula('Não letivo (aprovado no Consu)', _d(27, 3, 2027)),
     EtapaCalendario('Fim das aulas', _d(30, 4, 2027)),
@@ -61,6 +70,8 @@ final semestresCalendario = [
   ]),
   SemestreCalendario('2027-1', [
     _prazo('Pedido de matrícula no Portal do Aluno', _d(26, 4, 2027), _d(30, 4, 2027)),
+    // Entre o fim dos exames de 2026-2 (05/05) e o início de 2027-1 (13/05).
+    _ferias('Férias', _d(6, 5, 2027), _d(12, 5, 2027)),
     EtapaCalendario('Início das aulas', _d(13, 5, 2027)),
     _prazo('Ajuste de matrícula', _d(13, 5, 2027), _d(19, 5, 2027)),
     _prazo('Trancamento de matrícula', _d(13, 5, 2027), _d(15, 7, 2027)),
@@ -70,16 +81,33 @@ final semestresCalendario = [
   ]),
   SemestreCalendario('2027-2', [
     _prazo('Pedido de matrícula no Portal do Aluno', _d(13, 9, 2027), _d(17, 9, 2027)),
+    // Entre o fim dos exames de 2027-1 (21/09) e o início de 2027-2 (27/09).
+    _ferias('Férias', _d(22, 9, 2027), _d(26, 9, 2027)),
     EtapaCalendario('Início das aulas', _d(27, 9, 2027)),
     _prazo('Ajuste de matrícula', _d(27, 9, 2027), _d(30, 9, 2027)),
     // O PDF diz "no 1º semestre" nesta linha (erro de cópia): fica só "Trancamento de matrícula".
     _prazo('Trancamento de matrícula', _d(27, 9, 2027), _d(3, 12, 2027)),
     _semAula('Dia do Servidor Público', _d(28, 10, 2027)),
-    EtapaCalendario('Recesso acadêmico', _d(20, 12, 2027), _d(2, 1, 2028)),
+    _ferias('Recesso acadêmico', _d(20, 12, 2027), _d(2, 1, 2028)),
+    // Janeiro de 2028 tem 25 dias letivos: as aulas voltam na segunda, 03/01.
+    EtapaCalendario('Volta às aulas', _d(3, 1, 2028)),
     EtapaCalendario('Fim das aulas', _d(19, 2, 2028)),
     EtapaCalendario('Prazo final dos exames', _d(23, 2, 2028)),
   ]),
 ];
+
+/// Todas as etapas, de todos os semestres, em ordem de data (empate: a que acaba antes vem primeiro).
+List<(SemestreCalendario, EtapaCalendario)> etapasEmOrdem([List<SemestreCalendario>? lista]) {
+  final todas = [
+    for (final s in lista ?? semestresCalendario)
+      for (final e in s.etapas) (s, e),
+  ];
+  todas.sort((a, b) {
+    final c = a.$2.inicio.compareTo(b.$2.inicio);
+    return c != 0 ? c : a.$2.fim.compareTo(b.$2.fim);
+  });
+  return todas;
+}
 
 DateTime _soDia(DateTime d) => DateTime(d.year, d.month, d.day);
 
@@ -92,24 +120,19 @@ SemestreCalendario? semestreAtual(DateTime agora, [List<SemestreCalendario>? lis
   return null;
 }
 
-/// O motivo de não haver aula no dia, segundo o calendário da Ufac: dia sem aula, recesso acadêmico ou o
-/// intervalo entre o recesso e a "Volta às aulas". Null se o calendário não diz nada.
+/// O motivo de não haver aula no dia, segundo o calendário da Ufac: dia sem aula, recesso acadêmico ou
+/// férias. Null se o calendário não diz nada.
 String? semAulaNoCalendario(DateTime dia, [List<SemestreCalendario>? lista]) {
   final d = _soDia(dia);
   for (final s in lista ?? semestresCalendario) {
     for (final e in s.etapas) {
-      final recesso = e.nome.startsWith('Recesso');
-      if (e.tipo != TipoEtapa.semAula && !recesso) continue;
-      var fim = e.fim;
-      if (recesso) {
-        final volta = s.etapas.where((v) => v.nome == 'Volta às aulas').firstOrNull;
-        if (volta != null) fim = DateTime(volta.inicio.year, volta.inicio.month, volta.inicio.day - 1);
-      }
-      // O que está dentro de outro período (Carnaval no meio do recesso) vale pelo próprio nome.
-      if (recesso && s.etapas.any((o) => o.tipo == TipoEtapa.semAula && !d.isBefore(o.inicio) && !d.isAfter(o.fim))) {
+      final pausa = e.tipo == TipoEtapa.ferias;
+      if (e.tipo != TipoEtapa.semAula && !pausa) continue;
+      // O que está dentro de outro período (Carnaval no meio das férias) vale pelo próprio nome.
+      if (pausa && s.etapas.any((o) => o.tipo == TipoEtapa.semAula && !d.isBefore(o.inicio) && !d.isAfter(o.fim))) {
         continue;
       }
-      if (!d.isBefore(e.inicio) && !d.isAfter(fim)) return e.nome;
+      if (!d.isBefore(e.inicio) && !d.isAfter(e.fim)) return e.nome;
     }
   }
   return null;

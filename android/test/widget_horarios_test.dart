@@ -41,11 +41,11 @@ void main() {
   });
 
   test('feriado e calendário da Ufac deixam o dia sem aula, com o motivo', () {
-    // 28/12/2026 é segunda e Aniversário de Rio Branco; 04/01/2027 é segunda dentro do intervalo até a volta.
+    // 28/12/2026 é segunda e Aniversário de Rio Branco; 04/01/2027 é segunda, nas férias até a volta (16/02).
     final dados = dadosDoWidget(aulas, segunda);
     expect(dia(dados, '2026-12-28')['semAula'], 'Aniversário de Rio Branco');
     expect(dia(dados, '2026-12-28')['aulas'], isEmpty);
-    expect(dia(dados, '2027-01-04')['semAula'], 'Recesso acadêmico');
+    expect(dia(dados, '2027-01-04')['semAula'], 'Férias');
     expect(dia(dados, '2027-01-04')['aulas'], isEmpty);
     expect(semAulaNoCalendario(DateTime(2027, 3, 8)), 'Dia Internacional da Mulher');
     expect(semAulaNoCalendario(DateTime(2027, 2, 9)), 'Carnaval');
