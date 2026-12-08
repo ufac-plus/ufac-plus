@@ -1,4 +1,4 @@
-// UFAC+ para iPhone: Worker sem armazenamento de dados pessoais e sem logs.
+// MaisUfac para iPhone: Worker sem armazenamento de dados pessoais e sem logs.
 // Rotas: /portal/* e /eticket/* (repasse), /push/* (inscrição de notificações).
 // Métricas: /metricas (aviso anônimo do Android, sem Origin, e do PWA), /metricas/resumo (com senha) e /metricas/painel
 // (página que lê o resumo). Ver src/metricas.js e src/painel.js.

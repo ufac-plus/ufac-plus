@@ -136,8 +136,8 @@ export default async function login(tela, { parametro, ir, voltar, acoes }) {
           </form>
         </section>
         ${notaRodape(etapas.length > 1
-          ? 'O Chaves do iCloud guarda cada senha com o nome do sistema. Com "Entrar sozinho" ligado, o UFAC+ também guarda, cifradas e só neste iPhone.'
-          : 'O Chaves do iCloud guarda a senha com o nome do sistema. Com "Entrar sozinho" ligado, o UFAC+ também guarda, cifrada e só neste iPhone.')}
+          ? 'O Chaves do iCloud guarda cada senha com o nome do sistema. Com "Entrar sozinho" ligado, o MaisUfac também guarda, cifradas e só neste iPhone.'
+          : 'O Chaves do iCloud guarda a senha com o nome do sistema. Com "Entrar sozinho" ligado, o MaisUfac também guarda, cifrada e só neste iPhone.')}
         ${podePular() ? html`<section class="cartao pular-eticket">
           <div class="forte">Ainda não tem acesso ao eTICKET?</div>
           <div class="apoio">Entre só com o Portal e conecte o eTICKET depois.</div>

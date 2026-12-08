@@ -3,14 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Privacidade do UFAC+ no iPhone</title>
-  <meta name="description" content="O que o UFAC+ para iPhone guarda, o que passa pelo repassador e como as notificações funcionam.">
-  <link rel="icon" href="/icones/icone-192.png">
+  <title>Privacidade do MaisUfac no iPhone</title>
+  <meta name="description" content="O que o MaisUfac para iPhone guarda, o que passa pelo repassador e como as notificações funcionam.">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icones/icone-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icones/icone-192.png">
   <!-- O manifest faz o "Adicionar à Tela de Início" feito AQUI abrir o app (start_url), não este tutorial. -->
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="UFAC+">
-  <!-- Atalho antigo, criado antes do manifest, que abre esta página como app: vai direto para o UFAC+.
+  <meta name="apple-mobile-web-app-title" content="MaisUfac">
+  <!-- Atalho antigo, criado antes do manifest, que abre esta página como app: vai direto para o MaisUfac.
        Aberta de dentro do app (#app, em Configurações e Boas-vindas), fica: sem isso o toque voltava para a Início. -->
   <script>
     var doApp = location.hash === '#app';
@@ -40,7 +41,7 @@
 <body>
 <main>
   <a class="voltar" id="voltar" href="/" hidden>‹ Voltar</a>
-  <h1>Privacidade do UFAC+ no iPhone</h1>
+  <h1>Privacidade do MaisUfac no iPhone</h1>
   <div class="sub">Versão para iPhone (app da web). Atualizada em 3 de dezembro de 2026.</div>
 
   <section class="resumo">
@@ -56,7 +57,7 @@
 
   <section>
     <h2>Quem faz o app</h2>
-    <p>O UFAC+ é um app independente, feito por um aluno da Ufac para uso próprio e de colegas. <strong>Não é um aplicativo oficial da Ufac</strong> e não tem ligação com o NTI, a Proaes ou o Restaurante Universitário.</p>
+    <p>O MaisUfac é um app independente, feito por um aluno da Ufac para uso próprio e de colegas. <strong>Não é um aplicativo oficial da Ufac</strong> e não tem ligação com o NTI, a Proaes ou o Restaurante Universitário.</p>
   </section>
 
   <section>
@@ -90,7 +91,7 @@
 
   <section>
     <h2>Notificações</h2>
-    <p>Apps da web não têm Live Activities. No lugar delas, o UFAC+ manda notificações que você liga em Configurações › Notificações: próxima aula, refeição do RU e atividades do Classroom.</p>
+    <p>Apps da web não têm Live Activities. No lugar delas, o MaisUfac manda notificações que você liga em Configurações › Notificações: próxima aula, refeição do RU e atividades do Classroom.</p>
     <ul>
       <li>Para isso, o repassador guarda: o endereço de entrega criado pelo iPhone para o serviço de notificações da Apple, as chaves públicas dessa entrega e os <strong>horários</strong> dos avisos (dia da semana e hora, tipo do aviso e uma referência curta, como “1-1140” ou “almoco”).</li>
       <li>Ele <strong>não</strong> guarda nome de disciplina, nota, cardápio, matrícula ou título de atividade. A notificação chega só com o tipo e a referência, e é o seu iPhone que escreve o texto com os dados que já tem.</li>
@@ -113,7 +114,7 @@
 
   <section>
     <h2>Estatísticas anônimas de uso</h2>
-    <p>Para sabermos quantas pessoas usam o UFAC+ e de quais cursos, o app manda ao servidor do projeto (o mesmo Cloudflare Worker do iPhone) no máximo <strong>um aviso por dia</strong>, quando você sai do app, e <strong>um aviso único</strong> depois do primeiro login. O aviso leva só:</p>
+    <p>Para sabermos quantas pessoas usam o MaisUfac e de quais cursos, o app manda ao servidor do projeto (o mesmo Cloudflare Worker do iPhone) no máximo <strong>um aviso por dia</strong>, quando você sai do app, e <strong>um aviso único</strong> depois do primeiro login. O aviso leva só:</p>
     <ul>
       <li>a plataforma (Android ou iPhone), a versão do app e o perfil (aluno ou professor);</li>
       <li>o curso e o período, como aparecem no Portal;</li>
@@ -139,7 +140,7 @@
     <p>Como quase tudo fica no seu iPhone, você controla os dados: <strong>Sair da conta</strong> apaga tudo do aparelho e a inscrição de notificações no repassador. Para dúvidas, use <strong>Relatar um problema</strong>, em Configurações.</p>
   </section>
 
-  <footer>App independente, feito por um aluno. Não é um aplicativo oficial da Ufac.<br><a href="/" class="volta-app">Voltar ao UFAC+</a></footer>
+  <footer>App independente, feito por um aluno. Não é um aplicativo oficial da Ufac.<br><a href="/" class="volta-app">Voltar ao MaisUfac</a></footer>
 </main>
 <script>
   // Dentro do app instalado não há botão de voltar do Safari: o "Voltar" devolve à tela de onde veio.

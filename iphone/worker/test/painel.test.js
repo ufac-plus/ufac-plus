@@ -15,7 +15,7 @@ describe('GET /metricas/painel', () => {
     expect(r.status).toBe(200);
     expect(r.headers.get('Content-Type')).toContain('text/html');
     const html = await r.text();
-    expect(html).toContain('UFAC+ · Métricas');
+    expect(html).toContain('MaisUfac · Métricas');
     expect(html).not.toContain(SENHA);
     expect(html).toContain('/metricas/resumo');
   });

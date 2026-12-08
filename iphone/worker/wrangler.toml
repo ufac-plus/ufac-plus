@@ -1,4 +1,4 @@
-# UFAC+ iPhone: repasse para a Ufac e notificações. Sem armazenamento de dados pessoais e sem logs.
+# MaisUfac iPhone: repasse para a Ufac e notificações. Sem armazenamento de dados pessoais e sem logs.
 name = "ufac-plus-ios"
 main = "src/index.js"
 compatibility_date = "2025-06-01"

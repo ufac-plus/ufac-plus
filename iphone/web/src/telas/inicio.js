@@ -59,7 +59,7 @@ export default async function inicio(tela, { ir, acoes }) {
         ? faixa({
             icone: 'info',
             titulo: 'Estatísticas anônimas de uso',
-            texto: 'O UFAC+ quer contar o uso, sem identificar você: uma vez por dia vão curso, período, versão e quais áreas foram abertas. Nunca nome, CPF, matrícula, notas ou saldo.',
+            texto: 'O MaisUfac quer contar o uso, sem identificar você: uma vez por dia vão curso, período, versão e quais áreas foram abertas. Nunca nome, CPF, matrícula, notas ou saldo.',
             acao: 'metricas-sim',
             rotuloAcao: 'Entendi',
             acao2: 'metricas-nao',

@@ -1,8 +1,8 @@
-# UFAC+ para iPhone (PWA)
+# MaisUfac para iPhone (PWA)
 
 **No ar:** app em https://ufac-plus-ios.pages.dev (instalar: https://ufac-plus-ios.pages.dev/instalar/) e Worker em https://ufac-plus-ios.ufacplus.workers.dev, na conta Cloudflare do Matheus (publicado em 12/11/2026).
 
-Versão do UFAC+ para iPhone, como app da web instalável (PWA). Fica na pasta `iphone/` do repositório público [`ufac-plus/ufac-plus`](https://github.com/ufac-plus/ufac-plus), ao lado do Android (`android/`), na branch `main`.
+Versão do MaisUfac para iPhone, como app da web instalável (PWA). Fica na pasta `iphone/` do repositório público [`ufac-plus/ufac-plus`](https://github.com/ufac-plus/ufac-plus), ao lado do Android (`android/`), na branch `main`.
 
 **Código aberto:** tudo aqui é público. Nunca commitar `.env.production`, `.dev.vars`, `fixtures/raw/`, CPF, matrícula, número do QR, cookies ou prints com dados reais.
 
@@ -95,7 +95,7 @@ Se a conta da Ufac mostrar "Acesso bloqueado" pela instituição, a Ufac bloquei
 
 ## Bugs e features: GitHub Issues
 
-A lista única de bugs e features do UFAC+ (Android e iPhone) fica nas Issues de `ufac-plus/ufac-plus` (o mesmo repositório do código e das Releases). Etiquetas: `tipo:bug`/`tipo:feature`, `plataforma:android`/`plataforma:iphone`, `resolvido:android`/`resolvido:iphone` (feito numa plataforma só) e `prioridade:alta`.
+A lista única de bugs e features do MaisUfac (Android e iPhone) fica nas Issues de `ufac-plus/ufac-plus` (o mesmo repositório do código e das Releases). Etiquetas: `tipo:bug`/`tipo:feature`, `plataforma:android`/`plataforma:iphone`, `resolvido:android`/`resolvido:iphone` (feito numa plataforma só) e `prioridade:alta`.
 
 **Ao começar a mexer no PWA, a IA roda:**
 ```bash
@@ -123,9 +123,9 @@ Bug ou ideia nova: `gh issue create` com as etiquetas certas. Criar, comentar ou
 - **Debug de 12/11 (tarde):** o "carregando infinito" ao puxar a Início vinha do eTICKET (sistemas.ufac.br), que às vezes fica sem responder (inclusive fora da Cloudflare); o app esperava para sempre. Agora: limite de 25 s por pedido no app e 20 s no Worker (responde 504), o IndexedDB não trava quando o iOS derruba a conexão, Portal/eTICKET/Classroom em paralelo e o resto do sistema é pulado quando ele está fora. O piscar da Início e do RU vinha de redesenhar tudo com `innerHTML` (vidro refeito, foto recarregada, animação reiniciada): agora `remontar()` (ui/componentes.js) mexe só no que mudou. Testes e2e cobrem os dois casos. Ideias da Biblioteca e do ônibus em `funcionalidades-futuras.md`.
 - **eTICKET instável (diagnóstico de 12/11, com o Fable):** o DNS de sistemas.ufac.br tem dois IPs. O `200.129.173.8` entrega o certificado do portal.ufac.br (falha na hora). No `200.129.173.36`, cerca de metade das conexões novas nunca recebe resposta, e as boas respondem em ~0,35 s; numa conexão boa, os pedidos seguintes também vão bem. O Worker agora repete cada salto do eTICKET com conexão nova e prazos curtos até os cabeçalhos (GET: até 9 tentativas, 1,2 s → 3 s; POST do login: 2 de 6 s; o Portal não repete). Medido depois: 25 de 25 pedidos com sucesso, a maioria na 1ª ou 2ª tentativa. O cabeçalho `X-Tentativas` mostra o que aconteceu em cada uma (sem dado pessoal). Correção definitiva é da Ufac: avisar o NTI do registro `.8` e do servidor que trava.
 
-**Antes de cada release do iPhone:** subir `VERSAO` em `web/src/lib/config.js` para o mesmo número da release (ex.: `'1.2'` para "UFAC+ iPhone 1.2"), porque é o que aparece em Configurações › Sobre o UFAC+ e nos relatos de problema. Depois: commit, push, publicar o app no Pages e só então criar a release.
+**Antes de cada release do iPhone:** subir `VERSAO` em `web/src/lib/config.js` para o mesmo número da release (ex.: `'1.2'` para "MaisUfac iPhone 1.2"), porque é o que aparece em Configurações › Sobre o MaisUfac e nos relatos de problema. Depois: commit, push, publicar o app no Pages e só então criar a release.
 
-**Release no GitHub (`ufac-plus/ufac-plus`, o mesmo das releases do Android):** título `UFAC+ iPhone X.Y`, tag `iphone-vX.Y`, notas no modelo "Novidades / Correções / Como atualizar", sem arquivo para baixar (só notas, QR da página `/instalar` e prints com dados fictícios de `e2e/prints`). **Sempre com `--latest=false`**: o app Android procura atualização em `/releases/latest` e só aceita release com `.apk`; se a do iPhone virar "Latest", o Android para de ver versões novas. Ex.: `gh release create iphone-v1.2 -R ufac-plus/ufac-plus --target main --title "UFAC+ iPhone 1.2" --notes-file notas.md --latest=false <imagens>`. A última publicada é a 1.1; a próxima é a 1.2.
+**Release no GitHub (`ufac-plus/ufac-plus`, o mesmo das releases do Android):** título `MaisUfac iPhone X.Y`, tag `iphone-vX.Y`, notas no modelo "Novidades / Correções / Como atualizar", sem arquivo para baixar (só notas, QR da página `/instalar` e prints com dados fictícios de `e2e/prints`). **Sempre com `--latest=false`**: o app Android procura atualização em `/releases/latest` e só aceita release com `.apk`; se a do iPhone virar "Latest", o Android para de ver versões novas. Ex.: `gh release create iphone-v1.2 -R ufac-plus/ufac-plus --target main --title "MaisUfac iPhone 1.2" --notes-file notas.md --latest=false <imagens>`. A última publicada é a 1.1; a próxima é a 1.2.
 
 **Publicar:** `npm run build -w web` gera `web/dist` (os testes e2e usam `web/dist-e2e` e não sobrescrevem). Publicar o app: `cd web && npx wrangler pages deploy dist --project-name ufac-plus-ios --branch main --commit-dirty=true`. Publicar o Worker: `cd worker && npx wrangler deploy`. O Claude só publica sozinho se houver a regra de permissão em `.claude/settings.local.json` (o Matheus cria; o Claude não pode dar permissão a si mesmo).
 

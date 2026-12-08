@@ -212,7 +212,7 @@ async function renderizar() {
   tela.style.visibility = '';
   telaAtual = tela;
   barraDeAbas(perfil, comAbas ? nome : '');
-  document.title = `${tela.querySelector('h1')?.textContent.trim() || 'UFAC+'} · UFAC+`;
+  document.title = `${tela.querySelector('h1')?.textContent.trim() || 'MaisUfac'} · MaisUfac`;
   if (comAbas && rolagemPorAba.has(nome)) tela.scrollTop = rolagemPorAba.get(nome);
 
   if (velha && indo) {

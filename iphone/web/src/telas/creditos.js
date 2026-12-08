@@ -1,4 +1,4 @@
-// Créditos: quem faz o UFAC+ e o que cada um fez. Mesmo texto da seção "Créditos" do site (index.html).
+// Créditos: quem faz o MaisUfac e o que cada um fez. Mesmo texto da seção "Créditos" do site (index.html).
 import { botaoRedondo, cabecalho, html, item, montar, notaRodape } from '../ui/componentes.js';
 
 const PESSOAS = [
@@ -6,20 +6,20 @@ const PESSOAS = [
     iniciais: 'AH',
     nome: 'Arthur Henrique de Souza Cavalcante Ferreira',
     papel: 'Idealizador e criador',
-    texto: 'Idealizou e criou o UFAC+, desenhou as telas e desenvolve o app para Android.',
+    texto: 'Idealizou e criou o MaisUfac, desenhou as telas e desenvolve o app para Android.',
   },
   {
     iniciais: 'MB',
     nome: 'Matheus Barros Cardoso',
     papel: 'Colaborador · versão iPhone',
-    texto: 'Implementou recursos do app, levou o UFAC+ inteiro para o iPhone como app da web e colabora no site.',
+    texto: 'Implementou recursos do app, levou o MaisUfac inteiro para o iPhone como app da web e colabora no site.',
     ambar: true,
   },
 ];
 
 export default async function creditos(tela, { voltar, acoes }) {
   montar(tela, html`<div class="pilha entra">
-    ${cabecalho({ titulo: 'Créditos', sub: 'Quem faz o UFAC+', acoes: botaoRedondo('voltar', 'Voltar', 'voltar') })}
+    ${cabecalho({ titulo: 'Créditos', sub: 'Quem faz o MaisUfac', acoes: botaoRedondo('voltar', 'Voltar', 'voltar') })}
     ${PESSOAS.map((p) => html`<section class="cartao pessoa-credito">
       <div class="avatar ${p.ambar ? 'ambar' : ''}" aria-hidden="true">${p.iniciais}</div>
       <div class="cresce">

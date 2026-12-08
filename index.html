@@ -12,8 +12,9 @@
 <meta property="og:description" content="Horários, notas, relatórios, saldo do RU e QR de entrada, para Android e iPhone. App independente, não oficial.">
 <meta property="og:image" content="https://ufac-plus.github.io/ufac-plus/assets/icone-512.png">
 <meta property="og:locale" content="pt_BR">
-<link rel="icon" href="assets/icone-192.png">
-<link rel="apple-touch-icon" href="assets/icone-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icone-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icone-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icone-180.png">
 <link rel="preload" href="assets/fonts/PlusJakartaSans-Variable.ttf" as="font" type="font/ttf" crossorigin>
 <script>document.documentElement.classList.add('js')</script>
 <style>
@@ -57,11 +58,12 @@ h1,h2,h3{text-wrap:balance}
 .plataforma.sua :focus-visible,.chamada :focus-visible{outline-color:#fff}
 
 /* ---------- Topo ---------- */
-.topo{position:sticky;top:0;z-index:20;background:var(--vidro);-webkit-backdrop-filter:saturate(1.6) blur(16px);backdrop-filter:saturate(1.6) blur(16px);border-bottom:1px solid transparent;transition:border-color .2s ease}
-.topo.rolou{border-bottom-color:var(--borda)}
+.topo{position:sticky;top:0;z-index:20;background:var(--vidro);-webkit-backdrop-filter:saturate(1.6) blur(16px);backdrop-filter:saturate(1.6) blur(16px);border-bottom:1px solid transparent;transition:border-color .2s ease,box-shadow .2s ease}
+.topo.rolou{border-bottom-color:var(--borda);box-shadow:0 10px 28px -20px var(--sombra)}
 .topo .envelope{display:flex;align-items:center;gap:24px;height:64px}
-.marca{display:flex;align-items:center;min-height:44px;gap:10px;text-decoration:none;font-weight:800;font-size:18px;letter-spacing:-.01em}
-.marca img{width:32px;height:32px;border-radius:9px}
+.marca{display:flex;align-items:center;min-height:44px;gap:11px;text-decoration:none;font-weight:800;font-size:19px;letter-spacing:-.03em}
+.marca img{width:36px;height:36px;border-radius:10px;box-shadow:0 4px 12px -4px var(--sombra),inset 0 0 0 1px rgba(255,255,255,.16)}
+.marca-mais{font-weight:500;opacity:.88}
 .topo nav{display:flex;gap:4px;margin-left:auto}
 .topo nav a{text-decoration:none;color:var(--sec);font-size:14px;font-weight:600;padding:8px 12px;border-radius:10px;transition:color .15s ease,background-color .15s ease}
 .topo nav a:hover{color:var(--texto);background:var(--cromo)}
@@ -188,6 +190,39 @@ h1 em{font-style:normal;color:var(--navAtiva)}
 .outro{margin:20px 0 0;font-size:14px;color:var(--sec)}
 .outro button{font:inherit;color:var(--navAtiva);font-weight:700;background:none;border:0;padding:0 4px;min-height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--cromo);padding:2px 6px;border-radius:6px}
+
+/* QR code no Desktop + Modal */
+.so-desktop{display:none}
+.desktop .so-desktop{display:inline-flex}
+.desktop .so-mobile{display:none!important}
+.txt-desktop{display:none}
+.desktop .txt-desktop{display:inline}
+.desktop .txt-mobile{display:none}
+.qr-bloco{display:none;flex-direction:column;align-items:center;text-align:center;gap:12px;margin:24px 0 6px;padding:22px 18px;background:var(--fundo);border:1px solid var(--borda);border-radius:18px}
+.desktop .qr-bloco{display:flex}
+.qr-moldura{width:200px;height:200px;padding:14px;border-radius:20px;background:#ffffff;border:1px solid #E3E8F0;box-shadow:0 18px 38px -18px var(--sombra);display:grid;place-items:center;color:#0E1726}
+.qr-moldura svg{width:100%;height:100%;display:block}
+.qr-legenda{margin:0;font-size:13px;font-weight:600;color:var(--sec);max-width:28ch}
+.plataforma .link-sec{display:none;align-items:center;justify-content:center;min-height:44px;margin-top:8px;font-size:14px;font-weight:600;color:var(--navAtiva);text-decoration:none}
+.desktop .plataforma .link-sec{display:inline-flex}
+.plataforma .link-sec:hover{text-decoration:underline;text-underline-offset:3px}
+
+.modal-qr{padding:0;border:1px solid var(--borda);border-radius:28px;background:var(--cartao);color:var(--texto);width:min(800px,calc(100vw - 32px));max-height:calc(100svh - 32px);overflow:auto;box-shadow:0 40px 90px -24px rgba(0,0,0,.45);margin:auto}
+.modal-qr::backdrop{background:rgba(10,15,26,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.modal-qr-corpo{padding:28px}
+.modal-qr-topo{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.modal-qr-topo h2{font-size:clamp(22px,2.8vw,28px);line-height:1.15;letter-spacing:-.025em;font-weight:800;margin:0}
+.modal-qr-topo p{color:var(--sec);font-size:15px;margin:6px 0 0}
+.modal-qr-fechar{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--borda);background:var(--cromo);color:var(--texto);display:grid;place-items:center;cursor:pointer}
+.modal-qr-fechar:hover{border-color:var(--sec)}
+.modal-qr-grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:24px}
+.modal-qr-col{background:var(--fundo);border:1px solid var(--borda);border-radius:20px;padding:20px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px}
+.modal-qr-col .topo-col{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.modal-qr-col h3{margin:0;font-size:17px;font-weight:800}
+.modal-qr-col .versao{font-size:12px;font-weight:700;color:var(--sec);background:var(--cromo);padding:4px 10px;border-radius:999px}
+.modal-qr-col .qr-moldura{width:204px;height:204px}
+.modal-qr-col .botao{width:100%;min-height:46px;font-size:14px;padding:0 14px;margin-top:auto}
+@media (max-width:680px){.modal-qr-grade{grid-template-columns:minmax(0,1fr)}.modal-qr-corpo{padding:22px}}
 
 /* Novidades */
 .destaque{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);gap:56px;align-items:center;margin-top:56px}
@@ -348,7 +383,7 @@ details p{color:var(--sec);font-size:15px;margin:0 0 20px}
 
 <header class="topo" id="topo">
   <div class="envelope">
-    <a class="marca" href="#" aria-label="MaisUfac, início da página"><img src="assets/icone-192.png" alt="" width="32" height="32">MaisUfac</a>
+    <a class="marca" href="#" aria-label="MaisUfac, início da página"><img src="assets/icone-192.png" alt="" width="36" height="36"><span class="marca-nome"><span class="marca-mais">Mais</span>Ufac</span></a>
     <nav aria-label="Seções">
       <a href="#recursos">Recursos</a>
       <a href="#novidades">Novidades</a>
@@ -573,13 +608,18 @@ details p{color:var(--sec);font-size:15px;margin:0 0 20px}
           <h3>Android</h3>
           <p>Instale pelo arquivo <code>.apk</code>. O app avisa quando houver versão nova.</p>
           <ol>
-            <li><span>Toque em <strong>Baixar para Android</strong>: o arquivo <code>.apk</code> baixa direto.</span></li>
+            <li><span class="txt-mobile">Toque em <strong>Baixar para Android</strong>: o arquivo <code>.apk</code> baixa direto.</span><span class="txt-desktop">Escaneie o <strong>QR code abaixo</strong> no celular para baixar o <code>.apk</code>.</span></li>
             <li><span>Abra o arquivo e permita <strong>instalar apps desta fonte</strong>.</span></li>
             <li><span>Entre com seu ID Ufac (Portal e eTICKET).</span></li>
           </ol>
+          <div class="qr-bloco">
+            <div class="qr-moldura" data-qr="android" aria-label="QR code para baixar o APK do MaisUfac no Android"></div>
+            <p class="qr-legenda">Aponte a câmera do Android para baixar o <code>.apk</code> direto no celular.</p>
+          </div>
           <span class="espaco"></span>
           <!-- O endereço baixa o arquivo na hora; o script no fim da página troca pela versão mais nova. -->
-          <a class="botao principal apk" href="https://github.com/ufac-plus/ufac-plus/releases/download/v0.1.18/maisufac-v0.1.18.apk" rel="noopener">Baixar para Android</a>
+          <a class="botao principal apk so-mobile" href="https://github.com/ufac-plus/ufac-plus/releases/download/v0.1.19/maisufac-v0.1.19.apk" rel="noopener">Baixar para Android</a>
+          <a class="botao contorno apk so-desktop prosseguir-pc" href="https://github.com/ufac-plus/ufac-plus/releases/download/v0.1.19/maisufac-v0.1.19.apk" rel="noopener">Prosseguir no computador · baixar .apk</a>
         </article>
 
         <article class="cartao plataforma" id="iphone">
@@ -590,12 +630,18 @@ details p{color:var(--sec);font-size:15px;margin:0 0 20px}
           <h3>iPhone</h3>
           <p>Instale pelo Safari, direto na Tela de Início. Atualiza sozinho.</p>
           <ol>
-            <li><span>Abra a página de instalação <strong>no Safari</strong>.</span></li>
+            <li><span class="txt-mobile">Abra a página de instalação <strong>no Safari</strong>.</span><span class="txt-desktop">Escaneie o <strong>QR code abaixo</strong> para abrir a página <strong>no Safari</strong>.</span></li>
             <li><span>Toque em <strong>Compartilhar</strong> e depois em <strong>Adicionar à Tela de Início</strong>.</span></li>
             <li><span>Abra o MaisUfac pela Tela de Início e entre com seu ID Ufac.</span></li>
           </ol>
+          <div class="qr-bloco">
+            <div class="qr-moldura" data-qr="iphone" aria-label="QR code para instalar o MaisUfac no iPhone pelo Safari"></div>
+            <p class="qr-legenda">Aponte a câmera do iPhone para abrir no Safari e instalar.</p>
+          </div>
           <span class="espaco"></span>
-          <a class="botao principal" href="https://ufac-plus-ios.pages.dev/instalar/" rel="noopener">Instalar no iPhone</a>
+          <a class="botao principal so-mobile" href="https://ufac-plus-ios.pages.dev/instalar/" rel="noopener">Instalar no iPhone</a>
+          <a class="botao contorno so-desktop prosseguir-pc" href="https://ufac-plus-ios.pages.dev/" rel="noopener">Prosseguir no computador · abrir Web App</a>
+          <a class="link-sec" href="https://ufac-plus-ios.pages.dev/instalar/" rel="noopener">Ver passo a passo do Safari</a>
         </article>
       </div>
       <p class="outro" id="outro" hidden>Usa o outro sistema? <button type="button" id="mostrarTodos">Ver as duas versões</button></p>
@@ -727,7 +773,7 @@ details p{color:var(--sec);font-size:15px;margin:0 0 20px}
 <footer class="rodape">
   <div class="envelope">
     <div>
-      <a class="marca" href="#"><img src="assets/icone-192.png" alt="" width="32" height="32">MaisUfac</a>
+      <a class="marca" href="#" aria-label="MaisUfac, início da página"><img src="assets/icone-192.png" alt="" width="36" height="36"><span class="marca-nome"><span class="marca-mais">Mais</span>Ufac</span></a>
       <p>App independente, feito por alunos em Rio Branco, Acre, <a href="#claude">com a ajuda do Claude</a>. <strong>Não é um aplicativo oficial da Ufac.</strong></p>
     </div>
     <div>
@@ -750,37 +796,110 @@ details p{color:var(--sec);font-size:15px;margin:0 0 20px}
   </div>
 </footer>
 
+<dialog class="modal-qr" id="modalQr" aria-labelledby="t-modal-qr">
+  <div class="modal-qr-corpo">
+    <div class="modal-qr-topo">
+      <div>
+        <h2 id="t-modal-qr">Instale no celular ou use no computador</h2>
+        <p>Aponte a câmera do celular para o QR code do seu aparelho — ou continue por aqui mesmo.</p>
+      </div>
+      <button type="button" class="modal-qr-fechar" id="fecharModalQr" aria-label="Fechar">
+        <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="modal-qr-grade">
+      <div class="modal-qr-col">
+        <div class="topo-col">
+          <h3>iPhone</h3>
+          <span class="versao">iOS 16.4+</span>
+        </div>
+        <div class="qr-moldura" data-qr="iphone" aria-label="QR code para instalar o MaisUfac no iPhone"></div>
+        <p class="qr-legenda">Escaneie com a câmera do iPhone para abrir no Safari.</p>
+        <a class="botao contorno" href="https://ufac-plus-ios.pages.dev/" rel="noopener">Prosseguir no computador · abrir Web App</a>
+      </div>
+      <div class="modal-qr-col">
+        <div class="topo-col">
+          <h3>Android</h3>
+          <span class="versao">Android 7+</span>
+        </div>
+        <div class="qr-moldura" data-qr="android" aria-label="QR code para baixar o APK do MaisUfac no Android"></div>
+        <p class="qr-legenda">Escaneie com a câmera do Android para baixar o <code>.apk</code>.</p>
+        <a class="botao contorno apk" href="https://github.com/ufac-plus/ufac-plus/releases/download/v0.1.19/maisufac-v0.1.19.apk" rel="noopener">Prosseguir no computador · baixar .apk</a>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<script src="assets/qr.min.js"></script>
 <script>
-// 1) Mostra primeiro a versão do celular de quem abriu. No computador, mostra as duas.
+// 1) Mostra primeiro a versão do celular de quem abriu. No computador, exibe QR codes grandes + prosseguir no computador.
 (function () {
+  var URL_IPHONE_INSTALAR = 'https://ufac-plus-ios.pages.dev/instalar/';
   var ua = navigator.userAgent || '';
   var ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var android = /Android/i.test(ua);
-  if (!ios && !android) return;
-  var meu = document.getElementById(android ? 'android' : 'iphone');
-  var outro = document.getElementById(android ? 'iphone' : 'android');
-  meu.classList.add('sua');
-  outro.hidden = true;
-  meu.parentNode.classList.add('so-uma');
-  var aviso = document.getElementById('outro');
-  aviso.hidden = false;
-  document.getElementById('mostrarTodos').addEventListener('click', function () {
-    outro.hidden = false;
-    aviso.hidden = true;
-    meu.parentNode.classList.remove('so-uma');
-    outro.setAttribute('tabindex', '-1');
-    outro.focus();
-  });
-  // O botão do topo já leva direto ao download certo.
-  var cta = document.getElementById('ctaPrincipal');
-  cta.href = meu.querySelector('.botao').href;
-  if (android) cta.classList.add('apk');
-  cta.querySelector('span').textContent = android ? 'Baixar para Android' : 'Instalar no iPhone';
-})();
+  var desktop = !ios && !android;
 
-// Os botões de Android baixam o APK da versão mais nova, sem abrir outra página. Se a consulta falhar,
-// fica o endereço escrito no botão (uma versão anterior, que depois se atualiza sozinha).
-(function () {
+  function desenharQrs(urlApk) {
+    if (typeof window.gerarQrSvg !== 'function') return;
+    document.querySelectorAll('[data-qr="iphone"]').forEach(function (el) {
+      el.innerHTML = window.gerarQrSvg(URL_IPHONE_INSTALAR);
+    });
+    document.querySelectorAll('[data-qr="android"]').forEach(function (el) {
+      el.innerHTML = window.gerarQrSvg(urlApk);
+    });
+  }
+
+  if (desktop) {
+    document.documentElement.classList.add('desktop');
+    var apkInicial = document.querySelector('a.apk');
+    desenharQrs(apkInicial ? apkInicial.href : 'https://github.com/ufac-plus/ufac-plus/releases/latest');
+
+    var modal = document.getElementById('modalQr');
+    var botaoFechar = document.getElementById('fecharModalQr');
+    var origem = null;
+
+    if (modal && typeof modal.showModal === 'function') {
+      document.querySelectorAll('#ctaPrincipal, .chamada a[href="#baixar"]').forEach(function (btn) {
+        btn.addEventListener('click', function (e) {
+          e.preventDefault();
+          origem = btn;
+          modal.showModal();
+          botaoFechar.focus();
+        });
+      });
+      botaoFechar.addEventListener('click', function () { modal.close(); });
+      modal.addEventListener('click', function (e) {
+        if (e.target === modal) modal.close();
+      });
+      modal.addEventListener('close', function () {
+        if (origem && typeof origem.focus === 'function') origem.focus();
+      });
+    }
+  } else {
+    var meu = document.getElementById(android ? 'android' : 'iphone');
+    var outro = document.getElementById(android ? 'iphone' : 'android');
+    meu.classList.add('sua');
+    outro.hidden = true;
+    meu.parentNode.classList.add('so-uma');
+    var aviso = document.getElementById('outro');
+    aviso.hidden = false;
+    document.getElementById('mostrarTodos').addEventListener('click', function () {
+      outro.hidden = false;
+      aviso.hidden = true;
+      meu.parentNode.classList.remove('so-uma');
+      outro.setAttribute('tabindex', '-1');
+      outro.focus();
+    });
+    // O botão do topo já leva direto ao download certo.
+    var cta = document.getElementById('ctaPrincipal');
+    cta.href = meu.querySelector('.botao.so-mobile').href;
+    if (android) cta.classList.add('apk');
+    cta.querySelector('span').textContent = android ? 'Baixar para Android' : 'Instalar no iPhone';
+  }
+
+  // Os botões de Android baixam o APK da versão mais nova, sem abrir outra página. Se a consulta falhar,
+  // fica o endereço escrito no botão (uma versão anterior, que depois se atualiza sozinha).
   fetch('https://api.github.com/repos/ufac-plus/ufac-plus/releases/latest')
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (versao) {
@@ -789,6 +908,7 @@ details p{color:var(--sec);font-size:15px;margin:0 0 20px}
       })[0];
       if (!apk) return;
       document.querySelectorAll('a.apk').forEach(function (a) { a.href = apk.browser_download_url; });
+      if (desktop) desenharQrs(apk.browser_download_url);
     })
     .catch(function () {});
 })();

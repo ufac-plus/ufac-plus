@@ -9,7 +9,7 @@ export default function boasVindas(tela, { ir, acoes }) {
     <div class="boas-vindas pilha entra">
       <img class="marca" src="/icones/icone-192.png" alt="" width="92" height="92">
       <div>
-        <h1 class="titulo-app">UFAC+</h1>
+        <h1 class="titulo-app"><span class="marca-mais">Mais</span>Ufac</h1>
         <div class="chamada">Portal do Aluno e RU num lugar só, com seu login da Ufac.</div>
       </div>
       ${ehIphone() && !instalado()

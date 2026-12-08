@@ -44,15 +44,20 @@ test.beforeEach(async ({ page }) => {
 
 test('manifest e metas do iPhone', async ({ page, request }) => {
   await page.goto('/');
+  await expect(page).toHaveTitle('MaisUfac · MaisUfac');
   await expect(page.locator('meta[name="viewport"]')).toHaveAttribute('content', /viewport-fit=cover/);
   await expect(page.locator('meta[name="apple-mobile-web-app-capable"]')).toHaveAttribute('content', 'yes');
+  await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute('content', 'MaisUfac');
   // iOS 26: "black-translucent" encolhe a área do app e deixa faixa preta embaixo (WebKit 301994): não pode voltar.
   await expect(page.locator('meta[name="apple-mobile-web-app-status-bar-style"]')).toHaveCount(0);
   await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', '/icones/icone-180.png');
+  await expect(page.locator('link[rel="icon"][sizes="32x32"]')).toHaveAttribute('href', '/icones/icone-32.png');
+  expect((await request.get('/icones/icone-32.png')).ok()).toBe(true);
   const manifest = await (await request.get('/manifest.webmanifest')).json();
-  expect(manifest).toMatchObject({ display: 'standalone', start_url: '/#/inicio', lang: 'pt-BR' });
+  expect(manifest).toMatchObject({ name: 'MaisUfac', short_name: 'MaisUfac', display: 'standalone', start_url: '/#/inicio', lang: 'pt-BR' });
   for (const icone of manifest.icons) expect((await request.get(icone.src)).ok()).toBe(true);
   expect((await request.get('/icones/icone-180.png')).ok()).toBe(true);
+  await expect(page.getByRole('heading', { name: 'MaisUfac' })).toBeVisible();
   await expect(page.getByText('Não é um aplicativo oficial da Ufac')).toBeVisible();
   await print(page, '01-boas-vindas');
 });
@@ -409,7 +414,7 @@ test('sair apaga tudo', async ({ page }) => {
 test('estatísticas anônimas: aviso único na Início, e "Desligar" vale depois do Sair (issue #25)', async ({ page }) => {
   await workerFalso(page);
   await entrar(page);
-  const aviso = page.getByText('O UFAC+ quer contar o uso, sem identificar você');
+  const aviso = page.getByText('O MaisUfac quer contar o uso, sem identificar você');
   await expect(aviso).toBeVisible();
   await print(page, '11-aviso-metricas');
   await page.getByRole('button', { name: 'Desligar', exact: true }).click();
@@ -428,16 +433,18 @@ test('estatísticas anônimas: "Entendi" esconde o aviso e mantém a chave ligad
   await workerFalso(page);
   await entrar(page);
   await page.getByRole('button', { name: 'Entendi', exact: true }).click();
-  await expect(page.getByText('O UFAC+ quer contar o uso, sem identificar você')).toBeHidden();
+  await expect(page.getByText('O MaisUfac quer contar o uso, sem identificar você')).toBeHidden();
   await page.goto('/#/configuracoes');
   await expect(page.getByRole('switch', { name: /Compartilhar estatísticas anônimas de uso/ }).or(page.getByLabel(/Compartilhar estatísticas anônimas de uso/))).toBeChecked();
 });
 
 test('páginas de instalação e privacidade', async ({ page }) => {
   await page.goto('/instalar/');
+  await expect(page.getByRole('heading', { name: 'Instale o MaisUfac no iPhone' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Adicionar à Tela de Início' })).toBeVisible();
   await print(page, '11-instalar', { fullPage: true });
   await page.goto('/privacidade/');
+  await expect(page.getByRole('heading', { name: 'Privacidade do MaisUfac no iPhone' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'O repassador (Cloudflare Worker)' })).toBeVisible();
 });
 
@@ -664,12 +671,13 @@ test('Biblioteca: buscar no acervo e ver os exemplares, sem precisar do login do
   await expect(page.getByText('Nada encontrado')).toBeVisible();
 });
 
-test('Créditos: quem faz o UFAC+, aberto pelas Configurações', async ({ page }) => {
+test('Créditos: quem faz o MaisUfac, aberto pelas Configurações', async ({ page }) => {
   await workerFalso(page);
   await entrar(page);
   await page.goto('/#/configuracoes');
   await page.getByRole('button', { name: /Créditos/ }).click();
   await expect(page.getByRole('heading', { name: 'Créditos' })).toBeVisible();
+  await expect(page.getByText('Quem faz o MaisUfac', { exact: true })).toBeVisible();
   await expect(page.getByText('Arthur Henrique de Souza Cavalcante Ferreira')).toBeVisible();
   await expect(page.getByText('Colaborador · versão iPhone')).toBeVisible();
   await print(page, '42-creditos', { fullPage: true });

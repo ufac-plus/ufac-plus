@@ -82,7 +82,7 @@ async function inscricaoAtual(criar) {
 export async function ativarPush() {
   if (!suportaPush()) throw new Error('Este navegador não recebe notificações. No iPhone, instale o app na Tela de Início.');
   const permissao = await Notification.requestPermission();
-  if (permissao !== 'granted') throw new Error('As notificações estão bloqueadas. Libere em Ajustes › Notificações › UFAC+.');
+  if (permissao !== 'granted') throw new Error('As notificações estão bloqueadas. Libere em Ajustes › Notificações › MaisUfac.');
   await inscricaoAtual(true);
   await sincronizarAgenda();
 }

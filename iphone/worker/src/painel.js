@@ -221,13 +221,13 @@ const HTML = (nonce) => `<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="light dark">
-<title>UFAC+ · Métricas</title>
+<title>MaisUfac · Métricas</title>
 <style nonce="${nonce}">${CSS}</style>
 </head>
 <body>
 <main>
   <section id="entrada" class="entrar cartao" hidden>
-    <h1>UFAC+ · Métricas</h1>
+    <h1>MaisUfac · Métricas</h1>
     <div class="sub">Estatísticas anônimas de uso do app. Só contadores por dia: nenhum nome, CPF ou matrícula.</div>
     <form id="formEntrada">
       <label for="senha">Senha das métricas</label>
@@ -241,7 +241,7 @@ const HTML = (nonce) => `<!DOCTYPE html>
   <div id="painel" hidden>
     <header>
       <div>
-        <h1>UFAC+ · Métricas</h1>
+        <h1>MaisUfac · Métricas</h1>
         <div class="sub" id="periodo">Carregando…</div>
       </div>
       <div class="acoes">

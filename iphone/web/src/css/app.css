@@ -1236,8 +1236,12 @@ h2[tabindex='-1']:focus {
 .titulo-app {
   font-family: var(--fonte-titulo);
   font-size: min(2.353rem, 48px);
-  font-weight: 700;
+  font-weight: 800;
+  letter-spacing: -0.03em;
   margin: 0;
+}
+.titulo-app .marca-mais {
+  font-weight: 500;
 }
 .boas-vindas .chamada {
   font-size: var(--fs-titulo-cartao);

@@ -75,8 +75,8 @@ export default async function configuracoes(tela, { voltar, ir, perfil, acoes, p
         ${item({ icone: 'atualizar', titulo: 'Limpar dados salvos', sub: 'Lê tudo de novo da Ufac; não sai da conta', acao: 'limpar' })}
         ${item({ icone: 'cadeado', titulo: 'Privacidade', href: '/privacidade/#app' })}
         ${!instalado() ? item({ icone: 'celular', titulo: 'Como instalar no iPhone', href: '/instalar/' }) : ''}
-        ${item({ icone: 'grupo', titulo: 'Créditos', sub: 'Quem faz o UFAC+ e o que cada um fez', acao: 'creditos' })}
-        ${item({ icone: 'escola', titulo: 'Sobre o UFAC+', sub: `Versão ${VERSAO} · App independente, feito por um aluno. Não é um aplicativo oficial da Ufac.` })}
+        ${item({ icone: 'grupo', titulo: 'Créditos', sub: 'Quem faz o MaisUfac e o que cada um fez', acao: 'creditos' })}
+        ${item({ icone: 'escola', titulo: 'Sobre o MaisUfac', sub: `Versão ${VERSAO} · App independente, feito por um aluno. Não é um aplicativo oficial da Ufac.` })}
       </section>
       <button class="botao perigo largo tocavel" data-acao="sair">${ic('sair')} Sair da conta</button>
     `);

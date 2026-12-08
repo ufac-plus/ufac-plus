@@ -108,10 +108,10 @@ export function gerarIcs(aulas, agora = new Date()) {
   const linhas = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//UFAC+//Horarios//PT-BR',
+    'PRODID:-//MaisUfac//Horarios//PT-BR',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
-    'X-WR-CALNAME:Aulas (UFAC+)',
+    'X-WR-CALNAME:Aulas (MaisUfac)',
     `X-WR-TIMEZONE:${FUSO}`,
     'BEGIN:VTIMEZONE',
     `TZID:${FUSO}`,

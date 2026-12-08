@@ -8,8 +8,9 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#F3F5F9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0A0F1A" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="assets/icone-192.png">
-<link rel="apple-touch-icon" href="assets/icone-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icone-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icone-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icone-180.png">
 <style>
 @font-face{font-family:"Plus Jakarta Sans";src:url(assets/fonts/PlusJakartaSans-Variable.ttf) format("truetype");font-weight:200 800;font-display:swap}
 :root{--fundo:#F3F5F9;--cartao:#FFFFFF;--texto:#0E1726;--sec:#536074;--borda:#E3E8F0;--cromo:#E6EBF2;--link:#0B4FA8;--verde:#1F7A44;--verdeFundo:#E1F4E8;--vidro:rgba(243,245,249,.8)}
@@ -20,8 +21,9 @@ a{color:var(--link);text-underline-offset:3px}
 :focus-visible{outline:3px solid var(--link);outline-offset:3px;border-radius:6px}
 .topo{position:sticky;top:0;z-index:5;background:var(--vidro);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid var(--borda)}
 .topo div{max-width:760px;margin:0 auto;padding:0 20px;height:60px;display:flex;align-items:center;justify-content:space-between}
-.marca{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--texto);font-weight:800;font-size:17px}
-.marca img{width:28px;height:28px;border-radius:8px}
+.marca{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--texto);font-weight:800;font-size:18px;letter-spacing:-.03em}
+.marca img{width:32px;height:32px;border-radius:9px;box-shadow:0 3px 10px -4px rgba(11,79,168,.25)}
+.marca-mais{font-weight:500;opacity:.88}
 .voltar{font-size:14px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
 main{max-width:760px;margin:0 auto;padding:48px 20px 80px}
 h1{font-size:clamp(32px,5vw,44px);line-height:1.1;letter-spacing:-.03em;font-weight:800;margin:0}
@@ -43,7 +45,7 @@ footer{max-width:760px;margin:0 auto;padding:0 20px 48px;color:var(--sec);font-s
 </head>
 <body>
 <header class="topo"><div>
-  <a class="marca" href="index.html"><img src="assets/icone-192.png" alt="" width="28" height="28">MaisUfac</a>
+  <a class="marca" href="index.html" aria-label="MaisUfac, página inicial"><img src="assets/icone-192.png" alt="" width="32" height="32"><span><span class="marca-mais">Mais</span>Ufac</span></a>
   <a class="voltar" href="index.html">Voltar ao site</a>
 </div></header>
 

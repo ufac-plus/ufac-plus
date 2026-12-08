@@ -11,7 +11,7 @@ const TELAS = [
   [390, 844, 3], [428, 926, 3], [375, 812, 3], [414, 896, 3], [414, 896, 2], [375, 667, 2],
 ];
 const icone = readFileSync(resolve(WEB, 'public/icones/icone-512.png')).toString('base64');
-const pagina = `<html><body style="margin:0;height:100vh;display:grid;place-items:center;background:#0B4FA8">
+const pagina = `<html><body style="margin:0;height:100vh;display:grid;place-items:center;background:#0C4EA4">
   <img src="data:image/png;base64,${icone}" style="width:132px;height:132px;border-radius:30px">
 </body></html>`;
 

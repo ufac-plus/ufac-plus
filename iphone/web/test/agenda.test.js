@@ -48,6 +48,8 @@ describe('agenda (.ics)', () => {
     expect(texto).toContain('RRULE:FREQ=WEEKLY;BYDAY=WE;UNTIL=20261219T045959Z');
     expect(texto).toContain('SUMMARY:Direito Civil VI');
     expect(texto).not.toContain('LOCATION');
+    expect(texto).toContain('PRODID:-//MaisUfac//Horarios//PT-BR');
+    expect(texto).toContain('X-WR-CALNAME:Aulas (MaisUfac)');
   });
 
   it('sem fim do período, repete por 4 meses e avisa', () => {

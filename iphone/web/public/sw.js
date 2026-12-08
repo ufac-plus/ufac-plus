@@ -1,4 +1,4 @@
-// Service worker do UFAC+: abre offline (inclusive o QR do RU) e monta as notificações.
+// Service worker do MaisUfac: abre offline (inclusive o QR do RU) e monta as notificações.
 // O push chega só com { t: tipo, r: referência }; o texto sai dos dados já salvos neste iPhone.
 const CACHE = 'ufacplus-app';
 
@@ -111,7 +111,7 @@ async function aviso(t, r, dados = {}) {
       selo: lista.length,
     };
   }
-  return { titulo: 'UFAC+', corpo: 'Toque para abrir.', url: '/#/inicio', tag: 'ufacplus' };
+  return { titulo: 'MaisUfac', corpo: 'Toque para abrir.', url: '/#/inicio', tag: 'ufacplus' };
 }
 
 self.addEventListener('push', (e) => {
