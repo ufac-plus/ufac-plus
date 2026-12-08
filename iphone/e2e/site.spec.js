@@ -166,3 +166,24 @@ test('Mobile (iPhone, Android e iPadOS) mantém fluxo direto sem QR desktop nem 
   await expect(pIpad.locator('#iphone .qr-bloco')).toBeHidden();
   await ctxIpad.close();
 });
+
+test('site: pedir uma função por e-mail (novidades, dúvidas e rodapé), sem pop-up nem formulário', async ({ page }) => {
+  await interceptarGitHub(page);
+  await page.goto('/index.html');
+  const assunto = async (link) => new URL(await link.getAttribute('href')).searchParams.get('subject');
+  const ehEmail = /^mailto:MaisUfacApp@gmail\.com\?/;
+
+  const naNovidades = page.locator('#novidades').getByRole('link', { name: 'Sugerir uma função' });
+  await expect(naNovidades).toHaveAttribute('href', ehEmail);
+  expect(await assunto(naNovidades)).toBe('MaisUfac: sugestão de função');
+
+  await page.getByText('Tenho uma ideia para o app. Como peço?').click();
+  await expect(page.locator('#sobre').getByRole('link', { name: 'MaisUfacApp@gmail.com' }).first()).toBeVisible();
+
+  const rodape = page.locator('footer');
+  await expect(rodape.getByRole('link', { name: 'Sugerir uma função' })).toHaveAttribute('href', ehEmail);
+  const problema = rodape.getByRole('link', { name: 'Relatar um problema' });
+  await expect(problema).toHaveAttribute('href', ehEmail);
+  expect(await assunto(problema)).toBe('MaisUfac: problema');
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+});

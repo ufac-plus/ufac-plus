@@ -24,6 +24,7 @@ export default async function menu(tela, { voltar, ir, perfil, acoes }) {
       ${!professor && id ? atalho('calendario', 'Matrícula', oficial.matricula(id)) : ''}
       ${comunicacoes ? atalho('megafone', 'Comunicações', comunicacoes) : ''}
       ${atalho('globo', 'Abrir site completo', professor ? URL_PORTAL_PROFESSOR : URL_PORTAL_ALUNO)}
+      <button class="cartao tocavel atalho" data-acao="sugerir"><span class="item" style="padding:0;min-height:0"><span class="icone">${ic('lampada')}</span></span><span class="forte">Sugerir ou relatar</span></button>
     </div>
     ${notaRodape('No Safari, a Ufac pede o login de novo: a sessão do app fica só dentro do app.')}
     <button class="cartao item tocavel" data-acao="config"><span class="icone">${ic('engrenagem')}</span><span class="cresce titulo">Configurações</span><span class="seta">${ic('seta')}</span></button>
@@ -34,5 +35,7 @@ export default async function menu(tela, { voltar, ir, perfil, acoes }) {
   acoes.biblioteca = () => ir('biblioteca');
   acoes.editais = () => ir('editais');
   acoes.calendario = () => ir('calendario');
+  // Ideia ou bug: abre em "Sugerir função"; o problema fica a um toque, na mesma tela.
+  acoes.sugerir = () => ir('relatar/ideia/Menu');
   acoes.sair = () => confirmarSaida(ir);
 }

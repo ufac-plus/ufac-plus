@@ -1611,6 +1611,12 @@ details summary {
   flex-direction: column;
   gap: 10px;
 }
+/* "Sugerir ou relatar" é botão (fica no app), não link: mesmo desenho dos vizinhos. */
+button.atalho {
+  align-items: flex-start;
+  text-align: left;
+  width: 100%;
+}
 
 /* Créditos */
 .pessoa-credito {

@@ -3,7 +3,8 @@ export const WORKER_URL = (import.meta.env?.VITE_WORKER_URL ?? 'http://localhost
 /** ID do cliente OAuth "Aplicativo da Web" do Google Cloud (não é segredo). Vazio = Classroom desligado. */
 export const GOOGLE_CLIENT_ID = import.meta.env?.VITE_GOOGLE_CLIENT_ID ?? '';
 export const INSTAGRAM_RU = 'https://www.instagram.com/ru.informa.ufac/';
-export const CONTATO_EMAIL = import.meta.env?.VITE_CONTATO_EMAIL ?? '';
+/** Caixa do projeto para bugs e pedidos de função (a mesma do site). */
+export const CONTATO_EMAIL = import.meta.env?.VITE_CONTATO_EMAIL || 'MaisUfacApp@gmail.com';
 /** Número com DDI e DDD, só dígitos (ex.: 5568...). Vazio = sem botão de WhatsApp direto. */
 export const CONTATO_WHATSAPP = import.meta.env?.VITE_CONTATO_WHATSAPP ?? '';
 /** Igual ao número da release no GitHub ("MaisUfac iPhone 1.2" → '1.2'). Sobe junto com cada release nova. */

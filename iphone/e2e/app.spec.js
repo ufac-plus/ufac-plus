@@ -758,3 +758,22 @@ test.describe('sem service worker', () => {
     await print(page, '45-editais-escuro');
   });
 });
+
+test('Menu: "Sugerir ou relatar" no lugar vago da grade abre a sugestão de função e troca para problema', async ({ page }) => {
+  await workerFalso(page);
+  await entrar(page);
+  await page.getByRole('button', { name: 'Menu' }).click();
+  const atalho = page.locator('.grade-2').getByRole('button', { name: 'Sugerir ou relatar' });
+  await expect(atalho).toBeVisible();
+  await print(page, '46-menu-sugerir');
+  await atalho.click();
+  await expect(page.getByRole('heading', { name: 'Sugerir uma função' })).toBeVisible();
+  await expect(page.getByLabel('Que função você quer no app?')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Enviar por e-mail' })).toBeVisible();
+  await page.getByLabel('Que função você quer no app?').fill('avisar quando sair nota nova');
+  await print(page, '47-sugerir-funcao');
+  // O mesmo lugar serve para bug: troca sem perder o que já foi escrito.
+  await page.getByRole('radio', { name: 'Relatar problema' }).click();
+  await expect(page.getByRole('heading', { name: 'Relatar um problema' })).toBeVisible();
+  await expect(page.getByLabel('O que aconteceu?')).toHaveValue('avisar quando sair nota nova');
+});

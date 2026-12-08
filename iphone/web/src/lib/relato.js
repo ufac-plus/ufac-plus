@@ -38,13 +38,26 @@ export async function textoTecnico(tela = '') {
   return `${cabeca}\n${linhas.join('\n') || '(nenhum evento registrado)'}`;
 }
 
-export const montarRelato = (descricao, tecnico) =>
-  `O que aconteceu?\n${descricao.trim() || '(não descrito)'}\n\n--- Informações técnicas (sem nome, CPF, matrícula ou senha) ---\n${tecnico}\n`;
+/** "ideia/<origem>" abre como sugestão de função; só "<origem>" (as rotas de antes) abre como problema. */
+export function lerParametroRelato(parametro = '') {
+  const ideia = parametro === 'ideia' || parametro.startsWith('ideia/');
+  const origem = ideia ? parametro.slice('ideia/'.length) : parametro;
+  return { tipo: ideia ? 'ideia' : 'problema', origem: decodeURIComponent(origem) };
+}
+
+/** Sugestão leva só a linha da versão: o registro de erros não ajuda a entender uma ideia. */
+export const montarRelato = (descricao, tecnico, tipo = 'problema') =>
+  tipo === 'ideia'
+    ? `Que função você quer?\n${descricao.trim() || '(não descrito)'}\n\n--- Versão ---\n${tecnico.split('\n')[0]}\n`
+    : `O que aconteceu?\n${descricao.trim() || '(não descrito)'}\n\n--- Informações técnicas (sem nome, CPF, matrícula ou senha) ---\n${tecnico}\n`;
 
 export const canais = () => ({ email: !!CONTATO_EMAIL, whatsapp: !!CONTATO_WHATSAPP, compartilhar: typeof navigator.share === 'function' });
 
-export function abrirEmail(texto) {
-  location.href = `mailto:${CONTATO_EMAIL}?subject=${encodeURIComponent(`MaisUfac iPhone ${VERSAO}: problema`)}&body=${encodeURIComponent(texto)}`;
+export const linkEmail = (texto, tipo = 'problema') =>
+  `mailto:${CONTATO_EMAIL}?subject=${encodeURIComponent(`MaisUfac iPhone ${VERSAO}: ${tipo === 'ideia' ? 'sugestão de função' : 'problema'}`)}&body=${encodeURIComponent(texto)}`;
+
+export function abrirEmail(texto, tipo) {
+  location.href = linkEmail(texto, tipo);
 }
 
 export function abrirWhatsapp(texto) {
