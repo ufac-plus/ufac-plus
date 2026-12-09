@@ -3,8 +3,8 @@ import { botaoRedondo, cabecalho, html, item, montar, notaRodape } from '../ui/c
 
 const PESSOAS = [
   {
-    iniciais: 'AH',
-    nome: 'Arthur Henrique de Souza Cavalcante Ferreira',
+    iniciais: 'MS',
+    nome: 'mariodesunga',
     papel: 'Idealizador e criador',
     texto: 'Idealizou e criou o MaisUfac, desenhou as telas e desenvolve o app para Android.',
   },

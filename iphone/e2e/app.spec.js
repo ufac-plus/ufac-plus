@@ -678,7 +678,7 @@ test('Créditos: quem faz o MaisUfac, aberto pelas Configurações', async ({ pa
   await page.getByRole('button', { name: /Créditos/ }).click();
   await expect(page.getByRole('heading', { name: 'Créditos' })).toBeVisible();
   await expect(page.getByText('Quem faz o MaisUfac', { exact: true })).toBeVisible();
-  await expect(page.getByText('Arthur Henrique de Souza Cavalcante Ferreira')).toBeVisible();
+  await expect(page.getByText('mariodesunga')).toBeVisible();
   await expect(page.getByText('Colaborador · versão iPhone')).toBeVisible();
   await print(page, '42-creditos', { fullPage: true });
   await page.emulateMedia({ colorScheme: 'dark' });
