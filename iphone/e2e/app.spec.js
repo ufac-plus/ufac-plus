@@ -121,13 +121,13 @@ test('login em 2 etapas e telas do aluno', async ({ page }) => {
   await expect(page.getByText('12345678901')).toBeVisible();
   await expect(page.getByText('Curso Exemplo · Ufac')).toBeVisible();
   await expect(page.getByText(/^Jantar · 18h$/)).toBeVisible();
-  // Cápsula arredondada em Liquid Glass rente à base da tela (4 px sem safe-area; 14 px de margem lateral), com lente de 52 px.
+  // Cápsula arredondada em Liquid Glass alinhada às margens laterais (20 px) e a 12 px da base sem safe-area, com lente de 52 px.
   const { width: larguraTela, height: alturaTela } = page.viewportSize();
   const abas = await page.locator('.abas').boundingBox();
-  expect(Math.round(abas.x)).toBe(14);
-  expect(Math.round(abas.width)).toBe(larguraTela - 28);
+  expect(Math.round(abas.x)).toBe(20);
+  expect(Math.round(abas.width)).toBe(larguraTela - 40);
   expect(Math.round(abas.height)).toBe(64);
-  expect(Math.round(abas.y + abas.height)).toBe(alturaTela - 4);
+  expect(Math.round(abas.y + abas.height)).toBe(alturaTela - 12);
   await expect(page.locator('.abas')).toHaveCSS('border-radius', '999px');
   expect(Math.round((await page.locator('.abas .lente').boundingBox()).height)).toBe(52);
   await expect(page.getByText('Saldo baixo')).toHaveCount(0); // R$ 12,50: sem aviso
@@ -776,4 +776,24 @@ test('Menu: "Sugerir ou relatar" no lugar vago da grade abre a sugestão de fun�
   await page.getByRole('radio', { name: 'Relatar problema' }).click();
   await expect(page.getByRole('heading', { name: 'Relatar um problema' })).toBeVisible();
   await expect(page.getByLabel('O que aconteceu?')).toHaveValue('avisar quando sair nota nova');
+});
+
+test('iPhone instalado sem black-translucent mantém folga de 20 px na barra inferior', async ({ page }) => {
+  await workerFalso(page);
+  await page.setViewportSize({ width: 393, height: 793 });
+  await entrar(page);
+  const { height: alturaTela } = page.viewportSize();
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'standalone', { value: true, configurable: true });
+    Object.defineProperty(window, 'screen', { value: { width: 393, height: 852 }, configurable: true });
+    window.dispatchEvent(new Event('resize'));
+  });
+  await page.waitForTimeout(250);
+  const vars = await page.evaluate(() => ({
+    falta: document.documentElement.style.getPropertyValue('--falta'),
+    piso: document.documentElement.style.getPropertyValue('--inset-piso'),
+  }));
+  expect(vars).toEqual({ falta: '0px', piso: '34px' });
+  const abas = await page.locator('.abas').boundingBox();
+  expect(Math.round(abas.y + abas.height)).toBe(alturaTela - 20);
 });

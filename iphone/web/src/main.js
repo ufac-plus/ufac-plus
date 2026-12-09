@@ -6,6 +6,7 @@ import { ler } from './lib/armazenamento.js';
 import { atualizarSelo, lerPrefs, sincronizarAgenda } from './lib/push.js';
 import { loginConcluido } from './lib/sessao.js';
 import { avisar, html, ic, montar } from './ui/componentes.js';
+import { calcularInsetsBase } from './ui/insets.js';
 import { concluirRetornoDoGoogle } from './lib/classroom.js';
 import { registrar } from './lib/registro.js';
 import { metricas } from './lib/metricas.js';
@@ -297,22 +298,44 @@ window.addEventListener('hashchange', renderizar);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', aplicarAparencia);
 aoMudarSessao(() => telaAtual?.dispatchEvent(new CustomEvent('sessao')));
 
+let sondaTopo;
+function lerInsetTopo() {
+  if (!document.body) return 0;
+  if (!sondaTopo) {
+    sondaTopo = document.createElement('div');
+    sondaTopo.setAttribute('aria-hidden', 'true');
+    sondaTopo.style.cssText = 'position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);pointer-events:none;visibility:hidden';
+    document.body.append(sondaTopo);
+  }
+  return Math.round(sondaTopo.getBoundingClientRect().height);
+}
+
 /**
- * iOS 26: no app instalado, a área do app termina acima do fim da tela (medido no iPhone 15 Pro Max: tela 932,
- * área 873; faltam os 59 pt da Dynamic Island). Bug do WebKit: não dá para desenhar ali. Mede a diferença e passa
- * para o CSS (--falta), que deixa de reservar a barrinha de início (--inset-baixo em app.css).
+ * Mede a área útil da WebView no app instalado para calcular `--falta` e `--inset-piso`:
+ * - Sem `black-translucent`, a barra de status opaca fica acima da WebView (`insetTopo === 0`) e a WebView vai
+ *   até a borda física inferior; a diferença `alturaTela - innerHeight` é do topo e não deve zerar `--inset-baixo`.
+ * - Em ícones antigos com `black-translucent` (`insetTopo > 0`, bug WebKit 301994 no iOS 26), a área termina
+ *   antes do fim da tela e `--falta` desconta essa faixa.
  */
 function medirFalta() {
-  // navigator.standalone só existe no iOS: no Android e no computador a diferença é das barras do sistema.
   const instalado = navigator.standalone === true;
   const digitando = document.activeElement?.matches?.('input, textarea, select');
   if (digitando) return;
   const retrato = matchMedia('(orientation: portrait)').matches;
   const alturaTela = retrato ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
   const larguraTela = retrato ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height);
-  const telaInteira = Math.abs(window.innerWidth - larguraTela) < 2; // iPad em janela (Stage Manager) não conta
-  const falta = instalado && telaInteira ? alturaTela - window.innerHeight : 0;
-  document.documentElement.style.setProperty('--falta', `${falta > 0 && falta <= 140 ? falta : 0}px`);
+  const resultado = calcularInsetsBase({
+    instalado,
+    retrato,
+    larguraTela,
+    alturaTela,
+    larguraJanela: window.innerWidth,
+    alturaJanela: window.innerHeight,
+    insetTopo: lerInsetTopo(),
+  });
+  if (!resultado) return;
+  document.documentElement.style.setProperty('--falta', `${resultado.falta}px`);
+  document.documentElement.style.setProperty('--inset-piso', `${resultado.piso}px`);
 }
 medirFalta();
 // O iOS ajusta a área do app logo depois de abrir: mede de novo quando assenta.

@@ -84,12 +84,13 @@ h2[tabindex='-1']:focus {
 
 /* ---------- Estrutura ---------- */
 
-/* --inset-baixo: quanto da barrinha de início fica DENTRO da área do app. No iOS 26 instalado, às vezes
-   a área do app termina acima da barrinha (main.js mede a diferença em --falta); aí não se reserva o espaço
-   de novo, senão a barra de abas flutua alta e o fim da página some. Fora desse caso é o env() normal. */
+/* --inset-baixo: quanto da barrinha de início fica DENTRO da área do app. main.js calcula --falta (quando um
+   ícone antigo com black-translucent encolhe a WebView) e --inset-piso (piso seguro em iPhones com cantos
+   curvos caso o WebKit reporte env(safe-area-inset-bottom) como 0). --abas-baixo deixa 20 px com inset de 34 px
+   (ou 12 px sem safe-area), alinhado ao --margem lateral para manter concêntricidade nos cantos da tela. */
 :root {
-  --inset-baixo: max(0px, calc(env(safe-area-inset-bottom) - var(--falta, 0px)));
-  --abas-baixo: max(4px, calc(var(--inset-baixo) - 24px));
+  --inset-baixo: max(var(--inset-piso, 0px), calc(env(safe-area-inset-bottom) - var(--falta, 0px)));
+  --abas-baixo: max(12px, calc(var(--inset-baixo) - 14px));
 }
 #app {
   position: fixed;
@@ -551,13 +552,14 @@ h2[tabindex='-1']:focus {
 
 /* ---------- Abas (barra inferior flutuante) ---------- */
 
-/* Cápsula arredondada em Liquid Glass posicionada rente à base da tela (10 pt com inset de 34 pt, 4 pt sem inset),
-   sem a folga antiga de 38 pt e mantendo os cantos concêntricos à moldura curva do iPhone. */
+/* Cápsula arredondada em Liquid Glass alinhada às margens dos cartões (--margem: 20 px) e a 20 px da base
+   quando há inset de 34 px (12 px sem inset), mantendo os semicírculos laterais concêntricos aos cantos
+   curvos da tela física do iPhone sem serem cortados pela moldura. */
 .abas {
   position: fixed;
   z-index: 30;
-  left: max(14px, env(safe-area-inset-left));
-  right: max(14px, env(safe-area-inset-right));
+  left: max(var(--margem), env(safe-area-inset-left));
+  right: max(var(--margem), env(safe-area-inset-right));
   bottom: var(--abas-baixo);
   min-height: 64px;
   border-radius: var(--raio-pilula);

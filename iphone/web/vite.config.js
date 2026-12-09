@@ -53,6 +53,9 @@ function listaOffline() {
       const pastas = PAGINAS.map((p) => `/${p}/`).filter((p) => lista.includes(`${p}index.html`));
       const versao = Date.now().toString(36);
       writeFileSync(join(dist, 'arquivos.json'), JSON.stringify({ versao, arquivos: ['/', ...pastas, ...lista] }));
+      // O Safari/iOS só dispara atualização do PWA se /sw.js mudar byte a byte entre builds.
+      const sw = join(dist, 'sw.js');
+      if (existsSync(sw)) writeFileSync(sw, `${readFileSync(sw, 'utf8')}\n// build: ${versao}\n`);
     },
   };
 }
