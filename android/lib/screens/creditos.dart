@@ -13,8 +13,8 @@ class _Pessoa {
 
 const _pessoas = [
   _Pessoa(
-    'AH',
-    'Arthur Henrique de Souza Cavalcante Ferreira',
+    'MS',
+    'mariodesunga',
     'Idealizador e criador',
     'Idealizou e criou o MaisUfac, desenhou as telas e desenvolve o app para Android.',
   ),
