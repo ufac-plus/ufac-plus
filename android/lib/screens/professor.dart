@@ -259,7 +259,7 @@ class _CartaoProfessor extends StatelessWidget {
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(AppMedidas.raioIcone + 2),
                         child: foto != null
-                            ? Image.memory(foto, width: 60, height: 60, fit: BoxFit.cover)
+                            ? Image.memory(foto, width: 60, height: 60, fit: BoxFit.cover, cacheWidth: pixelsDaTela(context, 60))
                             : Container(
                                 width: 60,
                                 height: 60,

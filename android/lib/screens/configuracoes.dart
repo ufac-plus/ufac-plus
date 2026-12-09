@@ -161,7 +161,7 @@ class TelaConfiguracoes extends StatelessWidget {
                           borderRadius: BorderRadius.circular(AppMedidas.raioIcone),
                           child: foto.bytes == null
                               ? IconeQuadrado(icone: Icons.person_rounded, cor: c.navAtivo, fundo: c.navAtivoFundo)
-                              : Image.memory(foto.bytes!, width: 44, height: 44, fit: BoxFit.cover),
+                              : Image.memory(foto.bytes!, width: 44, height: 44, fit: BoxFit.cover, cacheWidth: pixelsDaTela(context, 44)),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -292,6 +292,16 @@ class TelaConfiguracoes extends StatelessWidget {
                     apoio: 'Ajuda a saber quantos usam o app. Nunca envia nome, CPF, matrícula, notas ou saldo',
                     valor: prefs.compartilharMetricas,
                     aoMudar: prefs.definirCompartilharMetricas,
+                  ),
+                  _LinhaAcao(
+                    icone: Icons.privacy_tip_rounded,
+                    titulo: 'Política de privacidade',
+                    apoio: 'O que o app guarda e o que envia',
+                    aoTocar: () => abrirForaDoApp(
+                      context,
+                      Uri.parse(urlPrivacidade),
+                      falha: 'Não consegui abrir o navegador neste celular.',
+                    ),
                   ),
                 ],
               ),

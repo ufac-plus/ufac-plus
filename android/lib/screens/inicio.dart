@@ -159,7 +159,7 @@ class _CartaoIdentificacao extends StatelessWidget {
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(AppMedidas.raioIcone + 2),
                         child: foto != null
-                            ? Image.memory(foto, width: 64, height: 64, fit: BoxFit.cover)
+                            ? Image.memory(foto, width: 64, height: 64, fit: BoxFit.cover, cacheWidth: pixelsDaTela(context, 64))
                             : Container(
                                 width: 64,
                                 height: 64,

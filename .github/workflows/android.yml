@@ -136,7 +136,7 @@ jobs:
 
       - name: Compilar APK oficial
         if: steps.modo.outputs.modo == 'oficial'
-        run: flutter build apk --release --dart-define-from-file=.env.json
+        run: flutter build apk --release --target-platform android-arm,android-arm64 --dart-define-from-file=.env.json
 
       - name: Conferir a assinatura (tem que ser a de sempre)
         if: steps.modo.outputs.modo == 'oficial'

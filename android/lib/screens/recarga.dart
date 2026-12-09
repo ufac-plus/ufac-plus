@@ -109,6 +109,10 @@ class _TelaRecargaState extends State<TelaRecarga> {
                           onLoadStop: (_, _) {
                             if (mounted) setState(() => _carregando = false);
                           },
+                          // O motor da página parou (falta de memória): mostra "Tentar de novo" em vez de fechar o app.
+                          onRenderProcessGone: (_, _) {
+                            if (mounted) setState(() => _falhou = true);
+                          },
                           onReceivedError: (_, pedido, erro) {
                             if (pedido.isForMainFrame == true && erro.type != WebResourceErrorType.CANCELLED && mounted) {
                               setState(() => _falhou = true);

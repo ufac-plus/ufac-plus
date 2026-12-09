@@ -29,7 +29,7 @@ class TelaBoasVindas extends StatelessWidget {
                     const Spacer(),
                     ClipRRect(
                       borderRadius: BorderRadius.circular(AppMedidas.raioCartao),
-                      child: Image.asset('assets/icon/icone.png', width: 84, height: 84),
+                      child: Image.asset('assets/icon/icone.png', width: 84, height: 84, cacheWidth: pixelsDaTela(context, 84)),
                     ),
                     const SizedBox(height: 20),
                     Text('MaisUfac', style: AppTexto.tituloTela),

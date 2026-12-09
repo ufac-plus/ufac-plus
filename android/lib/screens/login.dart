@@ -281,6 +281,11 @@ class _TelaLoginState extends State<TelaLogin> {
                             },
                           ),
                           onLoadStop: _aoTerminarDeCarregar,
+                          // O motor da página parou (falta de memória em celular simples). Sem isto, o Android
+                          // fecha o app inteiro; com isto, aparece "Tentar de novo".
+                          onRenderProcessGone: (_, _) {
+                            if (mounted) setState(() => _falhou = true);
+                          },
                           onReceivedError: (_, pedido, erro) {
                             if (pedido.isForMainFrame == true &&
                                 erro.type != WebResourceErrorType.CANCELLED &&

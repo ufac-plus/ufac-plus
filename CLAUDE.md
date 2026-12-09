@@ -259,7 +259,7 @@ ufac_no_bolso/
 - **Comandos:** sempre de dentro de `android/` (`cd android`), pelo atalho sem espaços **`C:\dev\flutter_sdk\bin\flutter`**.
   - Testes: `flutter test --exclude-tags visual`
   - Prints dos temas: `flutter test test/visual_test.dart --update-goldens --tags visual` (saem em `test/goldens/`)
-  - APK final: `flutter build apk --release --dart-define-from-file=.env.json`
+  - APK final: `flutter build apk --release --target-platform android-arm,android-arm64 --dart-define-from-file=.env.json`
   - **Sem PC:** o robô do GitHub (`.github/workflows/android.yml`) roda os testes e gera o APK a cada push em `android/`. Guia: `docs/compilar-no-github.md`.
   - Instalar por cima: `adb -s <serial> install -r build/app/outputs/flutter-apk/app-release.apk`
 - **`.env.json` (fora do git):** `CONTATO_EMAIL` (valor em `CLAUDE.local.md`), `ATUALIZACOES_REPO` (`ufac-plus/ufac-plus`) e, opcional, `CONTATO_WHATSAPP`. Os valores vão dentro do APK, que é público.

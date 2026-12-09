@@ -41,6 +41,7 @@ const _areasDasAbasProfessor = ['inicio', 'horarios', 'turmas', 'relatorios', 'r
 
 class _CascaState extends State<Casca> with WidgetsBindingObserver {
   int _indice = 0;
+  final _abertas = <int>{};
 
   @override
   void initState() {
@@ -113,15 +114,21 @@ class _CascaState extends State<Casca> with WidgetsBindingObserver {
             const TelaBiblioteca(),
             const TelaRu(),
           ];
+    // Cada aba só é montada na primeira vez que a pessoa a abre: o app abre mais rápido.
+    _abertas.add(_indice);
     return Scaffold(
       body: IndexedStack(
         index: _indice,
         children: [
           for (var i = 0; i < abas.length; i++)
-            AnimatedOpacity(
-              opacity: i == _indice ? 1 : 0,
-              duration: AppMedidas.transicao,
-              child: abas[i],
+            // Aba escondida fica parada: sem animação rodando por trás (bateria e processador).
+            TickerMode(
+              enabled: i == _indice,
+              child: AnimatedOpacity(
+                opacity: i == _indice ? 1 : 0,
+                duration: AppMedidas.transicao,
+                child: _abertas.contains(i) ? abas[i] : const SizedBox.shrink(),
+              ),
             ),
         ],
       ),

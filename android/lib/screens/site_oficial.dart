@@ -28,6 +28,8 @@ class TelaSiteOficial extends StatefulWidget {
 
 class _TelaSiteOficialState extends State<TelaSiteOficial> {
   bool _carregando = true;
+  // Sobe quando o motor da página para: a WebView é recriada do zero, na mesma página.
+  int _versao = 0;
 
   /// Com a senha guardada, a página de login da Ufac que aparecer aqui é preenchida sozinha (uma vez).
   final _entrada = EntradaAutomatica();
@@ -105,6 +107,16 @@ class _TelaSiteOficialState extends State<TelaSiteOficial> {
               child: Stack(
                 children: [
                   InAppWebView(
+                    key: ValueKey(_versao),
+                    // O motor da página parou (falta de memória): recria em vez de deixar o Android fechar o app.
+                    onRenderProcessGone: (_, _) {
+                      if (mounted) {
+                        setState(() {
+                          _versao++;
+                          _carregando = true;
+                        });
+                      }
+                    },
                     initialUrlRequest: URLRequest(url: WebUri(widget.endereco)),
                     initialSettings: InAppWebViewSettings(
                       useShouldOverrideUrlLoading: true,

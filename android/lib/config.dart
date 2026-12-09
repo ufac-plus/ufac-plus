@@ -103,6 +103,9 @@ enum RelatorioProfessor {
 const contatoWhatsapp = String.fromEnvironment('CONTATO_WHATSAPP');
 const contatoEmail = String.fromEnvironment('CONTATO_EMAIL');
 
+// Política de privacidade publicada no site do projeto (a mesma do iPhone).
+const urlPrivacidade = 'https://ufac-plus.github.io/ufac-plus/privacidade.html';
+
 // Repositório público com os APKs ("dono/nome"). Também vem do build.
 const repositorioAtualizacoes = String.fromEnvironment('ATUALIZACOES_REPO');
 

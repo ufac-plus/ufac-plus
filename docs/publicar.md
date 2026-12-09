@@ -29,7 +29,7 @@ O arquivo `.env.json`, na raiz do projeto, fica fora do git:
    ```
 3. Gere o APK:
    ```bash
-   C:\dev\flutter_sdk\bin\flutter build apk --release --dart-define-from-file=.env.json
+   C:\dev\flutter_sdk\bin\flutter build apk --release --target-platform android-arm,android-arm64 --dart-define-from-file=.env.json
    ```
 4. O arquivo sai em `build/app/outputs/flutter-apk/app-release.apk`.
 5. No GitHub, crie uma Release com a etiqueta `v0.2.0` e anexe o APK. Publique só o APK e as notas da versão.

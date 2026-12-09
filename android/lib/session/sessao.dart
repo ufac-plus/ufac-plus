@@ -167,7 +167,17 @@ class Sessao extends ChangeNotifier {
   }
 }
 
-Future<PaginaLida> _lerComWebView(Sistema sistema, String endereco) async {
+/// Fila das leituras escondidas: uma página por vez. Várias WebViews abertas juntas pesam na memória de
+/// celulares simples e podiam fazer o Android fechar o app.
+Future<void> _filaDeLeituras = Future.value();
+
+Future<PaginaLida> _lerComWebView(Sistema sistema, String endereco) {
+  final vez = _filaDeLeituras.then((_) => _lerAgora(sistema, endereco));
+  _filaDeLeituras = vez.then((_) {}, onError: (_) {});
+  return vez;
+}
+
+Future<PaginaLida> _lerAgora(Sistema sistema, String endereco) async {
   // Login automático: no máximo uma tentativa por leitura, só com senha guardada pela pessoa. Uma tentativa
   // que enviou o login nunca é repetida, então a senha não vai duas vezes.
   final login = await Credenciais.instancia.paraLoginAutomatico(eticket: sistema == Sistema.eticket);
@@ -226,7 +236,11 @@ Future<PaginaLida> _umaLeitura(Sistema sistema, String endereco, (String, String
             await controle.loadUrl(urlRequest: URLRequest(url: WebUri(endereco)));
             return;
           }
-          concluir(PaginaLida(ResultadoVerificacao.ativa, await controle.getHtml()));
+          try {
+            concluir(PaginaLida(ResultadoVerificacao.ativa, await controle.getHtml()));
+          } catch (_) {
+            concluir(semResposta()); // a página sumiu enquanto era lida
+          }
         case EstadoPagina.naLogin:
           if (envio == null) {
             concluir(const PaginaLida(ResultadoVerificacao.expirada));
@@ -266,12 +280,24 @@ Future<PaginaLida> _umaLeitura(Sistema sistema, String endereco, (String, String
     onReceivedError: (_, pedido, erro) {
       if (pedido.isForMainFrame == true && erro.type != WebResourceErrorType.CANCELLED) concluir(semResposta());
     },
+    // O motor da página parou (falta de memória em celular simples). Sem isto, o Android fecha o app inteiro.
+    onRenderProcessGone: (_, _) {
+      Registro.instancia.registrar('leitura', {'sistema': sistema.name, 'resultado': 'motor da página parou'});
+      concluir(semResposta());
+    },
   );
   try {
     await webview.run();
     return await fim.future;
+  } catch (e) {
+    // WebView do Android desligada, em atualização ou ausente: vira "sem resposta", nunca um erro solto
+    // que deixaria a tela carregando para sempre.
+    Registro.instancia.registrar('leitura', {'sistema': sistema.name, 'resultado': 'erro ${e.runtimeType}'});
+    return semResposta();
   } finally {
     relogio.cancel();
-    await webview.dispose();
+    try {
+      await webview.dispose();
+    } catch (_) {}
   }
 }

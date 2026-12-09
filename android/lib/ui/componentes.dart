@@ -467,3 +467,8 @@ Future<void> abrirForaDoApp(BuildContext context, Uri endereco, {required String
       ..showSnackBar(SnackBar(content: Text(falha)));
   }
 }
+
+/// Largura em pixels reais para abrir uma imagem do tamanho em que aparece (e não no tamanho do arquivo):
+/// gasta bem menos memória em celular simples.
+int pixelsDaTela(BuildContext context, double largura) =>
+    (largura * MediaQuery.devicePixelRatioOf(context)).ceil();

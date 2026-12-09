@@ -52,6 +52,10 @@ android {
         }
     }
 
+    // O APK sai só para processadores de celular (--target-platform android-arm,android-arm64). Sobra de
+    // plugin para x86_64 faria um Chromebook com Intel escolher x86_64 e fechar: fica de fora.
+    packaging { jniLibs { excludes += "lib/x86_64/**" } }
+
     buildTypes {
         release {
             if (!chaveDoApk.isEmpty) signingConfig = signingConfigs.getByName("release")
