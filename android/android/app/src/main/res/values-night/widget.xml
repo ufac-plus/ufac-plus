@@ -12,4 +12,5 @@
     <color name="widget_chip">#3A2A0A</color>
     <color name="widget_no_chip">#F8C76A</color>
     <color name="widget_verde">#7BD69E</color>
+    <color name="widget_aula_fundo">#1B2A47</color>
 </resources>

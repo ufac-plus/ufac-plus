@@ -3,6 +3,7 @@
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_horarios_descricao"
     android:initialLayout="@layout/widget_horarios"
+    android:previewLayout="@layout/widget_horarios_previa"
     android:minWidth="250dp"
     android:minHeight="250dp"
     android:minResizeWidth="180dp"

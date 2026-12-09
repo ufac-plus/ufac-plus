@@ -4,6 +4,7 @@ import '../data/metricas.dart';
 import '../config.dart';
 import '../data/classroom.dart';
 import '../data/faltas_anotadas.dart';
+import '../data/locais_aulas.dart';
 import '../data/lembrete_aula.dart';
 import '../data/lembrete_devolucao.dart';
 import '../data/lembrete_refeicao.dart';
@@ -58,6 +59,7 @@ Future<void> confirmarSaida(BuildContext context) async {
   await LembreteAula.instancia.cancelar();
   await LembretesDevolucao.instancia.limpar();
   await FaltasAnotadas.instancia.limpar();
+  await LocaisDasAulas.instancia.limpar();
   await RepositorioRu.instancia.limpar();
   RepositorioPortal.instancia.limpar();
   RepositorioProfessor.instancia.limpar();

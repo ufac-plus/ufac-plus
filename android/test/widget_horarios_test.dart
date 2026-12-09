@@ -8,6 +8,7 @@ import 'package:ufac_no_bolso/data/biblioteca.dart';
 import 'package:ufac_no_bolso/data/calendario_academico.dart';
 import 'package:ufac_no_bolso/data/cardapio.dart';
 import 'package:ufac_no_bolso/data/classroom.dart';
+import 'package:ufac_no_bolso/data/locais_aulas.dart';
 import 'package:ufac_no_bolso/data/widget_horarios.dart';
 
 void main() {
@@ -51,6 +52,26 @@ void main() {
     expect(semAulaNoCalendario(DateTime(2027, 2, 9)), 'Carnaval');
     expect(semAulaNoCalendario(DateTime(2027, 2, 16)), isNull);
     expect(semAulaNoCalendario(DateTime(2026, 12, 22)), isNull);
+  });
+
+  test('local digitado pela pessoa vai junto com a aula; sem local, nada', () {
+    final dados = dadosDoWidget(aulas, segunda, localDe: (d) => d == 'Direito Penal' ? 'Bloco B, sala 12' : null);
+    final aulasDoDia = dia(dados, '2026-11-30')['aulas'] as List;
+    expect((aulasDoDia[0] as Map)['l'], 'Bloco B, sala 12');
+    expect((aulasDoDia[1] as Map).containsKey('l'), isFalse);
+  });
+
+  test('locais: guarda, troca, apaga com texto vazio e não diferencia maiúsculas', () async {
+    LocaisDasAulas.semCofre = true;
+    final l = LocaisDasAulas.instancia;
+    await l.definir('Direito Penal', '  Bloco   B,  sala 12 ');
+    expect(l.de('DIREITO PENAL'), 'Bloco B, sala 12');
+    await l.definir('Direito Penal', '');
+    expect(l.de('Direito Penal'), isNull);
+    await l.definir('Direito Civil', 'x' * 60);
+    expect(l.de('Direito Civil')!.length, LocaisDasAulas.tamanhoMaximo);
+    await l.limpar();
+    expect(l.de('Direito Civil'), isNull);
   });
 
   test('cardápio só no dia em que foi lido', () {
