@@ -20,7 +20,7 @@ import java.util.Locale
  * QR e sem saldo.
  *
  * Ordem decidida por Arthur (09/12/2026): a refeição com os alimentos em destaque azul, a próxima aula com
- * o local digitado pela pessoa, e os avisos de livro e atividade.
+ * o horário, e os avisos de livro e atividade.
  */
 class WidgetHorarios : HomeWidgetProvider() {
     private enum class Tamanho { PEQUENO, MEDIO, GRANDE }
@@ -131,7 +131,7 @@ class WidgetHorarios : HomeWidgetProvider() {
         )
     }
 
-    /** Aula em andamento ou a próxima de hoje, com o local digitado pela pessoa. */
+    /** Aula em andamento ou a próxima de hoje, com o horário. */
     private fun aula(v: RemoteViews, dia: JSONObject, minutos: Int) {
         val aulas = dia.optJSONArray("aulas")
         val todas = (0 until (aulas?.length() ?: 0)).map { aulas!!.getJSONObject(it) }
@@ -151,9 +151,7 @@ class WidgetHorarios : HomeWidgetProvider() {
         v.setViewVisibility(R.id.widget_aula_chip, View.VISIBLE)
         v.setTextViewText(R.id.widget_aula_chip, if (agora) "até ${primeira.getString("ate")}" else primeira.getString("h"))
         v.setTextViewText(R.id.widget_aula_titulo, primeira.getString("d"))
-        val horario = "${primeira.getString("h")} às ${primeira.getString("ate")}"
-        val local = primeira.optString("l", "")
-        v.setTextViewText(R.id.widget_aula_texto, if (local.isEmpty()) horario else "$horario · $local")
+        v.setTextViewText(R.id.widget_aula_texto, "${primeira.getString("h")} às ${primeira.getString("ate")}")
     }
 
     /** Avisos em pílulas: livro e atividade primeiro (vêm nessa ordem do app), depois o calendário. */

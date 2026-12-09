@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 
 import 'data/faltas_anotadas.dart';
 import 'data/foto_perfil.dart';
-import 'data/locais_aulas.dart';
 import 'data/metricas.dart';
 import 'data/perfil.dart';
 import 'data/preferencias.dart';
@@ -77,7 +76,6 @@ Future<void> main() async {
         _semTravar('portal', RepositorioPortal.instancia.carregarSalvos),
         _semTravar('biblioteca', RepositorioBiblioteca.instancia.carregarSalvos),
         _semTravar('faltas', FaltasAnotadas.instancia.carregar),
-        _semTravar('locais', LocaisDasAulas.instancia.carregar),
       ]);
     }
   }

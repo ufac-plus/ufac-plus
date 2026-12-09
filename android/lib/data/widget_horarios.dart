@@ -11,7 +11,6 @@ import 'calendario_academico.dart';
 import 'cardapio.dart';
 import 'classroom.dart';
 import 'feriados.dart';
-import 'locais_aulas.dart';
 import 'perfil.dart';
 import 'repositorio_biblioteca.dart';
 import 'repositorio_portal.dart';
@@ -119,7 +118,6 @@ Map<String, Object?> dadosDoWidget(
   CardapioDoDia? cardapio,
   List<EmprestimoHistorico> emprestimos = const [],
   List<Atividade> atividades = const [],
-  String? Function(String disciplina)? localDe,
 }) {
   if (aulas == null) return {'lido': false};
   final dias = <String, Object?>{};
@@ -142,7 +140,6 @@ Map<String, Object?> dadosDoWidget(
             'ini': a.inicioMin,
             'fim': a.fimMin,
             'd': a.disciplina,
-            'l': ?localDe?.call(a.disciplina),
           },
       ],
       'volta': ?_volta(aulas, dia),
@@ -182,7 +179,6 @@ class WidgetHorarios {
       RepositorioRu.instancia.addListener(atualizar);
       RepositorioBiblioteca.instancia.addListener(atualizar);
       AtividadesDaSemana.instancia.addListener(atualizar);
-      LocaisDasAulas.instancia.addListener(atualizar);
     }
     atualizar();
   }
@@ -201,7 +197,6 @@ class WidgetHorarios {
               if (e.comVoce(agora)) e,
         ],
         atividades: professor ? const [] : AtividadesDaSemana.instancia.lista ?? const [],
-        localDe: LocaisDasAulas.instancia.de,
       ),
     );
     if (json == _ultimo) return;

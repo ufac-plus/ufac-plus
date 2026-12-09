@@ -125,7 +125,7 @@
             android:textStyle="bold" />
 
         <TextView
-            android:text="10h20 às 12h · Bloco B, sala 12"
+            android:text="10h20 às 12h"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="end"

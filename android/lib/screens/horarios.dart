@@ -8,7 +8,6 @@ import 'package:share_plus/share_plus.dart';
 
 import '../data/academico.dart';
 import '../data/agenda.dart';
-import '../data/locais_aulas.dart';
 import '../data/repositorio_portal.dart';
 import '../data/repositorio_professor.dart';
 import '../theme/app_cores.dart';
@@ -96,12 +95,27 @@ class _TelaHorariosState extends State<TelaHorarios> {
             child: EstadoVazio(icone: Icons.event_available_rounded, titulo: 'Sem aula neste dia'),
           )
         else
-          for (final a in aulas) _CartaoAula(aula: a),
-        if (todas != null && todas.isNotEmpty && !professor)
-          Text(
-            'Toque numa aula para dizer onde ela é. O portal não informa a sala.',
-            style: AppTexto.apoio.copyWith(color: c.secundario),
-          ),
+          for (final a in aulas)
+            Cartao(
+              child: Row(
+                children: [
+                  IconeQuadrado(icone: Icons.schedule_rounded, cor: c.navAtivo, fundo: c.navAtivoFundo),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(a.disciplina, style: AppTexto.corpoForte),
+                        Text(
+                          '${formatarHoraMin(a.inicioMin)} às ${formatarHoraMin(a.fimMin)}',
+                          style: AppTexto.apoio.copyWith(color: c.secundario),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
         if (todas != null && todas.isNotEmpty)
           BotaoContorno(
             texto: 'Adicionar à agenda',
@@ -143,90 +157,6 @@ Future<void> _adicionarAAgenda(BuildContext context, List<Aula> aulas) async {
   }
   // Sem o fim do período no portal, as aulas repetem por 4 meses.
   if (ics.prazoPadrao) avisar('As aulas se repetem por 4 meses, porque o portal não informa o fim do período.');
-}
-
-/// Uma aula do dia. Tocar abre "Onde é a aula?": o local aparece aqui e no widget.
-class _CartaoAula extends StatelessWidget {
-  const _CartaoAula({required this.aula});
-
-  final Aula aula;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cores;
-    return ListenableBuilder(
-      listenable: LocaisDasAulas.instancia,
-      builder: (context, _) {
-        final local = LocaisDasAulas.instancia.de(aula.disciplina);
-        final horario = '${formatarHoraMin(aula.inicioMin)} às ${formatarHoraMin(aula.fimMin)}';
-        return Semantics(
-          button: true,
-          hint: 'Toque para dizer onde é a aula',
-          child: Cartao(
-            aoTocar: () => _perguntarLocal(context, aula.disciplina, local),
-            child: Row(
-              children: [
-                IconeQuadrado(icone: Icons.schedule_rounded, cor: c.navAtivo, fundo: c.navAtivoFundo),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(aula.disciplina, style: AppTexto.corpoForte),
-                      Text(
-                        local == null ? horario : '$horario · $local',
-                        style: AppTexto.apoio.copyWith(color: c.secundario),
-                      ),
-                    ],
-                  ),
-                ),
-                Icon(
-                  local == null ? Icons.add_location_alt_rounded : Icons.edit_location_alt_rounded,
-                  color: c.secundario,
-                  size: 22,
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-Future<void> _perguntarLocal(BuildContext context, String disciplina, String? atual) async {
-  final campo = TextEditingController(text: atual ?? '');
-  final novo = await showDialog<String>(
-    context: context,
-    builder: (dialogo) => AlertDialog(
-      title: const Text('Onde é a aula?'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(disciplina, style: AppTexto.apoio),
-          const SizedBox(height: 12),
-          TextField(
-            controller: campo,
-            autofocus: true,
-            maxLength: LocaisDasAulas.tamanhoMaximo,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(hintText: 'Bloco B, sala 12'),
-            onSubmitted: (t) => Navigator.of(dialogo).pop(t),
-          ),
-          Text('Fica só neste celular. Aparece aqui e no widget.', style: AppTexto.apoio),
-        ],
-      ),
-      actions: [
-        if (atual != null) TextButton(onPressed: () => Navigator.of(dialogo).pop(''), child: const Text('Apagar')),
-        TextButton(onPressed: () => Navigator.of(dialogo).pop(), child: const Text('Cancelar')),
-        TextButton(onPressed: () => Navigator.of(dialogo).pop(campo.text), child: const Text('Salvar')),
-      ],
-    ),
-  );
-  // Espera o diálogo terminar de fechar antes de descartar o campo.
-  WidgetsBinding.instance.addPostFrameCallback((_) => campo.dispose());
-  if (novo != null) await LocaisDasAulas.instancia.definir(disciplina, novo);
 }
 
 class _ChipDia extends StatelessWidget {
