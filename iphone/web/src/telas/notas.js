@@ -1,8 +1,9 @@
-import { ler } from '../lib/armazenamento.js';
+import { apagar, ler } from '../lib/armazenamento.js';
 import { atualizarNotas, atualizarSemestre, listaDeSemestres, precisaLer, semestreEmCache } from '../lib/dados.js';
 import { exameDaDisciplina, formatarNota, semestreCurto, situacaoApresentavel, situacaoFaltas, totalDaNota } from '../lib/dominio/academico.js';
-import { faltasCombinadas, sugestaoDeFaltas, totalAnotado } from '../lib/dominio/faltasAnotadas.js';
-import { dataISO, deDataISO, formatarDataCurta, rotuloAtualizado } from '../lib/dominio/formatos.js';
+import { encontrosDaDisciplina, encontrosQueCabem, faltasCombinadas, faltasQueCabem, frasePlanoDeFaltas, sugestaoDeFaltas, totalAnotado } from '../lib/dominio/faltasAnotadas.js';
+import { juntarNovidades, temNovidade } from '../lib/dominio/novidadesNotas.js';
+import { dataISO, deDataISO, formatarDataCurta, formatarPercentual, rotuloAtualizado } from '../lib/dominio/formatos.js';
 import { anotacoesDe, anotarFalta, lerAnotacoes, lerTodasAnotacoes, MAXIMO_POR_DIA, removerFalta } from '../lib/faltasAnotadas.js';
 import { abrirFolha, anunciar, avisar, barraCompacta, botaoRedondo, cabecalho, cru, html, ic, montar, notaRodape, remontar, puxarParaAtualizar, vazio } from '../ui/componentes.js';
 import { expirado, faixaExpirada, faixaFalha, fraseDeFalha } from './comum.js';
@@ -11,7 +12,7 @@ import { expirado, faixaExpirada, faixaFalha, fraseDeFalha } from './comum.js';
  * Faltas do portal juntas com as anotadas pelo aluno (professores que fazem a chamada no papel e só lançam no fim).
  * Vale o maior dos dois números, para nunca contar a mesma falta duas vezes.
  */
-function blocoFaltas(d, i, anotacoes, podeAnotar) {
+function blocoFaltas(d, i, anotacoes, podeAnotar, aulas) {
   const c = faltasCombinadas(d.faltas, anotacoes);
   const botao = podeAnotar
     ? html`<button class="botao claro pequeno tocavel anotar-falta" data-acao="anotar" data-valor="${i}" aria-label="${c?.anotadas ? 'Anotar ou ver faltas anotadas' : 'Anotar falta'} em ${d.disciplina}">${ic('mais')}<span>${c?.anotadas ? 'Faltas anotadas' : 'Anotar falta'}</span></button>`
@@ -24,6 +25,11 @@ function blocoFaltas(d, i, anotacoes, podeAnotar) {
   const detalhe = s.estimado
     ? 'Estimativa: não consegui ler a carga horária desta disciplina.'
     : `Frequência ${s.frequencia}% · carga de ${s.cargaHoraria} h · a ${s.permitidas + 1}ª falta reprova`;
+  // Planejador (só no semestre atual): quantas faltas ainda cabem e, pelos Horários, quantos dias de aula isso dá.
+  // Disciplina já encerrada no portal (aprovado, reprovado, dispensa…): não há mais faltas a planejar.
+  const encerrada = /aprovad|reprovad|dispens|aproveitad|trancad|cancelad/i.test(String(d.situacao ?? ''));
+  const restantes = podeAnotar && !encerrada ? faltasQueCabem(s) : null;
+  const plano = frasePlanoDeFaltas(restantes, encontrosQueCabem(restantes, encontrosDaDisciplina(aulas, d.disciplina, new Date())));
   const origem = !c.anotadas
     ? ''
     : html`<div class="origem-faltas">
@@ -35,6 +41,7 @@ function blocoFaltas(d, i, anotacoes, podeAnotar) {
   return html`<div style="margin-top:10px"><div class="linha"><span class="apoio cresce">${texto}</span>${s.nivel !== 'tranquilo' ? html`<span class="selo ${s.nivel === 'limite' ? 'perigo' : ''}">${s.nivel === 'limite' ? 'Passou do limite' : 'Perto do limite'}</span>` : ''}</div>
     <div class="barra-faltas ${s.nivel}" role="meter" aria-valuemin="0" aria-valuemax="${s.permitidas + 1}" aria-valuenow="${s.faltas}" aria-valuetext="${s.faltas} faltas de ${s.permitidas} permitidas${s.estimado ? ', estimativa' : `, frequência ${s.frequencia}%`}" aria-label="Faltas"><div style="width:${largura}%"></div></div>
     <div class="apoio" style="margin-top:6px">${detalhe}</div>
+    ${plano ? html`<div class="plano-faltas" style="margin-top:8px"><div>${plano}</div><div class="apoio">É uma estimativa: vale o que o professor lançar no portal.</div></div>` : ''}
     ${origem}
     ${botao ? html`<div style="margin-top:10px">${botao}</div>` : ''}</div>`;
 }
@@ -125,7 +132,7 @@ function folhaAnotar(d, semestre, aulas, aoMudar) {
 /** "(50.00%)" do portal vira "50%"; "(12,50%)" fica "12,5%". */
 const pesoCurto = (peso) => {
   const p = String(peso).replace(/[()]/g, '').trim();
-  return p.includes('%') ? p.replace(/(\d+)[.,](\d*?)0*%/, (_, i, d) => (d ? `${i},${d}%` : `${i}%`)) : `(${p})`;
+  return p.includes('%') ? formatarPercentual(p) : `(${p})`;
 };
 
 /** Nota mínima no exame, com a regra citada. Só fala da nota: aprovação e reprovação quem diz é o portal. */
@@ -181,6 +188,17 @@ export default async function notas(tela, { ir, acoes }) {
   let escolhido = null; // null = semestre atual
   // Semestres sendo lidos agora (null = o atual): o atual e um anterior podem correr juntos.
   const lendo = new Set();
+  // Notas novas desde a última leitura: destacadas nesta visita e apagadas do aviso da Início (a pessoa já viu).
+  let destacadas = (await ler('novidadesNotas')) ?? null;
+  await apagar('novidadesNotas');
+  async function verNovidades() {
+    if (!tela.isConnected) return; // saiu de Notas antes de a leitura terminar: a faixa da Início avisa
+    const novas = await ler('novidadesNotas');
+    if (!novas) return;
+    destacadas = juntarNovidades(destacadas, novas.semestre, novas.disciplinas);
+    await apagar('novidadesNotas');
+    if (novas.disciplinas.length) anunciar(novas.disciplinas.length === 1 ? `Nota nova em ${novas.disciplinas[0]}` : `Notas novas em ${novas.disciplinas.length} disciplinas`);
+  }
 
   async function desenhar() {
     const cache = await ler('notas');
@@ -189,6 +207,7 @@ export default async function notas(tela, { ir, acoes }) {
     const vazioAinda = escolhido ? { semestre: escolhido, atual: false } : null;
     const s = n ?? vazioAinda;
     const anotadas = await lerTodasAnotacoes();
+    const aulas = (await ler('horarios'))?.aulas ?? [];
     remontar(tela.querySelector('.pilha'), html`
       ${cabecalho({ titulo: 'Notas', sub: s ? html`${seletorSemestre(semestres, s)}${n?.lidoEm ? ` · ${rotuloAtualizado(n.lidoEm)}` : ''}` : 'Semestre atual', acoes: botaoRedondo('menu', 'Menu', 'menu') })}
       ${(await expirado('portal')) ? faixaExpirada('portal') : ''}
@@ -200,10 +219,10 @@ export default async function notas(tela, { ir, acoes }) {
           : n.disciplinas.map((d, i) => html`
             <section class="cartao">
               <button class="linha tocavel" style="width:100%;text-align:left" data-acao="abrir" data-valor="${i}" aria-expanded="${aberta === i}">
-                <div class="cresce"><div class="forte">${d.disciplina}</div><div class="apoio">${situacaoApresentavel(d.situacao)}</div></div>
+                <div class="cresce"><div class="forte">${d.disciplina}</div><div class="apoio">${situacaoApresentavel(d.situacao)}</div>${n.atual && destacadas?.semestre === n.semestre && temNovidade(destacadas, d.disciplina) ? html`<div style="margin-top:6px"><span class="selo">Nota nova</span></div>` : ''}</div>
                 <div style="text-align:right"><div class="rotulo">Média</div><div class="media-valor">${d.media || '—'}</div></div>
               </button>
-              ${blocoFaltas(d, i, anotacoesDe(anotadas, n.semestre, d.disciplina), n.atual)}
+              ${blocoFaltas(d, i, anotacoesDe(anotadas, n.semestre, d.disciplina), n.atual, aulas)}
               ${aberta === i
                 ? html`<table class="tabela-notas">${d.notas.map((nota) => html`<tr><td>${nota.rotulo}${nota.peso ? html` <span class="apoio">${pesoCurto(nota.peso)}</span>` : ''}</td><td>${totalDaNota(nota) || '—'}</td></tr>`)}
                     ${d.resumo.map((r) => html`<tr class="${/m[ée]dia final/i.test(r.rotulo) ? 'final' : ''}"><td>${r.rotulo}</td><td>${r.valor || '—'}</td></tr>`)}</table>
@@ -256,7 +275,10 @@ export default async function notas(tela, { ir, acoes }) {
     await desenhar();
     try {
       if (alvo) await atualizarSemestre(alvo);
-      else await atualizarNotas();
+      else {
+        await atualizarNotas();
+        await verNovidades();
+      }
     } catch (e) {
       // A pessoa pode ter trocado de semestre enquanto este era lido: a frase é só do que está na tela.
       if (alvo === escolhido) falha = fraseDeFalha(e, 'o Portal', semestreEmCache(await ler('notas'), alvo)?.lidoEm);

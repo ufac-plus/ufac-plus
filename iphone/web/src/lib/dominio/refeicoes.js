@@ -73,6 +73,13 @@ export function refeicaoRepetida(c, id) {
   return lido.getHours() * 60 + lido.getMinutes() < r.inicioMin;
 }
 
+/**
+ * Texto de cada refeição para a notificação do service worker (que não importa módulos): a mesma limpeza da tela do RU.
+ * Fica vazio quando não há cardápio ou quando ele pode ser o de ontem; aí a notificação usa a frase genérica.
+ */
+export const textosParaAviso = (c) =>
+  Object.fromEntries(REFEICOES.map((r) => [r.id, refeicaoRepetida(c, r.id) ? '' : itensDoCardapio(c?.textos?.[r.id]).join(', ')]));
+
 export const AVISO_REPETIDO = 'Igual ao de ontem; o eTICKET pode ainda não ter atualizado.';
 
 /** Vale ler de novo se não há cardápio de hoje, se falta alguma refeição ou se alguma ainda pode ser a de ontem. */

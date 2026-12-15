@@ -4,10 +4,12 @@ import { enderecoDaUltimaPagina, lerPagina, marcarExpirado, pedir, tentarReentra
 import { apagar, gravar, ler } from './armazenamento.js';
 import { caminhos } from './config.js';
 import { lerEticketCardapio, lerEticketInicio, lerHistoricoRecargas, lerHistoricoRefeicoes } from './extratores/eticket.js';
-import { diagnosticoPagina, lerCargaHoraria, lerEnderecoComunicacoes, lerEnderecoMaisRelatorios, lerHorarios, lerIdentificacao, lerIdInterno, lerNotasDaDisciplina, lerSemestresDeNotas } from './extratores/portal.js';
+import { diagnosticoPagina, lerCargaHoraria, mensagemDoPortal, lerEnderecoComunicacoes, lerEnderecoMaisRelatorios, lerHorarios, lerIdentificacao, lerIdInterno, lerNotasDaDisciplina, lerSemestresDeNotas } from './extratores/portal.js';
 import { lerAulasDoMes, lerDetalheTurma, lerMesesAgenda, lerNomeProfessor, lerTurmasProfessor } from './extratores/professor.js';
 import { registrar, semParametros } from './registro.js';
-import { cardapioPendente, cardapioValeEm, itensDoCardapio } from './dominio/refeicoes.js';
+import { cardapioPendente, cardapioValeEm, itensDoCardapio, textosParaAviso } from './dominio/refeicoes.js';
+import { disciplinasComNovidade, juntarNovidades } from './dominio/novidadesNotas.js';
+import { ehPeriodoEspecial } from './dominio/academico.js';
 
 const agoraISO = () => new Date().toISOString();
 const INTERVALO_MIN = 15 * 60 * 1000;
@@ -68,6 +70,7 @@ export async function atualizarCardapio({ forcar = false } = {}) {
   // Guarda os textos do último dia anterior: num dia novo, texto igual ao de ontem lido cedo pode ser o de ontem.
   const anterior = atual && !cardapioValeEm(atual, new Date()) ? { lidoEm: atual.lidoEm, textos: atual.textos } : atual?.anterior;
   const c = { lidoEm: agoraISO(), textos, fonte, ...(anterior ? { anterior } : {}) };
+  c.aviso = textosParaAviso(c); // já limpo para a notificação do service worker
   await gravar('cardapio', c);
   return c;
 }
@@ -235,12 +238,21 @@ export async function atualizarNotas() {
   const salvo = await ler('notas');
   const disciplinas = await lerDisciplinas(lista.disciplinas, salvo?.disciplinas ?? []);
   if (!disciplinas) return null;
-  return mudarNotas((agora) => {
+  let novas = [];
+  const notas = await mudarNotas((agora) => {
+    // Nota nova desde a última leitura (a primeira leitura e um semestre novo nunca contam).
+    novas = disciplinasComNovidade(agora, { semestre: lista.semestre, disciplinas });
     // Pode ter ganhado um semestre anterior enquanto este era lido.
     const anteriores = { ...(agora?.anteriores ?? {}) };
     delete anteriores[lista.semestre];
     return { semestre: lista.semestre, disciplinas, lidoEm: agoraISO(), semestres, anteriores };
   });
+  // Fica até a pessoa abrir Notas: a Início mostra a faixa e Notas destaca a disciplina.
+  const pendentes = await ler('novidadesNotas');
+  if (novas.length || (pendentes && pendentes.semestre !== lista.semestre)) {
+    await gravar('novidadesNotas', juntarNovidades(pendentes, lista.semestre, novas));
+  }
+  return notas;
 }
 
 /** Um semestre já encerrado, só quando a pessoa o escolhe (ou puxa para atualizar nele). */
@@ -259,6 +271,18 @@ export async function atualizarSemestre(nome) {
   return { ...s, atual: false };
 }
 
+// Relatórios presos ao "Período de Matrícula": no período especial (DPLE) o Portal pode não gerá-los.
+const RELATORIOS_DA_MATRICULA = new Set(['atestadoMatricula', 'comprovanteMatricula', 'solicitacaoMatricula']);
+
+async function fraseDoPdfQueFalhou(acao, mensagem) {
+  if (mensagem) return `O Portal não gerou o PDF: “${mensagem}”`;
+  const ident = await ler('identificacao');
+  if (RELATORIOS_DA_MATRICULA.has(acao) && ehPeriodoEspecial(ident?.semestre)) {
+    return `O Portal não gerou este PDF. Ele já está no período de matrícula ${ident.semestre}, e você pode não ter matrícula nele.`;
+  }
+  return 'O Portal não gerou o PDF agora. Tente de novo.';
+}
+
 /** PDF de um relatório, como Blob. Null se a sessão do portal caiu. */
 export async function baixarRelatorio(acao) {
   const id = await idInterno();
@@ -272,8 +296,11 @@ export async function baixarRelatorio(acao) {
   }
   const tipo = r.resposta.headers.get('Content-Type') ?? '';
   if (!tipo.includes('pdf')) {
-    registrar('leitura', { o: 'PDF', relatorio: acao, status: r.status, tipo, foiPara: semParametros(r.urlFinal) });
-    throw new ErroLeitura('O Portal não gerou o PDF agora. Tente de novo.');
+    const pagina = tipo.includes('html') ? await r.resposta.text().catch(() => '') : '';
+    const mensagem = mensagemDoPortal(pagina);
+    // Só a forma da resposta vai para o registro; a mensagem do Portal fica na tela de quem pediu.
+    registrar('leitura', { o: 'PDF', relatorio: acao, status: r.status, tipo, foiPara: semParametros(r.urlFinal), comMensagem: !!mensagem });
+    throw new ErroLeitura(await fraseDoPdfQueFalhou(acao, mensagem));
   }
   return r.resposta.blob();
 }

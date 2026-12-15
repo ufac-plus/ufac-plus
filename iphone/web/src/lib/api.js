@@ -1,6 +1,7 @@
 // Cliente do Worker. A sessão da Ufac é um texto cifrado que só o Worker abre; aqui ela só é guardada.
 import { apagar, gravar, ler } from './armazenamento.js';
 import { caminhos, WORKER_URL } from './config.js';
+import { conferirGeracao, geracaoAtual } from './geracao.js';
 import { classificar } from './regras.js';
 import { registrar, semParametros } from './registro.js';
 
@@ -24,6 +25,7 @@ export const LIMITE_PADRAO = 25000;
  */
 export async function pedir(sistema, caminho, { metodo = 'GET', formulario, xhr = false, accept, semSessao = false, novaBiblioteca = false, limite = LIMITE_PADRAO } = {}) {
   const raiz = sistema === 'eticket' ? 'eticket' : 'portal';
+  const geracao = geracaoAtual();
   const cabecalhos = {};
   const sessao = semSessao ? null : await ler('sessao');
   if (sessao) cabecalhos['X-Sessao'] = sessao;
@@ -43,6 +45,7 @@ export async function pedir(sistema, caminho, { metodo = 'GET', formulario, xhr 
     registrar('rede', { sistema, metodo, caminho: semParametros(caminho), erro: e?.name === 'TimeoutError' || e?.name === 'AbortError' ? 'tempo esgotado no app' : 'sem conexão com o Worker', online: navigator.onLine, ms: Date.now() - t0 });
     throw new SemConexao('Sem conexão');
   }
+  conferirGeracao(geracao); // saiu da conta enquanto esperava: não grava a sessão de quem saiu
   // 504: o Worker desistiu de esperar a Ufac.
   if (resposta.status === 504 || resposta.status === 502) {
     registrar('rede', { sistema, metodo, caminho: semParametros(caminho), status: resposta.status, tentativas: resposta.headers.get('X-Tentativas') ?? '', ms: Date.now() - t0 });
@@ -66,6 +69,7 @@ export const definirReentrada = (fn) => (reentrada = fn);
 export const tentarReentrar = async (sistema) => (reentrada ? reentrada(sistema) : false);
 
 export async function lerPagina(sistema, caminho, opcoes, jaReentrou = false) {
+  const geracao = geracaoAtual();
   const r = await pedir(sistema, caminho, opcoes);
   ultimoEndereco = r.urlFinal;
   // Sessão caída: tenta entrar sozinho uma vez e pede a página de novo; senão, marca como encerrada.
@@ -99,6 +103,7 @@ export async function lerPagina(sistema, caminho, opcoes, jaReentrou = false) {
     registrar('rede', { sistema, caminho: semParametros(caminho), erro: 'a página parou no meio' });
     throw new SemConexao('A página parou no meio');
   }
+  conferirGeracao(geracao);
   // Às vezes o Portal entrega o formulário de login com 200 no próprio endereço pedido.
   if (sistema !== 'eticket' && /j_security_check|name="j_password"/.test(texto)) {
     registrar('sessao', { sistema, caminho: semParametros(caminho), detalhe: 'formulário de login com 200' });
@@ -106,6 +111,7 @@ export async function lerPagina(sistema, caminho, opcoes, jaReentrou = false) {
   }
   if (sistema !== 'eticket') await apagar('portalPedeSenha');
   await marcarExpirado(sistema, false);
+  conferirGeracao(geracao); // quem lê grava logo em seguida (saldo, QR, matrícula)
   return texto;
 }
 

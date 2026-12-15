@@ -89,11 +89,18 @@ async function aviso(t, r, dados = {}) {
   if (t === 'refeicao') {
     const [nome, ini] = REFEICOES[r] ?? ['Refeição', 0];
     const c = await lerDoBanco('cardapio');
-    const texto = c && mesmoDia(new Date(c.lidoEm), agora) ? (c.textos?.[r] ?? '') : '';
-    const itens = texto && !/não informado|indisponível/i.test(texto) ? texto.replace(/\.$/, '') : '';
+    const deHoje = c && mesmoDia(new Date(c.lidoEm), agora);
+    // c.aviso já vem limpo pelo app (mesma limpeza da tela do RU, vazio se puder ser o cardápio de ontem).
+    // Cardápio salvo por versão antiga, sem c.aviso: só tira o hífen do começo de cada linha e as despedidas.
+    let itens = '';
+    if (deHoje && c.aviso) itens = String(c.aviso[r] ?? '');
+    else if (deHoje) {
+      const texto = String(c.textos?.[r] ?? '');
+      itens = /não informado|indisponível/i.test(texto) ? '' : texto.split(/\r?\n/).map((l) => l.replace(/^[\s\-–—•*·]+/, '').trim()).filter((l) => l && !/^bo[am]\s/i.test(l)).join(', ').replace(/\.$/, '');
+    }
     return {
       titulo: `${nome} no RU às ${hora(ini)}`,
-      corpo: itens || 'O cardápio ainda não saiu no eTICKET. Toque para conferir.',
+      corpo: itens.slice(0, 200) || 'O cardápio ainda não saiu no eTICKET. Toque para conferir.',
       url: `/#/ru/${r}`,
       tag: `refeicao-${r}`,
     };

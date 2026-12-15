@@ -9,6 +9,10 @@ const JANELA_MIN = 5; // o Cron roda a cada 5 minutos
 const VALIDADE_S = 60 * 24 * 3600; // inscrição abandonada some em 60 dias
 const TIPOS = new Set(['aula', 'refeicao', 'classroom']);
 const MAX_EVENTOS = 200;
+const MAX_PAUSAS = 40;
+// Recesso e férias inteiros cabem numa pausa só (o de 23/12/2026 a 15/02/2027 tem 55 dias). Até a versão que
+// mandava só feriados, o limite era 2 dias: o iPhone continua mandando pedaços de até 2 dias, que valem aqui também.
+const PAUSA_MAX_MIN = 60 * 1440;
 
 export async function chaveDe(endpoint) {
   const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(endpoint)));
@@ -25,14 +29,15 @@ export function validarAgenda(a) {
   const unicos = (Array.isArray(a?.unicos) ? a.unicos : [])
     .filter((e) => Number.isInteger(e?.em) && TIPOS.has(e.t) && referenciaValida(e.r))
     .map(({ em, t, r }) => ({ em, t, r }));
-  // Feriados em que não há aula: intervalos [de, ate) em minutos absolutos UTC.
+  // Intervalos [de, ate) em minutos absolutos UTC. Feriado (sem `t`): sem aviso de aula nem de refeição.
+  // Recesso e férias (t: 'ferias'): só sem aviso de aula; o RU pode abrir e o app não afirma nada.
   const pausas = (Array.isArray(a?.pausas) ? a.pausas : [])
-    .filter((p) => Number.isInteger(p?.de) && Number.isInteger(p?.ate) && p.ate > p.de && p.ate - p.de <= 2 * 1440)
-    .map(({ de, ate }) => ({ de, ate }));
+    .filter((p) => Number.isInteger(p?.de) && Number.isInteger(p?.ate) && p.ate > p.de && p.ate - p.de <= PAUSA_MAX_MIN)
+    .map(({ de, ate, t }) => (t === 'ferias' ? { de, ate, t } : { de, ate }));
   return {
     semanais: semanais.slice(0, MAX_EVENTOS),
     unicos: unicos.slice(0, MAX_EVENTOS),
-    pausas: pausas.slice(0, 40),
+    pausas: pausas.slice(0, MAX_PAUSAS),
     // Aviso de edital novo de monitoria na Prograd: só sim ou não.
     monitoria: a?.monitoria === true,
   };
@@ -57,9 +62,14 @@ export function eventosNaJanela(agenda, fimMs) {
   const achados = [];
   for (const e of agenda.unicos) if (e.em > fimMin - JANELA_MIN && e.em <= fimMin) achados.push(e);
   const semanaFim = minutoDaSemana(fimMs);
-  const emFeriado = (agenda.pausas ?? []).some((p) => fimMin >= p.de && fimMin < p.ate);
+  const pausasAgora = (agenda.pausas ?? []).filter((p) => fimMin >= p.de && fimMin < p.ate);
+  const emFeriado = pausasAgora.some((p) => p.t !== 'ferias');
+  const emFerias = pausasAgora.length > 0;
   for (const e of agenda.semanais) {
-    if (e.t === 'aula' && emFeriado) continue;
+    // Feriado: sem aviso de aula nem de refeição. Clientes antigos só mandavam pausas com aviso de aula: continua valendo.
+    // Recesso e férias: só sem aviso de aula.
+    if (emFeriado && (e.t === 'aula' || e.t === 'refeicao')) continue;
+    if (emFerias && e.t === 'aula') continue;
     const distancia = (semanaFim - e.m + MINUTOS_SEMANA) % MINUTOS_SEMANA;
     if (distancia < JANELA_MIN) achados.push(e);
   }

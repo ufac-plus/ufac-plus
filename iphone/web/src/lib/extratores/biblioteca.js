@@ -33,10 +33,13 @@ export function lerResultadoAcervo(pagina) {
 /** "Título: subtítulo", como no Android. */
 export const tituloCompleto = (t) => (t.subtitulo ? `${t.titulo}: ${t.subtitulo}` : t.titulo);
 
-/** "03/10/2026 14:05:11" (ou ISO "2026-10-03...") vira texto ISO (hora local). Null se vier vazio ou em outro formato. */
+/**
+ * "03/10/2026 14:05:11" (histórico), "03/10/2026 às 14:05" (Renovação) ou ISO "2026-10-03..." vira texto ISO
+ * (hora local). Null se vier vazio ou em outro formato.
+ */
 function dataHora(texto) {
-  const s = String(texto ?? '').trim();
-  const m = /^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2}))?/.exec(s);
+  const s = limpo(String(texto ?? ''));
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(?:às\s+)?(\d{2}):(\d{2}))?/.exec(s);
   if (m) return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]), Number(m[4] ?? 0), Number(m[5] ?? 0)).toISOString();
   const iso = /^(\d{4})-(\d{2})-(\d{2})(?:[T\s](\d{2}):(\d{2}))?/.exec(s);
   if (iso) return new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]), Number(iso[4] ?? 0), Number(iso[5] ?? 0)).toISOString();
@@ -51,7 +54,9 @@ export function ehRequisicaoIncompleta(pagina, urlFinal = '') {
 
 /**
  * Histórico de empréstimos (usuario/emprestimo/gridhistorico.action). O site responde JSON; pelo navegador ele
- * pode chegar dentro de um <pre>. Cada item: { titulo, retiradaEm, devolucaoEm } (devolucaoEm null = ainda emprestado).
+ * pode chegar dentro de um <pre>. Cada item: { titulo, retiradaEm, devolucaoEm }. devolucaoEm é o dataEntrega do
+ * site: o PRAZO enquanto o livro está com a pessoa (mesmo vencido) e a devolução depois. Quem separa os dois é a
+ * Renovação (ver lib/dominio/biblioteca.js).
  * Null se não der para ler.
  */
 export function lerHistoricoBiblioteca(resposta) {
@@ -77,6 +82,44 @@ export function lerHistoricoBiblioteca(resposta) {
     if (!nome || !retiradaEm) continue;
     // "Título /" fica sem a barra solta do fim.
     lista.push({ titulo: nome.replace(/\s*\/\s*$/, ''), retiradaEm, devolucaoEm: dataHora(r?.dataEntrega) });
+  }
+  return lista;
+}
+
+/**
+ * Página Renovação (usuario/renovacao/emprestimos.action): os livros que estão com a pessoa, inclusive os
+ * atrasados. Cada um: { titulo, retiradaEm, prazoEm, atrasado }. Sem empréstimo ativo o site volta para o Meu
+ * Espaço, e isso é lista vazia. Null se for outra página (login, erro).
+ */
+export function lerRenovacao(pagina) {
+  const doc = parse(pagina);
+  if (doc.querySelector('input[type="password"]')) return null;
+  const tabela = doc.querySelector('table.renovacao');
+  if (!tabela) {
+    const meuEspaco = [...doc.querySelectorAll('[onclick]')].some((e) =>
+      (e.getAttribute('onclick') ?? '').includes('/biblioteca/usuario/renovacao/emprestimos.action'),
+    );
+    return meuEspaco ? [] : null;
+  }
+  const titulos = [...tabela.querySelectorAll('thead th')].map((th) => limpo(th.textContent).toLowerCase());
+  const coluna = (trecho) => titulos.findIndex((t) => t.includes(trecho));
+  const iTitulo = coluna('título');
+  const iRetirada = coluna('retirada');
+  const iDevolucao = coluna('devolu');
+  if (iTitulo < 0 || iRetirada < 0) return null;
+  const celula = (cels, i) => (i < 0 || i >= cels.length ? null : ouNulo(cels[i].textContent));
+  const lista = [];
+  for (const tr of tabela.querySelectorAll('tbody tr')) {
+    const cels = filhos(tr, 'td');
+    const titulo = celula(cels, iTitulo);
+    const retiradaEm = dataHora(celula(cels, iRetirada));
+    if (!titulo || !retiradaEm) continue;
+    lista.push({
+      titulo,
+      retiradaEm,
+      prazoEm: dataHora(celula(cels, iDevolucao)),
+      atrasado: !!tr.querySelector('.atrasado-devolucao') || (tr.getAttribute('title') ?? '').toLowerCase().includes('atrasad'),
+    });
   }
   return lista;
 }

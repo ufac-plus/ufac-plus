@@ -195,3 +195,30 @@ describe('Proex e horas complementares', async () => {
     expect(infoHorasComplementares({ titulo: 'Seleção de monitores com carga horária de 12 horas semanais', descricao: '' })).toMatchObject({ horas: null });
   });
 });
+
+describe('lista vazia com filtros (QA de 15/12/2026)', async () => {
+  const { semEditaisNoFiltro } = await import('../src/lib/editais.js');
+  const base = { nome: 'Prograd', ano: 2026, outras: ['Proaes', 'Proex'] };
+  test('dois filtros juntos: a mensagem fala da combinação, não diz que não há edital com horas', () => {
+    const m = semEditaisNoFiltro({ ...base, horas: true, monitoria: true, comHoras: 3, deMonitoria: 2 });
+    expect(m.titulo).toBe('Nenhum edital de monitoria com horas complementares');
+    expect(m.texto).toBe('Há 3 editais com horas complementares e 2 de monitoria, mas nenhum com os dois. Desligue um dos filtros.');
+    expect(m.sugerirOutras).toBe(false);
+  });
+  test('dois filtros, nenhum edital em nenhum dos dois', () => {
+    const m = semEditaisNoFiltro({ ...base, horas: true, monitoria: true, comHoras: 0, deMonitoria: 0 });
+    expect(m.texto).toBe('A Prograd não tem edital de monitoria nem com horas complementares em 2026.');
+  });
+  test('um filtro só: como antes', () => {
+    expect(semEditaisNoFiltro({ ...base, horas: true, monitoria: false, comHoras: 0, deMonitoria: 1 })).toEqual({
+      titulo: 'Nenhum edital com horas complementares agora',
+      texto: 'A Prograd não tem edital assim em 2026. Veja a Proaes e a Proex.',
+      sugerirOutras: true,
+    });
+    expect(semEditaisNoFiltro({ ...base, horas: false, monitoria: true, comHoras: 1, deMonitoria: 0 })).toEqual({
+      titulo: 'Nenhum edital de monitoria agora',
+      texto: 'A Prograd não tem edital assim em 2026.',
+      sugerirOutras: false,
+    });
+  });
+});

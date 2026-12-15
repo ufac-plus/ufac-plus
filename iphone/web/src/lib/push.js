@@ -6,6 +6,7 @@ import { aulaValeNoDia } from './dominio/academico.js';
 import { atividadesDaSemana, planejarAvisos } from './dominio/classroom.js';
 import { dataISO } from './dominio/formatos.js';
 import { REFEICOES } from './dominio/refeicoes.js';
+import { semAulaNoCalendario } from './dominio/calendario.js';
 import { semAulaPorFeriado } from './dominio/feriados.js';
 import { aulasDoProfessor, semChamada } from './dominio/professor.js';
 
@@ -15,7 +16,7 @@ export const ANTECEDENCIA_MIN = 15;
 export const suportaPush = () => typeof window !== 'undefined' && 'PushManager' in window && 'serviceWorker' in navigator && 'Notification' in window;
 export const instalado = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
-export const PREFS_PADRAO = { tema: 'sistema', feriados: true, calendario: true, saldoBaixo: true, avisos: { aulas: false, refeicoes: [], classroom: false, monitoria: false } };
+export const PREFS_PADRAO = { tema: 'sistema', feriados: true, calendario: true, saldoBaixo: true, novidadesNotas: true, avisos: { aulas: false, refeicoes: [], classroom: false, monitoria: false } };
 export async function lerPrefs() {
   const salvas = (await ler('prefs')) ?? {};
   // `avisos` se mistura por dentro: quem guardou as preferências antes de existir "monitoria" não fica sem ela.
@@ -48,19 +49,50 @@ export function montarAgenda({ prefs, aulas = [], atividades = [], agora = new D
   const unicos = prefs.avisos.classroom
     ? planejarAvisos(atividades, agora).map((a) => ({ em: Math.floor(a.quando.getTime() / 60000), t: 'classroom', r: dataISO(a.quando) }))
     : [];
-  // Feriados dos próximos 120 dias, como intervalos de minutos absolutos (UTC): o Worker não manda aviso de aula neles.
-  // Só datas públicas de feriado; nada da pessoa.
-  const pausas = [];
-  if (semanais.some((e) => e.t === 'aula')) {
-    for (let i = 0; i < 120 && pausas.length < 30; i++) {
-      const dia = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + i);
-      if (!semAulaPorFeriado(dia)) continue;
-      const de = Math.floor(dia.getTime() / 60000);
-      pausas.push({ de, ate: Math.floor(new Date(dia.getFullYear(), dia.getMonth(), dia.getDate() + 1).getTime() / 60000) });
-    }
-  }
   // Aviso de edital novo de monitoria na Prograd: só um sim/não (o Worker confere o site da Ufac, sem dado seu).
-  return { semanais, unicos, pausas, monitoria: Boolean(prefs.avisos?.monitoria) };
+  return { semanais, unicos, pausas: montarPausas({ agora, semanais }), monitoria: Boolean(prefs.avisos?.monitoria) };
+}
+
+/** O Worker em produção só aceita pausas de até 2 dias, e no máximo 40 (worker/src/agenda.js). */
+export const PAUSA_MAX_DIAS = 2;
+export const MAX_PAUSAS = 40;
+const HORIZONTE_PAUSAS_DIAS = 120;
+
+/**
+ * Dias sem aviso nos próximos 120 dias, como intervalos [de, ate) de minutos absolutos (UTC). Só datas públicas
+ * (feriados e calendário acadêmico); nada da pessoa.
+ * - Feriado: sem aviso de aula nem de refeição (o Android também pula a refeição no feriado). Vai como { de, ate }.
+ * - Recesso, férias e dias sem aula do calendário: sem aviso de aula. Vai como { de, ate, t: 'ferias' } e só com
+ *   aviso de aula ligado. O Worker novo mantém o aviso de refeição nesses dias (o app não sabe se o RU abre);
+ *   o Worker antigo ignora o `t` e também cala a refeição, até o deploy.
+ * Dias seguidos do mesmo tipo viram um intervalo de até 2 dias, e vão no máximo 40 (os mais próximos primeiro):
+ * é o que o Worker antigo aceita, e o recesso de 23/12/2026 a 15/02/2027 cabe nisso. O app manda a agenda de
+ * novo a cada abertura, então a janela anda junto.
+ */
+export function montarPausas({ agora = new Date(), semanais = [] } = {}) {
+  const pausas = [];
+  if (!semanais.length) return pausas;
+  const comAula = semanais.some((e) => e.t === 'aula');
+  let atual = null;
+  for (let i = 0; i < HORIZONTE_PAUSAS_DIAS && pausas.length < MAX_PAUSAS; i++) {
+    const dia = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + i);
+    const tipo = semAulaPorFeriado(dia) ? 'feriado' : comAula && semAulaNoCalendario(dia) ? 'ferias' : null;
+    if (!tipo) {
+      atual = null;
+      continue;
+    }
+    const de = Math.floor(dia.getTime() / 60000);
+    const ate = Math.floor(new Date(dia.getFullYear(), dia.getMonth(), dia.getDate() + 1).getTime() / 60000);
+    if (atual && atual.tipo === tipo && atual.dias < PAUSA_MAX_DIAS && atual.pausa.ate === de) {
+      atual.pausa.ate = ate;
+      atual.dias++;
+      continue;
+    }
+    const pausa = tipo === 'ferias' ? { de, ate, t: 'ferias' } : { de, ate };
+    pausas.push(pausa);
+    atual = { tipo, dias: 1, pausa };
+  }
+  return pausas;
 }
 
 function chaveParaBytes(b64url) {
@@ -83,9 +115,16 @@ export async function ativarPush() {
   if (!suportaPush()) throw new Error('Este navegador não recebe notificações. No iPhone, instale o app na Tela de Início.');
   const permissao = await Notification.requestPermission();
   if (permissao !== 'granted') throw new Error('As notificações estão bloqueadas. Libere em Ajustes › Notificações › MaisUfac.');
-  await inscricaoAtual(true);
-  await sincronizarAgenda();
+  // Sem rede, o Safari diz só "Load failed": a pessoa lê a frase do app.
+  const ok = await inscricaoAtual(true).then(() => sincronizarAgenda(), () => false);
+  if (!ok) throw new Error('Não consegui ligar o aviso agora. Tente de novo.');
 }
+
+/**
+ * Liga ou desliga um aviso pelo interruptor. Ligar passa sempre por ativarPush, mesmo com a permissão
+ * já dada: o Sair cancela a inscrição (a permissão do iPhone continua) e o iOS às vezes a descarta.
+ */
+export const aplicarAviso = (ligado) => (ligado ? ativarPush() : sincronizarAgenda());
 
 /** Manda a agenda atual ao Worker. Roda ao abrir o app e sempre que horários ou Classroom mudam. */
 export async function sincronizarAgenda() {
@@ -108,12 +147,12 @@ export async function sincronizarAgenda() {
     }).catch(() => {});
     return true;
   }
-  await fetch(`${WORKER_URL}/push/inscrever`, {
+  const resposta = await fetch(`${WORKER_URL}/push/inscrever`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ inscricao: sub.toJSON(), agenda }),
-  });
-  return true;
+  }).catch(() => null);
+  return !!resposta?.ok;
 }
 
 export async function cancelarPush(sub) {

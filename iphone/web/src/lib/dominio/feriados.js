@@ -78,15 +78,18 @@ function noDia(dia) {
 /** Feriado (não ponto facultativo) neste dia: não há aula. */
 export const semAulaPorFeriado = (dia) => noDia(dia)?.tipo === F;
 
-/** Aparece na véspera e no próprio dia. Nunca afirma que o RU está fechado. */
-export function avisoFeriado(agora) {
+/** Nome do feriado (não ponto facultativo) do dia, ou null. */
+export const feriadoSemAula = (dia) => (semAulaPorFeriado(dia) ? noDia(dia).nome : null);
+
+/** Aparece na véspera e no próprio dia. Nunca afirma que o RU está fechado. `ru: false` (professor): sem falar do RU. */
+export function avisoFeriado(agora, { ru = true } = {}) {
   const hoje = noDia(agora);
   const amanha = hoje ? null : noDia(new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + 1));
   const feriado = hoje ?? amanha;
   if (!feriado) return null;
   const quando = hoje ? 'Hoje' : 'Amanhã';
   if (feriado.tipo === PF) {
-    return { titulo: `${quando} é ponto facultativo · ${feriado.nome}`, texto: 'Confira se há aula e o funcionamento do RU.' };
+    return { titulo: `${quando} é ponto facultativo · ${feriado.nome}`, texto: ru ? 'Confira se há aula e o funcionamento do RU.' : 'Confira se há aula.' };
   }
-  return { titulo: `${quando} é feriado · ${feriado.nome}`, texto: 'Sem aulas. Confira o funcionamento do RU.' };
+  return { titulo: `${quando} é feriado · ${feriado.nome}`, texto: ru ? 'Sem aulas. Confira o funcionamento do RU.' : 'Sem aulas.' };
 }

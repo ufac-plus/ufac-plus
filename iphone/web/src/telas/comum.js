@@ -4,21 +4,36 @@ import { SemConexao } from '../lib/api.js';
 import { ErroLeitura } from '../lib/dados.js';
 import { abreFora, avisar, confirmar, faixa, html, ic } from '../ui/componentes.js';
 import { formatarHora, formatarMoeda, rotuloAtualizado } from '../lib/dominio/formatos.js';
-import { saldoBaixo } from '../lib/dominio/saldo.js';
+import { fraseRefeicoesNoSaldo, refeicoesNoSaldo, saldoBaixo } from '../lib/dominio/saldo.js';
 import { URL_RECARGA } from '../lib/config.js';
 import { sair } from '../lib/sessao.js';
+
+export const SEM_INTERNET = 'Sem internet agora.';
 
 /** Frase humana para uma falha de leitura, com a saída (puxar) e a hora dos dados que continuam na tela. */
 export function fraseDeFalha(erro, nome, lidoEm) {
   const quando = lidoEm ? ` Mostrando dados das ${formatarHora(new Date(lidoEm).getHours(), new Date(lidoEm).getMinutes())}.` : '';
+  // Sem internet no iPhone: a culpa não é da Ufac (página em outro formato, ErroLeitura, continua com a frase dela).
+  if (navigator.onLine === false && !(erro instanceof ErroLeitura)) return `${SEM_INTERNET}${quando}`;
   if (erro instanceof SemConexao) return `Não consegui falar com ${nome} agora.${quando}`;
   if (erro instanceof ErroLeitura) return `${erro.message}${quando}`;
   return `Não consegui ler ${nome} agora.${quando}`;
 }
 
-/** Falha passageira: a ação principal é tentar de novo; relatar fica discreto ao lado. */
-export const faixaFalha = (texto) =>
-  faixa({ icone: 'semConexao', titulo: texto, acao: 'tentar-de-novo', rotuloAcao: 'Tentar de novo', acao2: 'relatar', rotuloAcao2: 'Relatar' });
+/** Falha passageira: a ação principal é tentar de novo; relatar fica discreto ao lado (sem internet, não há o que relatar). */
+export const faixaFalha = (texto, mais = '') =>
+  texto.startsWith(SEM_INTERNET)
+    ? faixa({ icone: 'semConexao', titulo: texto, texto: mais, acao: 'tentar-de-novo', rotuloAcao: 'Tentar de novo' })
+    : faixa({ icone: 'semConexao', titulo: texto, texto: mais, acao: 'tentar-de-novo', rotuloAcao: 'Tentar de novo', acao2: 'relatar', rotuloAcao2: 'Relatar' });
+
+/** Várias falhas ao mesmo tempo (Portal e eTICKET fora do ar): uma faixa só, com cada frase uma vez. */
+export function faixaDeFalhas(textos) {
+  const unicos = [...new Set(textos.filter(Boolean))];
+  if (!unicos.length) return '';
+  const semInternet = unicos.find((t) => t.startsWith(SEM_INTERNET));
+  if (semInternet) return faixaFalha(semInternet);
+  return faixaFalha(unicos[0], unicos.slice(1).join(' '));
+}
 
 // Lido por expirado() logo antes de cada faixaExpirada(): todas as telas chamam as duas juntas.
 let pedeSenhaNova = false;
@@ -77,11 +92,13 @@ export async function avisoSemEticket() {
  * Cartão do saldo do RU (Início e aba RU). largo: botões um embaixo do outro, com texto mais longo (aba RU).
  * O valor e a hora formam um grupo só para o leitor de tela.
  */
-export function cartaoSaldo({ ru, semRu, carregando, agora, largo = false, rotulo = 'Saldo no RU', avisarSaldo = false }) {
+export function cartaoSaldo({ ru, semRu, carregando, agora, largo = false, rotulo = 'Saldo no RU', avisarSaldo = false, historico = null }) {
+  // Saldo em refeições, pelo valor da última refeição do histórico do eTICKET já guardado. Sem histórico, nada.
+  const emRefeicoes = semRu ? null : fraseRefeicoesNoSaldo(refeicoesNoSaldo(ru, historico));
   const valor = semRu
     ? html`<div class="saldo-ausente">eTICKET não conectado</div><div class="apoio">Conecte para ver o saldo e o QR de entrada.</div>`
     : ru
-      ? html`<div class="saldo"><span class="moeda">R$</span> ${formatarMoeda(ru.saldo).replace(/^R\$\s*/, '')}</div><div class="apoio">${rotuloAtualizado(ru.lidoEm, agora)}</div>`
+      ? html`<div class="saldo"><span class="moeda">R$</span> ${formatarMoeda(ru.saldo).replace(/^R\$\s*/, '')}</div>${emRefeicoes ? html`<div class="apoio saldo-refeicoes">${emRefeicoes}</div>` : ''}<div class="apoio">${rotuloAtualizado(ru.lidoEm, agora)}</div>`
       : carregando
         ? html`<div class="esqueleto" style="height:44px;width:55%;margin:10px 0" aria-label="Carregando o saldo"></div>`
         : html`<div class="saldo-ausente">Saldo indisponível</div><div class="apoio">Puxe para baixo para tentar de novo.</div>`;

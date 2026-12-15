@@ -87,16 +87,40 @@ describe('limite em /google/*', () => {
 
 describe('feriados nos avisos de aula', async () => {
   const { eventosNaJanela, validarAgenda } = await import('../src/agenda.js');
-  test('não manda aviso de aula dentro de uma pausa, mas manda o de refeição', () => {
+  test('não manda aviso de aula nem de refeição dentro de uma pausa (feriado)', () => {
     const fim = Date.UTC(2026, 10, 2, 12, 0); // segunda, 2/11/2026 (Finados)
     const fimMin = Math.floor(fim / 60000);
     const m = Math.floor(fim / 60000 + 4 * 1440) % (7 * 1440);
     const agenda = validarAgenda({ semanais: [{ m, t: 'aula', r: '1-480' }, { m, t: 'refeicao', r: 'almoco' }], unicos: [], pausas: [{ de: fimMin - 600, ate: fimMin + 840 }] });
-    expect(eventosNaJanela(agenda, fim).map((e) => e.t)).toEqual(['refeicao']);
+    expect(eventosNaJanela(agenda, fim)).toEqual([]);
+    // Atividade do Classroom (aviso único) continua saindo no feriado.
+    const comClassroom = validarAgenda({ semanais: [{ m, t: 'refeicao', r: 'almoco' }], unicos: [{ em: fimMin, t: 'classroom', r: '2026-11-02' }], pausas: [{ de: fimMin - 600, ate: fimMin + 840 }] });
+    expect(eventosNaJanela(comClassroom, fim).map((e) => e.t)).toEqual(['classroom']);
     const semPausa = validarAgenda({ semanais: [{ m, t: 'aula', r: '1-480' }], unicos: [] });
     expect(eventosNaJanela(semPausa, fim)).toHaveLength(1);
   });
   test('recusa pausas inválidas', () => {
     expect(validarAgenda({ pausas: [{ de: 10, ate: 5 }, { de: 'x', ate: 9 }, { de: 0, ate: 99999 }] }).pausas).toEqual([]);
+  });
+  test('aceita o recesso inteiro numa pausa (até 60 dias) e guarda só o tipo "ferias"', () => {
+    const de = Math.floor(Date.UTC(2026, 11, 23, 5) / 60000); // 23/12/2026 00h em Rio Branco
+    const ate = Math.floor(Date.UTC(2027, 1, 16, 5) / 60000); // até 15/02/2027 inclusive (55 dias)
+    expect(validarAgenda({ pausas: [{ de, ate, t: 'ferias', x: 'y' }, { de, ate: de + 1440, t: 'outro' }] }).pausas).toEqual([
+      { de, ate, t: 'ferias' },
+      { de, ate: de + 1440 },
+    ]);
+    expect(validarAgenda({ pausas: [{ de, ate: de + 61 * 1440 }] }).pausas).toEqual([]);
+    expect(validarAgenda({ pausas: Array.from({ length: 50 }, (_, i) => ({ de: de + i * 1440, ate: de + (i + 1) * 1440 })) }).pausas).toHaveLength(40);
+  });
+  test('no recesso e nas férias, sem aviso de aula; o de refeição continua (o app não sabe se o RU abre)', () => {
+    const fim = Date.UTC(2027, 0, 20, 16, 0); // quarta, 20/01/2027, nas férias
+    const fimMin = Math.floor(fim / 60000);
+    const m = Math.floor(fim / 60000 + 4 * 1440) % (7 * 1440);
+    const pausa = { de: Math.floor(Date.UTC(2026, 11, 23, 5) / 60000), ate: Math.floor(Date.UTC(2027, 1, 16, 5) / 60000), t: 'ferias' };
+    const agenda = validarAgenda({ semanais: [{ m, t: 'aula', r: '3-660' }, { m, t: 'refeicao', r: 'almoco' }], pausas: [pausa] });
+    expect(eventosNaJanela(agenda, fim).map((e) => e.t)).toEqual(['refeicao']);
+    // Feriado dentro do recesso (pausa sem tipo): cala os dois.
+    const comFeriado = validarAgenda({ ...agenda, pausas: [pausa, { de: fimMin - 600, ate: fimMin + 840 }] });
+    expect(eventosNaJanela(comFeriado, fim)).toEqual([]);
   });
 });

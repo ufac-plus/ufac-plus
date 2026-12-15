@@ -3,15 +3,16 @@ import { gravar, ler } from '../lib/armazenamento.js';
 import { metricas } from '../lib/metricas.js';
 import { atualizarCardapio, atualizarHorarios, atualizarIdentificacao, atualizarRu, recente } from '../lib/dados.js';
 import { atualizarClassroom, classroomDisponivel, conectado, conectar, ErroClassroom } from '../lib/classroom.js';
-import { iniciais, primeiroNome, proximaAula, semestreCurto } from '../lib/dominio/academico.js';
+import { iniciais, primeiroNome, proximaAula, semestreParaMostrar } from '../lib/dominio/academico.js';
 import { atividadesDaSemana } from '../lib/dominio/classroom.js';
 import { avisoFeriado } from '../lib/dominio/feriados.js';
 import { avisoCalendario } from '../lib/dominio/calendario.js';
+import { textoNovidades } from '../lib/dominio/novidadesNotas.js';
 import { formatarData, formatarHoraMin, formatarPrazoCurto, rotuloAtualizado } from '../lib/dominio/formatos.js';
 import { AVISO_REPETIDO, cardapioValeEm, itensDoCardapio, proximaRefeicao, refeicaoRepetida } from '../lib/dominio/refeicoes.js';
 import { atualizarSelo, lerPrefs, sincronizarAgenda } from '../lib/push.js';
 import { abreFora, avisar, barraCompacta, botaoRedondo, cabecalho, esqueleto, faixa, html, ic, montar, puxarParaAtualizar, remontar, vazio, vibrarLeve } from '../ui/componentes.js';
-import { cartaoSaldo, escolherFoto, expirado, semEticket, faixaExpirada, faixaFalha, fotoOuIniciais, fraseDeFalha, soletrar } from './comum.js';
+import { cartaoSaldo, escolherFoto, expirado, semEticket, faixaExpirada, faixaDeFalhas, fotoOuIniciais, fraseDeFalha, soletrar } from './comum.js';
 import { abrirQr } from './qr.js';
 
 export default async function inicio(tela, { ir, acoes }) {
@@ -22,19 +23,20 @@ export default async function inicio(tela, { ir, acoes }) {
   async function falhaVisivel() {
     const vencidos = (await ler('expirados')) ?? [];
     const sistemaDe = { 'o Portal': 'portal', 'o eTICKET': 'eticket' };
-    const texto = Object.entries(falhas).find(([nome]) => !vencidos.includes(sistemaDe[nome]))?.[1];
-    return texto ? faixaFalha(texto) : '';
+    // Todas as falhas numa faixa só (antes só a primeira aparecia, e o Portal fora do ar parecia pedir login).
+    return faixaDeFalhas(Object.entries(falhas).filter(([nome]) => !vencidos.includes(sistemaDe[nome])).map(([, texto]) => texto));
   }
 
   async function desenhar() {
     const agora = new Date();
-    const [ident, ru, horarios, cardapio, classroom, prefs] = await Promise.all([
-      ler('identificacao'), ler('ru'), ler('horarios'), ler('cardapio'), ler('classroom'), lerPrefs(),
+    const [ident, ru, horarios, cardapio, classroom, prefs, novidades, historico, notasSalvas] = await Promise.all([
+      ler('identificacao'), ler('ru'), ler('horarios'), ler('cardapio'), ler('classroom'), lerPrefs(), ler('novidadesNotas'), ler('historico'), ler('notas'),
     ]);
     // Página do Portal que o app não reconheceu: oferece mandar a forma dela (sem dados pessoais) para corrigir.
     const diagnostico = !ident ? await ler('diagnosticoPortal') : null;
     const feriado = prefs.feriados ? avisoFeriado(agora) : null;
     const calendario = prefs.calendario ? avisoCalendario(agora) : null;
+    const notaNova = prefs.novidadesNotas !== false ? textoNovidades(novidades) : null;
     const aula = horarios ? proximaAula(horarios.aulas, agora) : null;
     const refeicao = proximaRefeicao(agora);
     // Depois do jantar é o café de amanhã: a página do eTICKET não tem data, então nunca mostra o café de hoje como o de amanhã.
@@ -68,6 +70,7 @@ export default async function inicio(tela, { ir, acoes }) {
         : ''}
       ${feriado ? faixa({ icone: 'calendario', titulo: feriado.titulo, texto: feriado.texto, compacta: true }) : ''}
       ${calendario ? faixa({ icone: 'calendario', titulo: calendario.titulo, texto: calendario.texto, acao: 'ver-calendario', rotuloAcao: 'Ver', compacta: true }) : ''}
+      ${notaNova ? faixa({ icone: 'notas', titulo: notaNova, texto: 'Desde a última vez que o app leu suas notas.', acao: 'ver-notas', rotuloAcao: 'Ver', compacta: true }) : ''}
       ${await falhaVisivel()}
 
       <section class="cartao" aria-label="Identificação">
@@ -80,16 +83,18 @@ export default async function inicio(tela, { ir, acoes }) {
             <div class="grade3">
               <button class="copiavel tocavel" data-acao="copiar-matricula" aria-label="Matrícula ${soletrar(ident.matricula)}. Toque para copiar"><div class="rotulo">Matrícula ${ic('copiar')}</div><div class="valor">${ident.matricula}</div></button>
               <div><div class="rotulo">Período</div><div class="valor">${ident.periodo}º</div></div>
-              <div><div class="rotulo">Semestre</div><div class="valor">${semestreCurto(ident.semestre)}</div></div>
+              <div><div class="rotulo">Semestre</div><div class="valor">${semestreParaMostrar(ident.semestre, notasSalvas?.semestre)}</div></div>
             </div>`
           : carregando
             ? esqueleto(3)
             : diagnostico
               ? html`${vazio('pessoa', 'O Portal abriu uma página que o app ainda não conhece')}<button class="botao largo claro tocavel" data-acao="relatar">Enviar diagnóstico</button><div class="nota-rodape" style="margin-top:8px">Vai sem nome, CPF nem matrícula. Você revisa antes de enviar.</div>`
-              : html`${vazio('pessoa', 'Ainda não li seus dados do Portal')}<button class="botao largo claro tocavel" data-acao="entrar-portal">Entrar no Portal</button>`}
+              : falhas['o Portal']
+                ? vazio('pessoa', 'Ainda não li seus dados do Portal', 'Puxe para baixo para tentar de novo.') // fora do ar não é login
+                : html`${vazio('pessoa', 'Ainda não li seus dados do Portal')}<button class="botao largo claro tocavel" data-acao="entrar-portal">Entrar no Portal</button>`}
       </section>
 
-      ${cartaoSaldo({ ru, semRu, carregando, agora, avisarSaldo: prefs.saldoBaixo !== false })}
+      ${cartaoSaldo({ ru, semRu, carregando, agora, avisarSaldo: prefs.saldoBaixo !== false, historico })}
 
       <section class="cartao" aria-labelledby="rotulo-aula">
         <h2 class="rotulo" id="rotulo-aula" style="margin-bottom:6px">Próxima aula</h2>
@@ -187,6 +192,7 @@ export default async function inicio(tela, { ir, acoes }) {
   acoes.menu = () => ir('menu');
   acoes.avisos = () => ir('configuracoes/avisos');
   acoes['ver-calendario'] = () => ir('calendario');
+  acoes['ver-notas'] = () => ir('notas');
   acoes.qr = () => abrirQr();
   // Depois do jantar, abre o RU sem escolher refeição: ele explica que o de amanhã ainda não saiu.
   acoes.refeicao = () => {

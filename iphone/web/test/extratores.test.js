@@ -189,8 +189,10 @@ describe('próxima aula', () => {
     const p = proximaAula([seg, sab], new Date(2026, 10, 2, 20));
     expect(p.aula.disciplina).toBe('Sab');
     expect(p.rotulo).toBe('sábado às 8h');
-    // Ponto facultativo (Carnaval, 8/2/2027, segunda) não é pulado: a faixa pede para conferir.
-    expect(proximaAula([seg], new Date(2027, 1, 8, 10)).rotulo).toBe('hoje às 19h');
+    // Ponto facultativo fora do calendário acadêmico (Carnaval, 16/2/2026, segunda) não é pulado: a faixa pede para
+    // conferir. O de 2027 (8/2) cai nas férias e é dia sem aula no calendário da Ufac: aí é pulado.
+    expect(proximaAula([seg], new Date(2026, 1, 16, 10)).rotulo).toBe('hoje às 19h');
+    expect(proximaAula([seg], new Date(2027, 1, 8, 10))).toBeNull();
   });
   test('fora do período da turma não conta', () => {
     expect(proximaAula([{ ...seg, valeAte: '2026-10-01' }], new Date(2026, 10, 2, 10))).toBeNull();

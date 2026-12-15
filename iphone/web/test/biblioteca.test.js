@@ -11,8 +11,9 @@ vi.mock('../src/lib/armazenamento.js', () => ({
   apagarTudo: async () => banco.clear(),
 }));
 
-const { caminhoBusca, caminhoExemplares, doCache, ErroBibliotecaNoSite, guardarNoCache, lerHistoricoEmprestimos, normalizarTermo } = await import('../src/lib/biblioteca.js');
-import { ehRequisicaoIncompleta, lerExemplares, lerHistoricoBiblioteca, lerResultadoAcervo, tituloCompleto } from '../src/lib/extratores/biblioteca.js';
+const { caminhoBusca, caminhoExemplares, doCache, ErroBibliotecaNoSite, guardarNoCache, historicoGuardado, lerHistoricoEmprestimos, normalizarTermo } = await import('../src/lib/biblioteca.js');
+import { atrasado, comVoce, cruzarComRenovacao, prazo, tituloNormalizado } from '../src/lib/dominio/biblioteca.js';
+import { ehRequisicaoIncompleta, lerExemplares, lerHistoricoBiblioteca, lerRenovacao, lerResultadoAcervo, tituloCompleto } from '../src/lib/extratores/biblioteca.js';
 import { classificar } from '../src/lib/regras.js';
 
 const fixture = (nome) => readFileSync(resolve(__dirname, '../../fixtures', nome), 'utf8');
@@ -142,5 +143,118 @@ describe('Biblioteca: histórico de empréstimos', () => {
       });
     });
     await expect(lerHistoricoEmprestimos({ forcar: true })).rejects.toBeInstanceOf(ErroBibliotecaNoSite);
+  });
+});
+
+// Issue #32: livro com você, prazo e Atrasado. Mesmos casos do Android (test/biblioteca_test.dart).
+describe('Biblioteca: com você, atrasado ou devolvido (Renovação)', () => {
+  // Caso real (07/12/2026): livro com o Arthur, prazo vencido. O histórico traz o prazo em dataEntrega, igual a um
+  // livro devolvido; só a página Renovação diz que ele ainda está com a pessoa.
+  const historicoAtrasado =
+    '{"rows":[' +
+    '{"dataRetirada":"24/11/2026 15:10:42","dataEntrega":"04/12/2026 15:10:42","nome":"Curso de direito civil de exemplo : parte geral /"},' +
+    '{"dataRetirada":"20/08/2026 10:00:00","dataEntrega":"28/08/2026 16:20:00","nome":"Manual fictício de contratos /"}]}';
+  const hoje = new Date(2026, 11, 7, 10);
+  const dia = (iso) => new Date(iso);
+
+  test('Renovação: lê o empréstimo ativo, o prazo e a marca de atraso', () => {
+    const r = lerRenovacao(fixture('biblioteca_renovacao_atrasado.html'));
+    expect(r).toHaveLength(1);
+    expect(r[0].titulo).toBe('Curso de direito civil de exemplo : parte geral');
+    expect(dia(r[0].retiradaEm)).toEqual(new Date(2026, 10, 24, 15, 10));
+    expect(dia(r[0].prazoEm)).toEqual(new Date(2026, 11, 4, 15, 10));
+    expect(r[0].atrasado).toBe(true);
+  });
+
+  test('Renovação sem empréstimo volta para o Meu Espaço: lista vazia; outra página é null', () => {
+    expect(lerRenovacao(fixture('biblioteca_meu_espaco.html'))).toEqual([]);
+    expect(lerRenovacao('<html><body>Requisição Incompleta</body></html>')).toBeNull();
+    expect(lerRenovacao('<html><body><form><input type="password"></form></body></html>')).toBeNull();
+  });
+
+  test('título normalizado: sem autor depois da barra, sem espaço antes dos dois-pontos, sem acento', () => {
+    expect(tituloNormalizado('Curso de direito civil de exemplo: parte geral / Souza, Maria de Teste.')).toBe('curso de direito civil de exemplo: parte geral');
+    expect(tituloNormalizado('Curso de direito civil de exemplo : parte geral')).toBe('curso de direito civil de exemplo: parte geral');
+    expect(tituloNormalizado('Manual fictício de contratos /')).toBe('manual ficticio de contratos');
+  });
+
+  test('atrasado aparece como atrasado, com o prazo, e não como devolvido', () => {
+    const lista = cruzarComRenovacao(lerHistoricoBiblioteca(historicoAtrasado), lerRenovacao(fixture('biblioteca_renovacao_atrasado.html')));
+    const [livro, devolvido] = lista;
+    expect(comVoce(livro, hoje)).toBe(true);
+    expect(atrasado(livro, hoje)).toBe(true);
+    expect(prazo(livro, hoje)).toEqual(new Date(2026, 11, 4, 15, 10));
+    expect(comVoce(devolvido, hoje)).toBe(false);
+    expect(atrasado(devolvido, hoje)).toBe(false);
+    expect(prazo(devolvido, hoje)).toBeNull();
+  });
+
+  test('dataEntrega de hoje em diante é o prazo: o livro está com a pessoa, mesmo sem ler a Renovação', () => {
+    const [e] = lerHistoricoBiblioteca('{"rows":[{"dataRetirada":"24/11/2026 15:10:00","dataEntrega":"04/12/2026 00:00:00","nome":"Livro de teste /"}]}');
+    expect(comVoce(e, new Date(2026, 10, 29, 10))).toBe(true);
+    expect(comVoce(e, new Date(2026, 11, 4, 18))).toBe(true); // no próprio dia do prazo
+    expect(comVoce(e, new Date(2026, 11, 5, 8))).toBe(false); // sem a Renovação, o app não sabe se devolveu
+  });
+
+  test('sem empréstimo na Renovação: prazo vencido é devolvido; prazo futuro continua com a pessoa', () => {
+    expect(cruzarComRenovacao(lerHistoricoBiblioteca(historicoAtrasado), []).every((e) => !comVoce(e, hoje))).toBe(true);
+    const [e] = cruzarComRenovacao(lerHistoricoBiblioteca('{"rows":[{"dataRetirada":"01/12/2026 09:00:00","dataEntrega":"11/12/2026 09:00:00","nome":"X /"}]}'), []);
+    expect(comVoce(e, hoje)).toBe(true); // a Renovação pode demorar a mostrar um empréstimo novo
+    expect(atrasado(e, hoje)).toBe(false);
+    expect(prazo(e, hoje)).toEqual(new Date(2026, 11, 11, 9));
+  });
+
+  test('dois livros retirados no mesmo minuto: casa também pelo título (o Android casava só pelo minuto)', () => {
+    const historico = lerHistoricoBiblioteca(
+      '{"rows":[' +
+        '{"dataRetirada":"24/11/2026 15:10:05","dataEntrega":"04/12/2026 15:10:05","nome":"Curso de direito civil de exemplo : parte geral /"},' +
+        '{"dataRetirada":"24/11/2026 15:10:40","dataEntrega":"04/12/2026 16:00:00","nome":"Manual fictício de contratos /"}]}',
+    );
+    const [livro, outro] = cruzarComRenovacao(historico, lerRenovacao(fixture('biblioteca_renovacao_atrasado.html')));
+    expect(atrasado(livro, hoje)).toBe(true);
+    expect(comVoce(outro, hoje)).toBe(false);
+    expect(outro.naRenovacao).toBe(false);
+  });
+
+  test('"Direito civil" e "Direito civil II" não se confundem; subtítulo cortado ainda casa', () => {
+    const ativos = [{ titulo: 'Direito civil II', retiradaEm: new Date(2026, 10, 24, 15, 10).toISOString() }];
+    const h = [{ titulo: 'Direito civil', retiradaEm: new Date(2026, 10, 24, 15, 10, 30).toISOString(), devolucaoEm: null }];
+    expect(cruzarComRenovacao(h, ativos)[0].naRenovacao).toBe(false);
+    const cortado = [{ titulo: 'Direito civil', retiradaEm: ativos[0].retiradaEm }];
+    const comSub = [{ titulo: 'Direito civil: contratos / Autor.', retiradaEm: ativos[0].retiradaEm, devolucaoEm: null }];
+    expect(cruzarComRenovacao(comSub, cortado)[0].naRenovacao).toBe(true);
+  });
+
+  test('Renovação ilegível: mantém o que a última leitura disse de cada livro', () => {
+    const historico = lerHistoricoBiblioteca(historicoAtrasado);
+    const antes = cruzarComRenovacao(historico, lerRenovacao(fixture('biblioteca_renovacao_atrasado.html')));
+    const salvo = JSON.parse(JSON.stringify(antes)); // como fica no cache
+    const depois = cruzarComRenovacao(historico, null, salvo);
+    expect(atrasado(depois[0], hoje)).toBe(true);
+    expect(comVoce(depois[1], hoje)).toBe(false);
+    // Sem leitura anterior: o app não afirma nada (prazo vencido sem Renovação = devolvido, como no Android).
+    expect(cruzarComRenovacao(historico, null, undefined)[0]).not.toHaveProperty('naRenovacao');
+  });
+
+  test('lerHistoricoEmprestimos lê a Renovação depois do histórico e grava a marca', async () => {
+    banco.clear();
+    banco.set('idInterno', '11111');
+    banco.set('sessao', 'S1');
+    const json = `<html><body><pre>${historicoAtrasado}</pre></body></html>`;
+    let renovacao = fixture('biblioteca_renovacao_atrasado.html');
+    vi.stubGlobal('fetch', async (url) => {
+      const u = new URL(url);
+      const final = { headers: { 'X-Url-Final': `https://portal.ufac.br${u.pathname.slice(7)}` } };
+      if (u.pathname.endsWith('/gridhistorico.action')) return new Response(json, final);
+      if (u.pathname.endsWith('/renovacao/emprestimos.action')) return new Response(renovacao, final);
+      return new Response('<html></html>', final);
+    });
+    let r = await lerHistoricoEmprestimos({ forcar: true });
+    expect(r.lista.map((e) => e.naRenovacao)).toEqual([true, false]);
+    expect((await historicoGuardado()).lista[0].naRenovacao).toBe(true);
+    // Renovação fora do ar na leitura seguinte: o livro continua atrasado.
+    renovacao = '<html><body>Requisição Incompleta</body></html>';
+    r = await lerHistoricoEmprestimos({ forcar: true });
+    expect(r.lista.map((e) => e.naRenovacao)).toEqual([true, false]);
   });
 });

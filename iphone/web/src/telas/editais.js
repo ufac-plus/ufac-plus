@@ -1,9 +1,9 @@
 // Editais da Proaes, da Prograd e da Proex. Abre com o que já foi lido e só pede à Ufac quando o cache
 // venceu (algumas horas) ou ao puxar para atualizar. Cada edital abre no Safari, na página oficial com os PDFs.
-import { editaisGuardados, ehEditalMonitoria, enderecoPasta, FONTES, infoHorasComplementares, lerEditaisDe, rotuloDatas } from '../lib/editais.js';
+import { editaisGuardados, ehEditalMonitoria, enderecoPasta, FONTES, infoHorasComplementares, lerEditaisDe, rotuloDatas, semEditaisNoFiltro } from '../lib/editais.js';
 import { rotuloAtualizado } from '../lib/dominio/formatos.js';
 import { gravar } from '../lib/armazenamento.js';
-import { ativarPush, instalado, lerPrefs, sincronizarAgenda, suportaPush } from '../lib/push.js';
+import { aplicarAviso, instalado, lerPrefs, suportaPush } from '../lib/push.js';
 import { avisar, botaoRedondo, cabecalho, esqueleto, faixa, html, ic, item, marcarSegmento, montar, notaRodape, puxarParaAtualizar, remontar, segmentos, vazio } from '../ui/componentes.js';
 import { faixaFalha, fraseDeFalha } from './comum.js';
 
@@ -72,9 +72,13 @@ export default async function editais(tela, { voltar, parametro, acoes }) {
       const filtrando = filtroHoras || (filtroMonitoria && fonte === 'prograd');
       if (!lista.length) {
         const outras = Object.entries(FONTES).filter(([id]) => id !== fonte);
+        const m = semEditaisNoFiltro({
+          nome, ano: g.ano, horas: filtroHoras, monitoria: filtroMonitoria && fonte === 'prograd', outras: outras.map(([, f]) => f.nome),
+          comHoras: g.lista.filter((e) => infoHorasComplementares(e)).length, deMonitoria: g.lista.filter(ehEditalMonitoria).length,
+        });
         corpo = html`<section class="cartao">
-          ${vazio('megafone', filtroMonitoria && !filtroHoras ? 'Nenhum edital de monitoria agora' : 'Nenhum edital com horas complementares agora', `A ${nome} não tem edital assim em ${g.ano}.${filtroHoras ? ' Veja a ' + outras.map(([, f]) => f.nome).join(' e a ') + '.' : ''}`)}
-          ${filtroHoras ? html`<div class="par-botoes">${outras.map(([id, f]) => html`<button class="botao claro tocavel" data-acao="trocar-fonte" data-valor="${id}">Ver ${f.nome}</button>`)}</div>` : ''}
+          ${vazio('megafone', m.titulo, m.texto)}
+          ${m.sugerirOutras ? html`<div class="par-botoes">${outras.map(([id, f]) => html`<button class="botao claro tocavel" data-acao="trocar-fonte" data-valor="${id}">Ver ${f.nome}</button>`)}</div>` : ''}
         </section>`;
       } else {
         corpo = html`
@@ -142,8 +146,7 @@ export default async function editais(tela, { voltar, parametro, acoes }) {
     p.avisos.monitoria = ligado;
     await gravar('prefs', p);
     try {
-      if (ligado && Notification.permission !== 'granted') await ativarPush();
-      else await sincronizarAgenda();
+      await aplicarAviso(ligado);
       if (ligado) avisar('Aviso ligado. Você será avisado quando sair edital de monitoria.', { ok: true });
     } catch (falhaPush) {
       avisar(falhaPush.message);

@@ -139,3 +139,23 @@ export function rotuloDatas({ publicadoEm, atualizadoEm }, agora = new Date()) {
   }
   return partes.join(' · ');
 }
+
+const editais = (n) => (n === 1 ? '1 edital' : `${n} editais`);
+
+/**
+ * Lista vazia depois dos filtros: a frase diz o que de fato falta. Com os dois filtros juntos, o vazio pode vir só
+ * da combinação (há editais com horas e há de monitoria, mas nenhum com os dois). `outras`: nomes das outras fontes.
+ */
+export function semEditaisNoFiltro({ nome, ano, horas, monitoria, comHoras, deMonitoria, outras }) {
+  if (horas && monitoria) {
+    return {
+      titulo: 'Nenhum edital de monitoria com horas complementares',
+      texto: comHoras || deMonitoria
+        ? `Há ${editais(comHoras)} com horas complementares e ${deMonitoria} de monitoria, mas nenhum com os dois. Desligue um dos filtros.`
+        : `A ${nome} não tem edital de monitoria nem com horas complementares em ${ano}.`,
+      sugerirOutras: false,
+    };
+  }
+  if (monitoria) return { titulo: 'Nenhum edital de monitoria agora', texto: `A ${nome} não tem edital assim em ${ano}.`, sugerirOutras: false };
+  return { titulo: 'Nenhum edital com horas complementares agora', texto: `A ${nome} não tem edital assim em ${ano}. Veja a ${outras.join(' e a ')}.`, sugerirOutras: true };
+}

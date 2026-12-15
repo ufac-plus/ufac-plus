@@ -1,6 +1,6 @@
 import { ler } from '../lib/armazenamento.js';
 import { atualizarHorarios, atualizarProfessor } from '../lib/dados.js';
-import { aulaValeNoDia } from '../lib/dominio/academico.js';
+import { semanaDeAulas } from '../lib/dominio/academico.js';
 import { gerarIcs } from '../lib/dominio/agenda.js';
 import { DIAS, MESES, diaDaSemana, formatarHoraMin, rotuloAtualizado } from '../lib/dominio/formatos.js';
 import { aulasDoProfessor } from '../lib/dominio/professor.js';
@@ -41,12 +41,9 @@ export default async function horarios(tela, { ir, perfil, acoes }) {
     const dados = professor ? await ler('professor') : await ler('horarios');
     const aulas = professor ? aulasDoProfessor(dados?.turmas ?? []) : dados?.aulas;
     aulasAtuais = aulas;
-    // Cada dia da semana a partir de hoje, com a data real (para respeitar o período da turma).
-    const dias = Array.from({ length: 7 }, (_, i) => {
-      const data = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + i);
-      const lista = (aulas ?? []).filter((a) => a.diaSemana === diaDaSemana(data) && aulaValeNoDia(a, data)).sort((a, b) => a.inicioMin - b.inicioMin);
-      return { data, lista };
-    }).filter((d, i) => i === 0 || d.lista.length);
+    // Cada dia da semana a partir de hoje, com a data real (para respeitar o período da turma), os feriados e o
+    // recesso e as férias do calendário acadêmico.
+    const dias = semanaDeAulas(aulas ?? [], agora).filter((d, i) => i === 0 || d.lista.length || d.teriaAula);
 
     remontar(tela.querySelector('.pilha'), html`
       ${cabecalho({ titulo: 'Horários', sub: dados ? rotuloAtualizado(dados.lidoEm, agora) : 'Semana', acoes: botaoRedondo('menu', 'Menu', 'menu') })}
@@ -55,12 +52,14 @@ export default async function horarios(tela, { ir, perfil, acoes }) {
       ${falha ? faixaFalha(falha) : ''}
       ${!aulas
         ? html`<div class="cartao">${carregando ? esqueleto(4) : vazio('horarios', 'Ainda não li seus horários', 'Puxe para baixo para tentar de novo.')}</div>`
-        : dias.map(({ data, lista }) => html`
+        : dias.map(({ data, lista, feriado, semAula }) => html`
           <section class="cartao dia ${diaDaSemana(data) === hoje && data.getDate() === agora.getDate() ? 'hoje' : ''}">
             <h2 class="nome" style="font-size:var(--fs-corpo)"><span>${data.getDate() === agora.getDate() ? `${DIAS[diaDaSemana(data) - 1]} · hoje` : `${DIAS[diaDaSemana(data) - 1]}, ${data.getDate()} de ${MESES[data.getMonth()].slice(0, 3)}`}</span></h2>
-            ${lista.length
-              ? lista.map((a) => html`<div class="aula"><div class="hora">${formatarHoraMin(a.inicioMin)}<small>${formatarHoraMin(a.fimMin)}</small></div><div class="cresce forte">${a.disciplina}</div></div>`)
-              : html`<div class="apoio">Sem aula hoje</div>`}
+            ${semAula
+              ? html`<span class="selo">${feriado ? `Feriado · ${feriado}` : semAula}</span><div class="apoio" style="margin-top:6px">Sem aulas.</div>`
+              : lista.length
+                ? lista.map((a) => html`<div class="aula"><div class="hora">${formatarHoraMin(a.inicioMin)}<small>${formatarHoraMin(a.fimMin)}</small></div><div class="cresce forte">${a.disciplina}</div></div>`)
+                : html`<div class="apoio">Sem aula hoje</div>`}
           </section>`)}
       ${aulas?.length ? html`<button class="botao claro largo tocavel" data-acao="agenda">${ic('calendario')} Adicionar ao Calendário</button>` : ''}
       ${aulas ? notaRodape('O portal não informa a sala das aulas.') : ''}

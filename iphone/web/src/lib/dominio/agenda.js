@@ -1,7 +1,7 @@
 // Arquivo .ics (iCalendar, RFC 5545) com as aulas da semana, gerado no próprio iPhone.
 // Nada sai do aparelho: a pessoa abre o arquivo e o app Calendário importa.
 import { deDataISO, soData } from './formatos.js';
-import { semAulaPorFeriado } from './feriados.js';
+import { semAula } from './calendario.js';
 
 export const FUSO = 'America/Rio_Branco';
 const DIAS_ICS = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU']; // diaSemana 1..7 (segunda..domingo)
@@ -64,10 +64,10 @@ function primeiroDia(de, diaSemana) {
   return d;
 }
 
-/** Dias da repetição semanal (de `dia` até `ate`) que são feriado. */
-function feriadosNaRepeticao(dia, ate) {
+/** Dias da repetição semanal (de `dia` até `ate`) sem aula: feriado, recesso, férias ou dia sem aula do calendário. */
+function diasSemAulaNaRepeticao(dia, ate) {
   const lista = [];
-  for (const d = new Date(dia); d <= ate; d.setDate(d.getDate() + 7)) if (semAulaPorFeriado(d)) lista.push(new Date(d));
+  for (const d = new Date(dia); d <= ate; d.setDate(d.getDate() + 7)) if (semAula(d)) lista.push(new Date(d));
   return lista;
 }
 
@@ -98,8 +98,8 @@ export function gerarIcs(aulas, agora = new Date()) {
       `DTSTART;TZID=${FUSO}:${dataIcs(dia)}T${horaIcs(a.inicioMin)}`,
       `DTEND;TZID=${FUSO}:${dataIcs(dia)}T${horaIcs(a.fimMin)}`,
       `RRULE:FREQ=WEEKLY;BYDAY=${DIAS_ICS[a.diaSemana - 1]};UNTIL=${utcIcs(fimDoDiaUtc(ate))}`,
-      // Feriados (não pontos facultativos) saem da repetição, como na Início.
-      ...feriadosNaRepeticao(dia, ate).map((d) => `EXDATE;TZID=${FUSO}:${dataIcs(d)}T${horaIcs(a.inicioMin)}`),
+      // Feriados (não pontos facultativos), recesso e férias saem da repetição, como na Início.
+      ...diasSemAulaNaRepeticao(dia, ate).map((d) => `EXDATE;TZID=${FUSO}:${dataIcs(d)}T${horaIcs(a.inicioMin)}`),
       `SUMMARY:${escaparTexto(a.disciplina)}`,
       'TRANSP:OPAQUE',
       'END:VEVENT',

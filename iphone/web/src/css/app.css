@@ -126,6 +126,10 @@ h2[tabindex='-1']:focus {
   align-items: center;
   gap: var(--esp-3);
 }
+/* Linha que é botão (disciplinas em Notas): 44 px de toque mesmo com o texto pequeno. */
+button.linha {
+  min-height: 44px;
+}
 
 .cresce {
   flex: 1;
@@ -283,14 +287,17 @@ h2[tabindex='-1']:focus {
   font-size: var(--fs-titulo-cartao);
 }
 
+/* Três blocos lado a lado; quando não cabem (texto grande, iPhone SE), o último desce de linha.
+   O valor nunca é cortado: a matrícula aparece sempre inteira. */
 .grade3 {
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.95fr) minmax(0, 1.1fr);
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--esp-2);
   margin-top: var(--esp-3);
 }
 .grade3 > div,
 .grade3 > .copiavel {
+  flex: 1 1 auto;
   padding: 10px var(--esp-3);
   border-radius: var(--raio-interno);
   background: var(--chrome);
@@ -312,8 +319,6 @@ h2[tabindex='-1']:focus {
   font-size: var(--fs-corpo);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .avatar {
@@ -409,14 +414,16 @@ h2[tabindex='-1']:focus {
   color: var(--muted);
   box-shadow: none;
 }
+/* Dois botões lado a lado, do mesmo tamanho; se um não couber (texto grande), cada um ocupa a linha toda. */
 .par-botoes {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   margin-top: var(--esp-4);
 }
-.par-botoes > :only-child {
-  grid-column: 1 / -1;
+.par-botoes > * {
+  flex: 1 1 0;
+  min-width: fit-content;
 }
 
 /* Botão só de ícone dentro de listas (Relatórios). 44px de toque. */
@@ -821,7 +828,8 @@ h2[tabindex='-1']:focus {
   font-weight: 600;
   font-size: var(--fs-corpo);
   background: color-mix(in srgb, currentColor 14%, transparent);
-  white-space: nowrap;
+  max-width: 100%; /* texto grande: o rótulo quebra dentro da pílula em vez de sair da faixa */
+  padding-block: 6px;
 }
 .faixa.eticket .acao:first-child {
   background: var(--nav-active);
@@ -1559,6 +1567,7 @@ h2[tabindex='-1']:focus {
 .selo-conta {
   width: 100%;
   min-height: 30px;
+  text-overflow: ellipsis;
   padding: 0 var(--esp-3);
   border: 0;
   border-radius: var(--raio-pilula);
@@ -1566,6 +1575,8 @@ h2[tabindex='-1']:focus {
   color: var(--text);
   font: inherit;
   font-weight: 600;
+  /* É um campo (o Chaves lê o usuário dele) e não quebra linha: com texto grande, a letra encolhe para caber. */
+  font-size: min(var(--fs-legenda), 4.2vw);
   pointer-events: none;
   outline: none;
 }
@@ -1600,7 +1611,7 @@ details summary {
   border-radius: var(--raio-sm);
   background: var(--chrome);
   color: var(--muted);
-  font: 11px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+  font: max(11px, min(0.647rem, 22px)) / 1.45 ui-monospace, SFMono-Regular, Menlo, monospace; /* 11 px no padrão, acompanha o Tamanho do Texto */
   white-space: pre-wrap;
   word-break: break-word;
   max-height: 320px;
@@ -1743,11 +1754,17 @@ button.atalho {
 }
 
 /* Calendário acadêmico (issue #16): data à direita; dias sem aula em âmbar; o que já passou, apagado. */
+/* Texto grande: a data desce para a linha de baixo em vez de espremer o nome numa palavra por linha. */
+.item.etapa-calendario {
+  flex-wrap: wrap;
+}
 .etapa-calendario .titulo {
+  flex: 1 1 9em;
   font-weight: 500;
 }
 .etapa-calendario .data-etapa {
   flex: none;
+  margin-left: auto;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }

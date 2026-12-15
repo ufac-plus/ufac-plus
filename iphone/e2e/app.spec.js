@@ -134,7 +134,10 @@ test('login em 2 etapas e telas do aluno', async ({ page }) => {
   await print(page, '02-inicio-claro', { fullPage: true });
 
   await page.getByRole('link', { name: 'Horários' }).click();
-  await expect(page.getByText('Disciplina Segunda')).toBeVisible();
+  // 02/11 é Finados: hoje aparece o feriado (como na Início), não a aula de segunda.
+  await expect(page.getByText('Feriado · Finados')).toBeVisible();
+  await expect(page.getByText('Disciplina Segunda')).toHaveCount(0);
+  await expect(page.getByText('Disciplina Terca')).toBeVisible();
   await print(page, '03-horarios');
 
   await page.getByRole('link', { name: 'Notas' }).click();
@@ -142,6 +145,8 @@ test('login em 2 etapas e telas do aluno', async ({ page }) => {
   await page.getByText('Disciplina Atual').click();
   await expect(page.getByRole('cell', { name: 'Média Final' })).toBeVisible();
   await expect(page.getByText('4 de 13 faltas permitidas').first()).toBeVisible();
+  // Planejador: 13 permitidas − 4 = 9 (a conversão em noites depende da data dos Horários).
+  await expect(page.getByText(/Você ainda pode faltar 9 aulas/).first()).toBeVisible();
   await print(page, '04-notas');
 
   await page.getByRole('link', { name: 'Relatórios' }).click();
@@ -158,7 +163,8 @@ test('login em 2 etapas e telas do aluno', async ({ page }) => {
 
   await page.getByRole('link', { name: 'RU' }).click();
   await expect(page.getByRole('radio', { name: /Jantar/ })).toHaveAttribute('aria-checked', 'true');
-  await expect(page.getByText('O cardápio do jantar ainda não saiu')).toBeVisible();
+  // 18h40: o jantar já começou (18h às 19h30), então não promete que o cardápio "costuma aparecer perto do horário".
+  await expect(page.getByText('O jantar já começou e o eTICKET não publicou o cardápio')).toBeVisible();
   await page.getByRole('radio', { name: /Café/ }).click();
   await expect(page.getByText('Café preto')).toBeVisible();
   await print(page, '06-ru');
@@ -270,6 +276,8 @@ test('Notas: anotar faltas à mão, juntas com as do portal sem contar duas veze
   await folha.getByRole('button', { name: 'Anotar', exact: true }).click();
   // Portal com 4, anotadas 6: vale 6, sem somar.
   await expect(page.getByText('6 de 13 faltas permitidas')).toBeVisible();
+  // "Disciplina Atual" já está Aprovado na fixture: sem planejador de faltas em disciplina encerrada.
+  await expect(page.getByText(/Você ainda pode faltar 7 aulas/)).toHaveCount(0);
   await expect(page.getByText('Anotadas por você: 6')).toBeVisible();
   await expect(page.getByText('Contando as suas anotações até o professor lançar no portal.')).toBeVisible();
   await page.evaluate(() => document.querySelector('.origem-faltas').scrollIntoView({ block: 'center' }));
@@ -391,7 +399,10 @@ test('abre offline com o QR do RU', async ({ page, context }) => {
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Olá, Pessoa' })).toBeVisible();
-  await expect(page.getByText('Não consegui falar com o eTICKET agora').or(page.getByText('R$ 12,50')).first()).toBeVisible();
+  await expect(page.getByText('R$ 12,50').first()).toBeVisible();
+  // Sem internet, a faixa (quando aparece) não culpa o eTICKET nem oferece Relatar.
+  await expect(page.getByText('Não consegui falar com o eTICKET agora')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Relatar', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Mostrar QR' }).click();
   await expect(page.getByRole('dialog', { name: 'QR do RU' }).getByText('Funciona offline')).toBeVisible();
   await print(page, '10-offline-qr');
@@ -636,11 +647,20 @@ test('Biblioteca: buscar no acervo e ver os exemplares, sem precisar do login do
   await page.getByRole('button', { name: /Biblioteca/ }).click();
   await expect(page.getByRole('heading', { name: 'Biblioteca' })).toBeVisible();
   await expect(page.getByText('Pesquise no acervo')).toBeVisible();
-  // Meus empréstimos (precisa do login; o app entrou sozinho de novo): um devolvido e um ainda emprestado.
+  // Meus empréstimos (precisa do login; o app entrou sozinho de novo): o histórico cruzado com a Renovação
+  // separa o atrasado (prazo vencido, ainda com a pessoa) do devolvido (#32).
   await expect(page.getByRole('heading', { name: 'Meus empréstimos' })).toBeVisible();
-  await expect(page.getByText('1 em empréstimo')).toBeVisible();
-  await expect(page.getByText('Manual fictício de contratos')).toBeVisible();
-  await expect(page.getByText('Em empréstimo', { exact: true })).toBeVisible();
+  await expect(page.getByText(/2 livros com você/)).toBeVisible();
+  const atrasadoLivro = page.locator('.emprestimos .item').filter({ hasText: 'Curso de direito civil de exemplo' });
+  await expect(atrasadoLivro.getByText('Atrasado', { exact: true })).toBeVisible();
+  await expect(atrasadoLivro).toContainText('Prazo venceu em sex, 23 de out');
+  const noPrazo = page.locator('.emprestimos .item').filter({ hasText: 'Manual fictício de contratos' });
+  await expect(noPrazo.getByText('Com você', { exact: true })).toBeVisible();
+  await expect(noPrazo).toContainText('Com você · devolver até qui, 5 de nov');
+  const devolvido = page.locator('.emprestimos .item').filter({ hasText: 'Teoria geral de exemplo' });
+  await expect(devolvido.getByText('Devolvido', { exact: true })).toBeVisible();
+  await expect(devolvido).toContainText('Devolvido em sex, 28 de ago');
+  expect((await worker.pedidos()).some((p) => p.includes('/biblioteca/usuario/renovacao/emprestimos.action'))).toBe(true);
   await expect(page.getByRole('link', { name: /Renovar empréstimos/ })).toHaveAttribute('href', 'https://portal.ufac.br/biblioteca/usuario/renovacao/emprestimos.action');
   await expect(page.getByRole('link', { name: /Reservas/ })).toHaveAttribute('href', 'https://portal.ufac.br/biblioteca/usuario/reserva/reservas.action');
   const antes = (await worker.pedidos()).length;
@@ -669,6 +689,19 @@ test('Biblioteca: buscar no acervo e ver os exemplares, sem precisar do login do
   await page.getByLabel('Título, autor ou assunto').fill('nada');
   await page.getByRole('button', { name: 'Buscar' }).click();
   await expect(page.getByText('Nada encontrado')).toBeVisible();
+});
+
+test('Histórico do RU: aba Gastos soma cada mês do histórico já lido (#18)', async ({ page }) => {
+  await workerFalso(page);
+  await entrar(page);
+  await page.goto('/#/historico');
+  await expect(page.getByRole('heading', { name: 'Histórico' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Refeições' })).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('radio', { name: 'Gastos' }).click();
+  await expect(page.getByRole('heading', { name: 'Outubro de 2026' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Setembro de 2026' })).toBeVisible();
+  await expect(page.getByText('2 refeições')).toBeVisible();
+  await expect(page.getByText('Soma o que aparece no histórico do eTICKET.')).toBeVisible();
 });
 
 test('Créditos: quem faz o MaisUfac, aberto pelas Configurações', async ({ page }) => {

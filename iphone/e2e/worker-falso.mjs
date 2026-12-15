@@ -8,6 +8,26 @@ const FIXTURES = resolve(import.meta.dirname, '../fixtures');
 const fixture = (nome) => readFileSync(resolve(FIXTURES, nome), 'utf8');
 const PDF = '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj 3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF';
 
+// Empréstimos da Biblioteca no dia dos testes (2/11/2026): um atrasado e um no prazo (os dois na Renovação) e
+// um devolvido. Títulos e datas fictícios, na estrutura das fixtures biblioteca_historico e biblioteca_renovacao_atrasado.
+const HISTORICO_BIBLIOTECA = JSON.stringify({
+  firstResult: 0,
+  rows: [
+    { dataRetirada: '26/10/2026 10:00:12', dataEntrega: '05/11/2026 10:00:12', nome: 'Manual fictício de contratos /' },
+    { dataRetirada: '13/10/2026 15:10:42', dataEntrega: '23/10/2026 15:10:42', nome: 'Curso de direito civil de exemplo : parte geral / Souza, Maria de Teste.' },
+    { dataRetirada: '20/08/2026 10:00:00', dataEntrega: '28/08/2026 16:20:00', nome: 'Teoria geral de exemplo /' },
+  ],
+  totalPages: 1,
+  totalRows: '3',
+  page: 1,
+});
+const linhaRenovacao = (titulo, retirada, devolucao, atrasado) =>
+  `<tr title="${atrasado ? 'atrasado' : ''}"><td><input type="checkbox"></td><td>0000001</td><td>${titulo}</td><td>${retirada}</td><td>CENTRAL</td><td>${devolucao}</td><td>${atrasado ? '<div class="atrasado-devolucao"></div>' : ''}</td></tr>`;
+const RENOVACAO_BIBLIOTECA = fixture('biblioteca_renovacao_atrasado.html').replace(
+  /<tbody>[\s\S]*<\/tbody>/,
+  `<tbody>${linhaRenovacao('Curso de direito civil de exemplo : parte geral', '13/10/2026 às 15:10', '23/10/2026 às 15:10', true)}${linhaRenovacao('Manual fictício de contratos', '26/10/2026 às 10:00', '05/11/2026 às 10:00', false)}</tbody>`,
+);
+
 let estado = { portal: false, eticket: false, eticketMudo: false, falharAntigo: false, pedidos: [] };
 
 createServer((req, res) => {
@@ -87,11 +107,12 @@ createServer((req, res) => {
       if (q.startsWith('/biblioteca/ajax/exemplar/itens.action')) return responder(200, fixture('biblioteca_itens.html'), `https://portal.ufac.br${q}`);
       if (!estado.portal) return responder(200, fixture('public/portal_login.html'), 'https://portal.ufac.br/aluno/login.action');
       const final = `https://portal.ufac.br${q}`;
-      // Biblioteca com login: a página de entrada e o histórico de empréstimos (JSON).
+      // Biblioteca com login: a página de entrada, o histórico de empréstimos (JSON) e a Renovação.
       if (q.startsWith('/biblioteca/pesquisa/pesquisar.action')) return responder(200, fixture('biblioteca_resultado_vazio.html'), final);
       if (q.startsWith('/biblioteca/usuario/index.action')) return responder(200, '<html><body>Meu Espaço</body></html>', final);
       if (q.startsWith('/biblioteca/usuario/emprestimo/historico.action')) return responder(200, '<html><body>Histórico</body></html>', final);
-      if (q.startsWith('/biblioteca/usuario/emprestimo/gridhistorico.action')) return responder(200, fixture('biblioteca_historico.html'), final);
+      if (q.startsWith('/biblioteca/usuario/emprestimo/gridhistorico.action')) return responder(200, `<html><body><pre>${HISTORICO_BIBLIOTECA}</pre></body></html>`, final);
+      if (q.startsWith('/biblioteca/usuario/renovacao/emprestimos.action')) return responder(200, RENOVACAO_BIBLIOTECA, final);
       if (q.startsWith('/aluno/index.action')) return responder(200, fixture('portal_inicio.html'), final);
       if (q.includes('relatorio/relatorios.action')) return responder(200, fixture('portal_relatorios.html'), final);
       if (q.includes('relatorio/')) return responder(200, PDF, final, 'application/pdf');

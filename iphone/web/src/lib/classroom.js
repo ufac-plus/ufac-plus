@@ -5,6 +5,7 @@
 import { apagar, gravar, ler } from './armazenamento.js';
 import { comLimite, LIMITE_PADRAO } from './api.js';
 import { GOOGLE_CLIENT_ID, WORKER_URL } from './config.js';
+import { conferirGeracao, geracaoAtual } from './geracao.js';
 import { ESCOPOS, lerAtividade, lerTurma, ordenarPorPrazo } from './dominio/classroom.js';
 
 const AUTORIZAR = 'https://accounts.google.com/o/oauth2/v2/auth';
@@ -161,6 +162,7 @@ async function todasAsPaginas(caminho, filtros, campo) {
 }
 
 export async function atualizarClassroom() {
+  const geracao = geracaoAtual();
   const agora = new Date();
   const turmas = (await todasAsPaginas('/v1/courses', { studentId: 'me', courseStates: 'ACTIVE' }, 'courses')).map(lerTurma).filter(Boolean);
   const atividades = [];
@@ -177,6 +179,7 @@ export async function atualizarClassroom() {
     }
   }
   const c = { atividades: ordenarPorPrazo(atividades), lidoEm: agora.toISOString() };
+  conferirGeracao(geracao);
   await gravar('classroom', c);
   return c;
 }
