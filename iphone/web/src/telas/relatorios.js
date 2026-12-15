@@ -1,7 +1,7 @@
 import { ler } from '../lib/armazenamento.js';
 import { baixarRelatorio } from '../lib/dados.js';
 import { RELATORIOS } from '../lib/config.js';
-import { semestreCurto } from '../lib/dominio/academico.js';
+import { semestreParaMostrar } from '../lib/dominio/academico.js';
 import { abreFora, avisar, barraCompacta, botaoRedondo, cabecalho, html, ic, montar, notaRodape } from '../ui/componentes.js';
 import { avisoSemEticket, fraseDeFalha } from './comum.js';
 
@@ -64,11 +64,12 @@ async function compartilhar(blob, arquivo) {
 
 export default async function relatorios(tela, { ir, acoes }) {
   const ident = await ler('identificacao');
+  const notasSalvas = await ler('notas');
   const mais = await ler('urlMaisRelatorios');
   const aviso = await avisoSemEticket();
   // Tocar na linha abre o PDF; o botão da direita compartilha ou salva.
   montar(tela, html`<div class="pilha entra">
-    ${cabecalho({ titulo: 'Relatórios', sub: ident ? `${ident.curso} · ${ident.periodo}º período · ${semestreCurto(ident.semestre)}` : 'Portal do Aluno', acoes: botaoRedondo('menu', 'Menu', 'menu') })}
+    ${cabecalho({ titulo: 'Relatórios', sub: ident ? `${ident.curso} · ${ident.periodo}º período · ${semestreParaMostrar(ident.semestre, notasSalvas?.semestre)}` : 'Portal do Aluno', acoes: botaoRedondo('menu', 'Menu', 'menu') })}
     ${aviso}
     <section class="cartao lista">
       ${RELATORIOS.map((r) => html`

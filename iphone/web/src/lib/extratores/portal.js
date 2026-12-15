@@ -225,3 +225,17 @@ export function lerHorarios(pagina) {
   }
   return aulas;
 }
+
+/**
+ * Mensagem que o Portal mostra quando devolve uma página no lugar do PDF (ex.: aluno sem matrícula no
+ * período). Procura as caixas de mensagem do Struts/ASTEN; sem elas, null (nunca o texto da página inteira,
+ * que pode trazer nome e matrícula).
+ */
+export function mensagemDoPortal(pagina) {
+  if (!pagina) return null;
+  const doc = parse(pagina);
+  const caixa = doc.querySelector('.actionError, .actionMessage, .errorMessage, .mensagemErro, .mensagem-erro, .msgErro, .erro, .error, .alert, #mensagem, .mensagem');
+  const texto = caixa ? limpo(caixa.textContent) : '';
+  if (!texto || texto.length > 200 || /\d{3}\.?\d{3}\.?\d{3}-?\d{2}|\d{11}/.test(texto)) return null;
+  return texto;
+}

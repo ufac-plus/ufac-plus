@@ -85,6 +85,21 @@ export function semestreCurto(semestre) {
   return m ? `${m[1]}º / ${m[2]}` : semestre;
 }
 
+/** "DPLE / 2027" (Período Letivo Especial): o "Período de Matrícula" do portal já não é um semestre comum. */
+export const ehPeriodoEspecial = (semestre) => /^\s*D?PLE\b/i.test(String(semestre ?? ''));
+
+/**
+ * Semestre para mostrar ao lado do curso. No fim do semestre o portal troca o "Período de Matrícula" pelo
+ * período especial (em 15/12/2026, "DPLE / 2027") enquanto as aulas do semestre ainda correm: aí vale o
+ * semestre mais recente da página de Notas. Sem Notas salvas, mostra "Período especial / 2027".
+ */
+export function semestreParaMostrar(semestreMatricula, semestreNotas) {
+  if (!ehPeriodoEspecial(semestreMatricula)) return semestreCurto(semestreMatricula);
+  if (semestreNotas) return semestreCurto(semestreNotas);
+  const ano = /(\d{4})/.exec(semestreMatricula)?.[1];
+  return ano ? `Período especial / ${ano}` : 'Período especial';
+}
+
 /**
  * Reprova quem passa das faltas permitidas pela carga horária (regra acima). Sem a carga, usa
  * `permitidasSemCarga` e marca `estimado`. `percentual` troca a regra por floor(carga × percentual).

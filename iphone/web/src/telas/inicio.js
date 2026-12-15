@@ -3,7 +3,7 @@ import { gravar, ler } from '../lib/armazenamento.js';
 import { metricas } from '../lib/metricas.js';
 import { atualizarCardapio, atualizarHorarios, atualizarIdentificacao, atualizarRu, recente } from '../lib/dados.js';
 import { atualizarClassroom, classroomDisponivel, conectado, conectar, ErroClassroom } from '../lib/classroom.js';
-import { iniciais, primeiroNome, proximaAula, semestreCurto } from '../lib/dominio/academico.js';
+import { iniciais, primeiroNome, proximaAula, semestreParaMostrar } from '../lib/dominio/academico.js';
 import { atividadesDaSemana } from '../lib/dominio/classroom.js';
 import { avisoFeriado } from '../lib/dominio/feriados.js';
 import { avisoCalendario } from '../lib/dominio/calendario.js';
@@ -29,8 +29,8 @@ export default async function inicio(tela, { ir, acoes }) {
 
   async function desenhar() {
     const agora = new Date();
-    const [ident, ru, horarios, cardapio, classroom, prefs, novidades, historico] = await Promise.all([
-      ler('identificacao'), ler('ru'), ler('horarios'), ler('cardapio'), ler('classroom'), lerPrefs(), ler('novidadesNotas'), ler('historico'),
+    const [ident, ru, horarios, cardapio, classroom, prefs, novidades, historico, notasSalvas] = await Promise.all([
+      ler('identificacao'), ler('ru'), ler('horarios'), ler('cardapio'), ler('classroom'), lerPrefs(), ler('novidadesNotas'), ler('historico'), ler('notas'),
     ]);
     // Página do Portal que o app não reconheceu: oferece mandar a forma dela (sem dados pessoais) para corrigir.
     const diagnostico = !ident ? await ler('diagnosticoPortal') : null;
@@ -83,7 +83,7 @@ export default async function inicio(tela, { ir, acoes }) {
             <div class="grade3">
               <button class="copiavel tocavel" data-acao="copiar-matricula" aria-label="Matrícula ${soletrar(ident.matricula)}. Toque para copiar"><div class="rotulo">Matrícula ${ic('copiar')}</div><div class="valor">${ident.matricula}</div></button>
               <div><div class="rotulo">Período</div><div class="valor">${ident.periodo}º</div></div>
-              <div><div class="rotulo">Semestre</div><div class="valor">${semestreCurto(ident.semestre)}</div></div>
+              <div><div class="rotulo">Semestre</div><div class="valor">${semestreParaMostrar(ident.semestre, notasSalvas?.semestre)}</div></div>
             </div>`
           : carregando
             ? esqueleto(3)
