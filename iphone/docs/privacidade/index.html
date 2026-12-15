@@ -10,6 +10,10 @@
   <!-- O manifest faz o "Adicionar à Tela de Início" feito AQUI abrir o app (start_url), não este tutorial. -->
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#f3f5f9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <link rel="canonical" href="https://ufac-plus-ios.pages.dev/privacidade/">
   <meta name="apple-mobile-web-app-title" content="MaisUfac">
   <!-- Atalho antigo, criado antes do manifest, que abre esta página como app: vai direto para o MaisUfac.
        Aberta de dentro do app (#app, em Configurações e Boas-vindas), fica: sem isso o toque voltava para a Início. -->
@@ -42,7 +46,7 @@
 <main>
   <a class="voltar" id="voltar" href="/" hidden>‹ Voltar</a>
   <h1>Privacidade do MaisUfac no iPhone</h1>
-  <div class="sub">Versão para iPhone (app da web). Atualizada em 3 de dezembro de 2026.</div>
+  <div class="sub">Versão para iPhone (app da web). Atualizada em 15 de dezembro de 2026.</div>
 
   <section class="resumo">
     <h2>Em resumo</h2>
@@ -57,7 +61,7 @@
 
   <section>
     <h2>Quem faz o app</h2>
-    <p>O MaisUfac é um app independente, feito por um aluno da Ufac para uso próprio e de colegas. <strong>Não é um aplicativo oficial da Ufac</strong> e não tem ligação com o NTI, a Proaes ou o Restaurante Universitário.</p>
+    <p>O MaisUfac é um app independente, feito por alunos da Ufac para uso próprio e de colegas. <strong>Não é um aplicativo oficial da Ufac</strong> e não tem ligação com o NTI, a Proaes ou o Restaurante Universitário.</p>
   </section>
 
   <section>
@@ -66,6 +70,7 @@
     <ul>
       <li>nome, curso, período, semestre e matrícula;</li>
       <li>horários, notas e faltas do semestre atual;</li>
+      <li>as faltas que você anotar em Notas › Anotar falta (Limpar dados salvos não as apaga; Sair da conta apaga);</li>
       <li>o histórico de empréstimos da Biblioteca e os editais já lidos (listas públicas do site da Ufac);</li>
       <li>saldo do RU, o número do QR de entrada (igual à matrícula), cardápio e histórico do eTICKET;</li>
       <li>no perfil de professor: turmas, horários e situação das chamadas (sem nomes de alunos);</li>
@@ -107,7 +112,7 @@
       <li>Ao conectar, você entra na tela oficial do Google e autoriza só <strong>leitura</strong> das suas turmas e das suas atividades e prazos.</li>
       <li>As turmas e atividades vão do Google <strong>direto</strong> para o seu iPhone, sem passar pelo repassador.</li>
       <li>Você autoriza uma vez. Para não pedir login do Google toda hora, o repassador troca essa autorização com o Google e a devolve <strong>cifrada</strong>: ela fica só no seu iPhone, e o repassador não guarda nem registra nada.</li>
-      <li>O app não entrega, altera ou apaga nada no Classroom. Para tirar o acesso: Configurações › Desconectar o Classroom (ou em myaccount.google.com › Segurança › Apps de terceiros). Sair da conta também desconecta.</li>
+      <li>O app não entrega, altera ou apaga nada no Classroom. Para tirar o acesso: Configurações › Desconectar o Classroom (ou em <a href="https://myaccount.google.com/permissions" rel="noopener">myaccount.google.com/permissions</a>). Sair da conta também desconecta.</li>
       <li>O uso da conta Google segue a <a href="https://policies.google.com/privacy?hl=pt-BR" rel="noopener">política do Google</a>.</li>
     </ul>
   </section>
@@ -137,10 +142,10 @@
 
   <section>
     <h2>Seus direitos (LGPD)</h2>
-    <p>Como quase tudo fica no seu iPhone, você controla os dados: <strong>Sair da conta</strong> apaga tudo do aparelho e a inscrição de notificações no repassador. Para dúvidas, use <strong>Relatar um problema</strong>, em Configurações.</p>
+    <p>Como quase tudo fica no seu iPhone, você controla os dados: <strong>Sair da conta</strong> apaga tudo do aparelho e a inscrição de notificações no repassador. Para dúvidas, use <strong>Relatar um problema</strong>, em Configurações, ou escreva para <a href="mailto:MaisUfacApp@gmail.com">MaisUfacApp@gmail.com</a>.</p>
   </section>
 
-  <footer>App independente, feito por um aluno. Não é um aplicativo oficial da Ufac.<br><a href="/" class="volta-app">Voltar ao MaisUfac</a></footer>
+  <footer>App independente, feito por alunos. Não é um aplicativo oficial da Ufac.<br><a href="/" class="volta-app">Voltar ao MaisUfac</a></footer>
 </main>
 <script>
   // Dentro do app instalado não há botão de voltar do Safari: o "Voltar" devolve à tela de onde veio.
