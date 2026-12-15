@@ -1,7 +1,8 @@
-import { ler } from '../lib/armazenamento.js';
+import { apagar, ler } from '../lib/armazenamento.js';
 import { atualizarNotas, atualizarSemestre, listaDeSemestres, precisaLer, semestreEmCache } from '../lib/dados.js';
 import { exameDaDisciplina, formatarNota, semestreCurto, situacaoApresentavel, situacaoFaltas, totalDaNota } from '../lib/dominio/academico.js';
 import { faltasCombinadas, sugestaoDeFaltas, totalAnotado } from '../lib/dominio/faltasAnotadas.js';
+import { juntarNovidades, temNovidade } from '../lib/dominio/novidadesNotas.js';
 import { dataISO, deDataISO, formatarDataCurta, formatarPercentual, rotuloAtualizado } from '../lib/dominio/formatos.js';
 import { anotacoesDe, anotarFalta, lerAnotacoes, lerTodasAnotacoes, MAXIMO_POR_DIA, removerFalta } from '../lib/faltasAnotadas.js';
 import { abrirFolha, anunciar, avisar, barraCompacta, botaoRedondo, cabecalho, cru, html, ic, montar, notaRodape, remontar, puxarParaAtualizar, vazio } from '../ui/componentes.js';
@@ -181,6 +182,17 @@ export default async function notas(tela, { ir, acoes }) {
   let escolhido = null; // null = semestre atual
   // Semestres sendo lidos agora (null = o atual): o atual e um anterior podem correr juntos.
   const lendo = new Set();
+  // Notas novas desde a última leitura: destacadas nesta visita e apagadas do aviso da Início (a pessoa já viu).
+  let destacadas = (await ler('novidadesNotas')) ?? null;
+  await apagar('novidadesNotas');
+  async function verNovidades() {
+    if (!tela.isConnected) return; // saiu de Notas antes de a leitura terminar: a faixa da Início avisa
+    const novas = await ler('novidadesNotas');
+    if (!novas) return;
+    destacadas = juntarNovidades(destacadas, novas.semestre, novas.disciplinas);
+    await apagar('novidadesNotas');
+    if (novas.disciplinas.length) anunciar(novas.disciplinas.length === 1 ? `Nota nova em ${novas.disciplinas[0]}` : `Notas novas em ${novas.disciplinas.length} disciplinas`);
+  }
 
   async function desenhar() {
     const cache = await ler('notas');
@@ -200,7 +212,7 @@ export default async function notas(tela, { ir, acoes }) {
           : n.disciplinas.map((d, i) => html`
             <section class="cartao">
               <button class="linha tocavel" style="width:100%;text-align:left" data-acao="abrir" data-valor="${i}" aria-expanded="${aberta === i}">
-                <div class="cresce"><div class="forte">${d.disciplina}</div><div class="apoio">${situacaoApresentavel(d.situacao)}</div></div>
+                <div class="cresce"><div class="forte">${d.disciplina}</div><div class="apoio">${situacaoApresentavel(d.situacao)}</div>${n.atual && destacadas?.semestre === n.semestre && temNovidade(destacadas, d.disciplina) ? html`<div style="margin-top:6px"><span class="selo">Nota nova</span></div>` : ''}</div>
                 <div style="text-align:right"><div class="rotulo">Média</div><div class="media-valor">${d.media || '—'}</div></div>
               </button>
               ${blocoFaltas(d, i, anotacoesDe(anotadas, n.semestre, d.disciplina), n.atual)}
@@ -256,7 +268,10 @@ export default async function notas(tela, { ir, acoes }) {
     await desenhar();
     try {
       if (alvo) await atualizarSemestre(alvo);
-      else await atualizarNotas();
+      else {
+        await atualizarNotas();
+        await verNovidades();
+      }
     } catch (e) {
       // A pessoa pode ter trocado de semestre enquanto este era lido: a frase é só do que está na tela.
       if (alvo === escolhido) falha = fraseDeFalha(e, 'o Portal', semestreEmCache(await ler('notas'), alvo)?.lidoEm);

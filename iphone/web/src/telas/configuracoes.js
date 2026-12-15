@@ -54,6 +54,7 @@ export default async function configuracoes(tela, { voltar, ir, perfil, acoes, p
         ${interruptor('feriados', prefs.feriados, 'Avisar sobre feriados', 'Na véspera, na tela Início')}
         ${perfil !== 'professor' ? interruptor('calendario', prefs.calendario, 'Avisar sobre o calendário acadêmico', 'Na véspera de matrícula, trancamento, aulas e exames, na tela Início') : ''}
         ${perfil !== 'professor' ? interruptor('saldoBaixo', prefs.saldoBaixo !== false, 'Avisar sobre saldo baixo no RU', 'No cartão do RU, com R$ 2,00 ou menos') : ''}
+        ${perfil !== 'professor' ? interruptor('novidadesNotas', prefs.novidadesNotas !== false, 'Avisar sobre notas novas', 'Na tela Início, quando o app lê uma nota que não estava lá') : ''}
         ${!pushOk
           ? html`<div style="padding:12px 16px">${instalado() ? faixa({ icone: 'celular', titulo: 'Notificações indisponíveis neste iPhone', texto: 'O iPhone só manda notificações para apps da web no iOS 16.4 ou mais novo.' }) : faixa({ icone: 'celular', titulo: 'Instale o app na Tela de Início', texto: 'O iPhone só manda notificações para apps instalados (iOS 16.4 ou mais novo).' })}${!instalado() ? html`<a class="botao claro largo tocavel" style="margin-top:10px" href="/instalar/">Como instalar</a>` : ''}</div>`
           : html`
@@ -108,6 +109,7 @@ export default async function configuracoes(tela, { voltar, ir, perfil, acoes, p
       if (chave === 'feriados') p.feriados = ligado;
       else if (chave === 'calendario') p.calendario = ligado;
       else if (chave === 'saldoBaixo') p.saldoBaixo = ligado;
+      else if (chave === 'novidadesNotas') p.novidadesNotas = ligado;
       else if (chave === 'aulas') p.avisos.aulas = ligado;
       else if (chave === 'classroom') p.avisos.classroom = ligado;
       else if (chave === 'monitoria') p.avisos.monitoria = ligado;
@@ -116,7 +118,7 @@ export default async function configuracoes(tela, { voltar, ir, perfil, acoes, p
         p.avisos.refeicoes = ligado ? [...new Set([...p.avisos.refeicoes, id])] : p.avisos.refeicoes.filter((x) => x !== id);
       }
     });
-    if (chave === 'feriados' || chave === 'calendario' || chave === 'saldoBaixo') return;
+    if (chave === 'feriados' || chave === 'calendario' || chave === 'saldoBaixo' || chave === 'novidadesNotas') return;
     try {
       await aplicarAviso(ligado);
       if (ligado) avisar('Aviso ligado.');
@@ -158,7 +160,7 @@ export default async function configuracoes(tela, { voltar, ir, perfil, acoes, p
   acoes.limpar = async () => {
     const ok = await confirmar({ titulo: 'Limpar dados salvos?', texto: 'Apaga notas, horários, saldo e cardápio deste iPhone. Você continua na conta e tudo é lido de novo da Ufac.', sim: 'Limpar' });
     if (!ok) return;
-    for (const k of ['ru', 'cardapio', 'identificacao', 'horarios', 'notas', 'historico', 'classroom', 'professor', 'idInterno', 'urlMaisRelatorios', 'urlComunicacoes', 'diagnosticoPortal', 'registro', 'bibliotecaBuscas', 'bibliotecaExemplares', 'bibliotecaHistorico']) await apagar(k);
+    for (const k of ['ru', 'cardapio', 'identificacao', 'horarios', 'notas', 'novidadesNotas', 'historico', 'classroom', 'professor', 'idInterno', 'urlMaisRelatorios', 'urlComunicacoes', 'diagnosticoPortal', 'registro', 'bibliotecaBuscas', 'bibliotecaExemplares', 'bibliotecaHistorico']) await apagar(k);
     await apagarEditaisGuardados();
     avisar('Dados apagados. Tudo será lido de novo.');
   };

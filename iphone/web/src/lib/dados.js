@@ -8,6 +8,7 @@ import { diagnosticoPagina, lerCargaHoraria, lerEnderecoComunicacoes, lerEnderec
 import { lerAulasDoMes, lerDetalheTurma, lerMesesAgenda, lerNomeProfessor, lerTurmasProfessor } from './extratores/professor.js';
 import { registrar, semParametros } from './registro.js';
 import { cardapioPendente, cardapioValeEm, itensDoCardapio, textosParaAviso } from './dominio/refeicoes.js';
+import { disciplinasComNovidade, juntarNovidades } from './dominio/novidadesNotas.js';
 
 const agoraISO = () => new Date().toISOString();
 const INTERVALO_MIN = 15 * 60 * 1000;
@@ -212,12 +213,21 @@ export async function atualizarNotas() {
   const salvo = await ler('notas');
   const disciplinas = await lerDisciplinas(lista.disciplinas, salvo?.disciplinas ?? []);
   if (!disciplinas) return null;
-  return mudarNotas((agora) => {
+  let novas = [];
+  const notas = await mudarNotas((agora) => {
+    // Nota nova desde a última leitura (a primeira leitura e um semestre novo nunca contam).
+    novas = disciplinasComNovidade(agora, { semestre: lista.semestre, disciplinas });
     // Pode ter ganhado um semestre anterior enquanto este era lido.
     const anteriores = { ...(agora?.anteriores ?? {}) };
     delete anteriores[lista.semestre];
     return { semestre: lista.semestre, disciplinas, lidoEm: agoraISO(), semestres, anteriores };
   });
+  // Fica até a pessoa abrir Notas: a Início mostra a faixa e Notas destaca a disciplina.
+  const pendentes = await ler('novidadesNotas');
+  if (novas.length || (pendentes && pendentes.semestre !== lista.semestre)) {
+    await gravar('novidadesNotas', juntarNovidades(pendentes, lista.semestre, novas));
+  }
+  return notas;
 }
 
 /** Um semestre já encerrado, só quando a pessoa o escolhe (ou puxa para atualizar nele). */
