@@ -36,6 +36,10 @@ Versão do MaisUfac para iPhone, como app da web instalável (PWA). Fica na past
 | Cartões de vidro | Cartões sólidos; vidro só nos controles que flutuam (abas, botões do topo, folhas, avisos) | O HIG do Liquid Glass pede vidro só na camada de controles; no conteúdo ele custa desempenho e atrapalha a leitura. |
 | Tamanhos fixos | Texto em `rem` sobre `-apple-system-body`: acompanha Ajustes › Tamanho do Texto, com teto nos tamanhos extremos | Dynamic Type do iPhone. |
 
+## Na próxima versão (ainda sem número)
+- **Biblioteca (#32):** "Meus empréstimos" lê também a página Renovação e separa o livro com você ("Com você · devolver até…"), o atrasado (selo Atrasado, "Prazo venceu em…") e o devolvido. O histórico e a Renovação casam pela retirada até o minuto **e** pelo título (o Android casa só pelo minuto e confunde dois livros do mesmo minuto). Se a Renovação falhar, vale a leitura anterior.
+- **Recesso e férias:** as férias do calendário acadêmico (23/12/2026 a 15/02/2027, 06 a 12/05/2027 e 22 a 26/09/2027, como no Android 0.1.20) e os dias sem aula do calendário contam como dia sem aula na Próxima aula, em Horários, no `.ics` (EXDATE) e nos avisos de aula. Para o Worker que está no ar (pausa de até 2 dias, no máximo 40), o iPhone manda o recesso em pedaços de até 2 dias, os 40 mais próximos, com `t: 'ferias'`; o Worker novo aceita pausa de até 60 dias e, nas de férias, cala só o aviso de aula (o de refeição continua). Até o deploy do Worker, o antigo também cala a refeição nesses dias; por isso as pausas de férias só vão com o aviso de aula ligado.
+
 ## Novidades da 1.11 (05/12/2026)
 Faltas anotadas pelo aluno: em Notas, "Anotar falta" em cada disciplina do semestre atual, para professores que fazem a chamada no papel e só lançam no portal no fim. Vale o maior entre o portal e as anotações, sem contar duas vezes. Fica só no iPhone. Detalhes em `docs/decisoes.md`.
 

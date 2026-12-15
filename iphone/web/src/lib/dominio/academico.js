@@ -1,6 +1,7 @@
 // Regras do Portal. Porte de lib/data/academico.dart.
 import { deDataISO, diaDaSemana, formatarHoraMin, soData } from './formatos.js';
-import { feriadoSemAula, semAulaPorFeriado } from './feriados.js';
+import { motivoSemAula, semAula } from './calendario.js';
+import { feriadoSemAula } from './feriados.js';
 
 /**
  * Faltas: numa disciplina de 72 h (as de Direito) pode ter até 16 e a 17ª reprova (decisão de Arthur, 23/11/2026,
@@ -39,26 +40,28 @@ export function aulaValeNoDia(aula, dia) {
 
 /**
  * Os 7 dias a partir de hoje com as aulas de cada um (respeitando o período da turma), para a tela Horários.
- * Em dia de feriado, `feriado` traz o nome e a lista fica vazia: a Início diz "Sem aulas", Horários também.
+ * Em dia sem aula a lista fica vazia: `semAula` traz o motivo (feriado, dia sem aula do calendário, recesso ou
+ * férias) e `feriado`, o nome só quando é feriado. A Início diz "Sem aulas", Horários também.
  */
 export function semanaDeAulas(aulas, agora) {
   return Array.from({ length: 7 }, (_, i) => {
     const data = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + i);
     const feriado = feriadoSemAula(data);
-    const lista = feriado ? [] : aulas.filter((a) => a.diaSemana === diaDaSemana(data) && aulaValeNoDia(a, data)).sort((a, b) => a.inicioMin - b.inicioMin);
-    const teriaAula = feriado != null && aulas.some((a) => a.diaSemana === diaDaSemana(data) && aulaValeNoDia(a, data));
-    return { data, lista, feriado, teriaAula };
+    const motivo = motivoSemAula(data);
+    const lista = motivo ? [] : aulas.filter((a) => a.diaSemana === diaDaSemana(data) && aulaValeNoDia(a, data)).sort((a, b) => a.inicioMin - b.inicioMin);
+    const teriaAula = motivo != null && aulas.some((a) => a.diaSemana === diaDaSemana(data) && aulaValeNoDia(a, data));
+    return { data, lista, feriado, semAula: motivo, teriaAula };
   });
 }
 
 const DIAS_CURTOS = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'];
 
-/** A aula em andamento ou a próxima nos próximos 7 dias, pulando feriados. Null se não houver nenhuma. */
+/** A aula em andamento ou a próxima nos próximos 7 dias, pulando feriados, recesso e férias. Null se não houver nenhuma. */
 export function proximaAula(aulas, agora) {
   const minutos = agora.getHours() * 60 + agora.getMinutes();
   for (let d = 0; d < 7; d++) {
     const dia = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + d);
-    if (semAulaPorFeriado(dia)) continue; // a faixa diz "Sem aulas": o cartão não pode dizer "em andamento"
+    if (semAula(dia)) continue; // feriado ou calendário acadêmico: o cartão não pode dizer "em andamento"
     const doDia = aulas
       .filter((a) => a.diaSemana === diaDaSemana(dia) && aulaValeNoDia(a, dia))
       .sort((a, b) => a.inicioMin - b.inicioMin);

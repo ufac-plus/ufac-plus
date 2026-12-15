@@ -41,7 +41,8 @@ export default async function horarios(tela, { ir, perfil, acoes }) {
     const dados = professor ? await ler('professor') : await ler('horarios');
     const aulas = professor ? aulasDoProfessor(dados?.turmas ?? []) : dados?.aulas;
     aulasAtuais = aulas;
-    // Cada dia da semana a partir de hoje, com a data real (para respeitar o período da turma) e os feriados.
+    // Cada dia da semana a partir de hoje, com a data real (para respeitar o período da turma), os feriados e o
+    // recesso e as férias do calendário acadêmico.
     const dias = semanaDeAulas(aulas ?? [], agora).filter((d, i) => i === 0 || d.lista.length || d.teriaAula);
 
     remontar(tela.querySelector('.pilha'), html`
@@ -51,11 +52,11 @@ export default async function horarios(tela, { ir, perfil, acoes }) {
       ${falha ? faixaFalha(falha) : ''}
       ${!aulas
         ? html`<div class="cartao">${carregando ? esqueleto(4) : vazio('horarios', 'Ainda não li seus horários', 'Puxe para baixo para tentar de novo.')}</div>`
-        : dias.map(({ data, lista, feriado }) => html`
+        : dias.map(({ data, lista, feriado, semAula }) => html`
           <section class="cartao dia ${diaDaSemana(data) === hoje && data.getDate() === agora.getDate() ? 'hoje' : ''}">
             <h2 class="nome" style="font-size:var(--fs-corpo)"><span>${data.getDate() === agora.getDate() ? `${DIAS[diaDaSemana(data) - 1]} · hoje` : `${DIAS[diaDaSemana(data) - 1]}, ${data.getDate()} de ${MESES[data.getMonth()].slice(0, 3)}`}</span></h2>
-            ${feriado
-              ? html`<span class="selo">Feriado · ${feriado}</span><div class="apoio" style="margin-top:6px">Sem aulas.</div>`
+            ${semAula
+              ? html`<span class="selo">${feriado ? `Feriado · ${feriado}` : semAula}</span><div class="apoio" style="margin-top:6px">Sem aulas.</div>`
               : lista.length
                 ? lista.map((a) => html`<div class="aula"><div class="hora">${formatarHoraMin(a.inicioMin)}<small>${formatarHoraMin(a.fimMin)}</small></div><div class="cresce forte">${a.disciplina}</div></div>`)
                 : html`<div class="apoio">Sem aula hoje</div>`}
