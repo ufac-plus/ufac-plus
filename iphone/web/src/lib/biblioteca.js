@@ -3,7 +3,8 @@
 import { enderecoDaUltimaPagina, lerPagina, pedir, SemConexao } from './api.js';
 import { gravar, ler } from './armazenamento.js';
 import { ErroLeitura } from './dados.js';
-import { ehRequisicaoIncompleta, lerExemplares, lerHistoricoBiblioteca, lerResultadoAcervo } from './extratores/biblioteca.js';
+import { cruzarComRenovacao } from './dominio/biblioteca.js';
+import { ehRequisicaoIncompleta, lerExemplares, lerHistoricoBiblioteca, lerRenovacao, lerResultadoAcervo } from './extratores/biblioteca.js';
 import { diagnosticoPagina } from './extratores/portal.js';
 import { registrar, semParametros } from './registro.js';
 
@@ -18,6 +19,7 @@ export const caminhoBusca = (termo) => `/biblioteca/pesquisa/resultado.action?ke
 export const caminhoEntradaBiblioteca = (id) => `/biblioteca/pesquisa/pesquisar.action?matricula=${id}`;
 export const caminhoMeuEspacoBiblioteca = '/biblioteca/usuario/index.action';
 export const caminhoMolduraHistorico = '/biblioteca/usuario/emprestimo/historico.action';
+export const caminhoRenovacao = '/biblioteca/usuario/renovacao/emprestimos.action';
 export const caminhoHistorico = '/biblioteca/usuario/emprestimo/gridhistorico.action?_search=false&rows=100&page=1&sidx=dataRetirada&sord=desc';
 const OPCOES_GRID = { xhr: true, accept: 'application/json, text/javascript, */*; q=0.01' };
 
@@ -92,6 +94,20 @@ export async function exemplaresDoTitulo(titulo) {
 /** O que já foi lido (mesmo vencido), para mostrar enquanto atualiza ou quando a sessão caiu. */
 export const historicoGuardado = () => ler('bibliotecaHistorico');
 
+/** Livros que estão com a pessoa, pela página Renovação. Null se não deu para ler (aí vale a leitura anterior). */
+async function lerAtivos() {
+  try {
+    const pagina = await lerPagina('portal', caminhoRenovacao);
+    if (pagina === null || ehRequisicaoIncompleta(pagina, enderecoDaUltimaPagina())) return null;
+    const ativos = lerRenovacao(pagina);
+    if (!ativos) registrar('leitura', { o: 'Renovação da Biblioteca', ...diagnosticoPagina(pagina, enderecoDaUltimaPagina()) });
+    return ativos;
+  } catch (e) {
+    if (!(e instanceof SemConexao) && !(e instanceof ErroLeitura)) throw e;
+    return null;
+  }
+}
+
 /**
  * Histórico de empréstimos: { lidoEm, lista }. Lê no máximo a cada 6 horas (ou ao puxar para atualizar).
  * Null quando não há como ler agora (sem número interno ainda, ou sessão do Portal encerrada).
@@ -137,7 +153,9 @@ export async function lerHistoricoEmprestimos({ forcar = false, agora = Date.now
     }
     throw new ErroLeitura('Não consegui ler seus empréstimos agora.');
   }
-  const entrada = { lidoEm: new Date(agora).toISOString(), lista };
+  // O histórico não separa "atrasado" de "devolvido" (os dois têm data passada): a Renovação lista só o que está
+  // com a pessoa. Se ela falhar, vale o que a leitura anterior disse de cada livro.
+  const entrada = { lidoEm: new Date(agora).toISOString(), lista: cruzarComRenovacao(lista, await lerAtivos(), guardado?.lista) };
   await gravar('bibliotecaHistorico', entrada);
   return entrada;
 }

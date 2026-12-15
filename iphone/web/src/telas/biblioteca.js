@@ -3,12 +3,22 @@
 import { ler } from '../lib/armazenamento.js';
 import { buscarNoAcervo, doCache, ErroBibliotecaNoSite, exemplaresDoTitulo, historicoGuardado, lerHistoricoEmprestimos, normalizarTermo, VALIDADE_BUSCA_MS } from '../lib/biblioteca.js';
 import { oficial } from '../lib/config.js';
+import { atrasado, comVoce, prazo } from '../lib/dominio/biblioteca.js';
 import { formatarDataCurta, rotuloAtualizado } from '../lib/dominio/formatos.js';
 import { tituloCompleto } from '../lib/extratores/biblioteca.js';
 import { abrirFolha, anunciar, avisar, botaoRedondo, cabecalho, cabecalhoSecao, esqueleto, faixa, html, ic, item, montar, notaRodape, vazio } from '../ui/componentes.js';
 import { faixaFalha, fraseDeFalha } from './comum.js';
 
 const POR_PAGINA = 30; // a Ufac devolve até 500 linhas de uma vez: mostra aos poucos
+
+/** Situação do livro, com o prazo que o site informa (o app nunca calcula prazo). */
+function linhaEmprestimo(e, agora) {
+  const retirada = `retirado em ${formatarDataCurta(new Date(e.retiradaEm))}`;
+  const ate = prazo(e, agora);
+  if (atrasado(e, agora)) return `Prazo venceu em ${formatarDataCurta(ate)} · ${retirada}`;
+  if (comVoce(e, agora)) return ate ? `Com você · devolver até ${formatarDataCurta(ate)}` : `Com você · ${retirada}`;
+  return e.devolucaoEm ? `Devolvido em ${formatarDataCurta(new Date(e.devolucaoEm))} · ${retirada}` : `Devolvido · ${retirada}`;
+}
 
 const contagem = (n) => (n === 1 ? '1 título' : `${n} títulos`);
 const linhaApoio = (t) => [t.autor, t.ano].filter(Boolean).join(' · ');
@@ -114,13 +124,22 @@ export default async function biblioteca(tela, { voltar, ir, acoes }) {
   function desenharEmprestimos() {
     if (!id) return montar(areaEmprestimos, '');
     const lista = historico?.lista ?? [];
-    const abertos = lista.filter((e) => !e.devolucaoEm);
-    const cabeca = html`${cabecalhoSecao('Meus empréstimos', historico ? `${abertos.length ? (abertos.length === 1 ? '1 em empréstimo' : `${abertos.length} em empréstimo`) : 'Nenhum em empréstimo agora'} · ${rotuloAtualizado(historico.lidoEm)}` : 'Do site oficial da Biblioteca')}`;
-    const linhas = lista.slice(0, 10).map((e) => item({
+    const agora = new Date();
+    const comigo = lista.filter((e) => comVoce(e, agora));
+    const resumo = comigo.length ? (comigo.length === 1 ? '1 livro com você' : `${comigo.length} livros com você`) : 'Nenhum livro com você agora';
+    const cabeca = html`${cabecalhoSecao('Meus empréstimos', historico ? `${resumo} · ${rotuloAtualizado(historico.lidoEm)}` : 'Do site oficial da Biblioteca')}`;
+    // Os que estão com a pessoa primeiro (atrasados no topo); depois os devolvidos, na ordem do site.
+    const ordem = (e) => (atrasado(e, agora) ? 0 : comVoce(e, agora) ? 1 : 2);
+    const ordenados = lista.map((e, i) => [e, i]).sort((a, b) => ordem(a[0]) - ordem(b[0]) || a[1] - b[1]).map(([e]) => e);
+    const linhas = ordenados.slice(0, 10).map((e) => item({
       icone: 'livro',
       titulo: e.titulo,
-      sub: e.devolucaoEm ? `Retirado em ${formatarDataCurta(new Date(e.retiradaEm))} · devolvido em ${formatarDataCurta(new Date(e.devolucaoEm))}` : `Retirado em ${formatarDataCurta(new Date(e.retiradaEm))}`,
-      direita: e.devolucaoEm ? '' : html`<span class="selo">Em empréstimo</span>`,
+      sub: linhaEmprestimo(e, agora),
+      direita: atrasado(e, agora)
+        ? html`<span class="selo perigo">Atrasado</span>`
+        : comVoce(e, agora)
+          ? html`<span class="selo">Com você</span>`
+          : html`<span class="selo verde">Devolvido</span>`,
     }));
     montar(areaEmprestimos, html`
       ${semSessao ? faixa({ icone: 'cadeado', titulo: 'Entre no Portal para ver seus empréstimos', texto: historico ? 'Os últimos empréstimos lidos continuam aqui.' : '', acao: 'entrar-portal', rotuloAcao: 'Entrar de novo' }) : ''}

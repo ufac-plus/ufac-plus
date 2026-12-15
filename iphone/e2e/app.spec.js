@@ -643,11 +643,20 @@ test('Biblioteca: buscar no acervo e ver os exemplares, sem precisar do login do
   await page.getByRole('button', { name: /Biblioteca/ }).click();
   await expect(page.getByRole('heading', { name: 'Biblioteca' })).toBeVisible();
   await expect(page.getByText('Pesquise no acervo')).toBeVisible();
-  // Meus empréstimos (precisa do login; o app entrou sozinho de novo): um devolvido e um ainda emprestado.
+  // Meus empréstimos (precisa do login; o app entrou sozinho de novo): o histórico cruzado com a Renovação
+  // separa o atrasado (prazo vencido, ainda com a pessoa) do devolvido (#32).
   await expect(page.getByRole('heading', { name: 'Meus empréstimos' })).toBeVisible();
-  await expect(page.getByText('1 em empréstimo')).toBeVisible();
-  await expect(page.getByText('Manual fictício de contratos')).toBeVisible();
-  await expect(page.getByText('Em empréstimo', { exact: true })).toBeVisible();
+  await expect(page.getByText(/2 livros com você/)).toBeVisible();
+  const atrasadoLivro = page.locator('.emprestimos .item').filter({ hasText: 'Curso de direito civil de exemplo' });
+  await expect(atrasadoLivro.getByText('Atrasado', { exact: true })).toBeVisible();
+  await expect(atrasadoLivro).toContainText('Prazo venceu em sex, 23 de out');
+  const noPrazo = page.locator('.emprestimos .item').filter({ hasText: 'Manual fictício de contratos' });
+  await expect(noPrazo.getByText('Com você', { exact: true })).toBeVisible();
+  await expect(noPrazo).toContainText('Com você · devolver até qui, 5 de nov');
+  const devolvido = page.locator('.emprestimos .item').filter({ hasText: 'Teoria geral de exemplo' });
+  await expect(devolvido.getByText('Devolvido', { exact: true })).toBeVisible();
+  await expect(devolvido).toContainText('Devolvido em sex, 28 de ago');
+  expect((await worker.pedidos()).some((p) => p.includes('/biblioteca/usuario/renovacao/emprestimos.action'))).toBe(true);
   await expect(page.getByRole('link', { name: /Renovar empréstimos/ })).toHaveAttribute('href', 'https://portal.ufac.br/biblioteca/usuario/renovacao/emprestimos.action');
   await expect(page.getByRole('link', { name: /Reservas/ })).toHaveAttribute('href', 'https://portal.ufac.br/biblioteca/usuario/reserva/reservas.action');
   const antes = (await worker.pedidos()).length;
