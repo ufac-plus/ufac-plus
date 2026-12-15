@@ -26,7 +26,9 @@ function blocoFaltas(d, i, anotacoes, podeAnotar, aulas) {
     ? 'Estimativa: não consegui ler a carga horária desta disciplina.'
     : `Frequência ${s.frequencia}% · carga de ${s.cargaHoraria} h · a ${s.permitidas + 1}ª falta reprova`;
   // Planejador (só no semestre atual): quantas faltas ainda cabem e, pelos Horários, quantos dias de aula isso dá.
-  const restantes = podeAnotar ? faltasQueCabem(s) : null;
+  // Disciplina já encerrada no portal (aprovado, reprovado, dispensa…): não há mais faltas a planejar.
+  const encerrada = /aprovad|reprovad|dispens|aproveitad|trancad|cancelad/i.test(String(d.situacao ?? ''));
+  const restantes = podeAnotar && !encerrada ? faltasQueCabem(s) : null;
   const plano = frasePlanoDeFaltas(restantes, encontrosQueCabem(restantes, encontrosDaDisciplina(aulas, d.disciplina, new Date())));
   const origem = !c.anotadas
     ? ''

@@ -276,7 +276,8 @@ test('Notas: anotar faltas à mão, juntas com as do portal sem contar duas veze
   await folha.getByRole('button', { name: 'Anotar', exact: true }).click();
   // Portal com 4, anotadas 6: vale 6, sem somar.
   await expect(page.getByText('6 de 13 faltas permitidas')).toBeVisible();
-  await expect(page.getByText(/Você ainda pode faltar 7 aulas/)).toBeVisible();
+  // "Disciplina Atual" já está Aprovado na fixture: sem planejador de faltas em disciplina encerrada.
+  await expect(page.getByText(/Você ainda pode faltar 7 aulas/)).toHaveCount(0);
   await expect(page.getByText('Anotadas por você: 6')).toBeVisible();
   await expect(page.getByText('Contando as suas anotações até o professor lançar no portal.')).toBeVisible();
   await page.evaluate(() => document.querySelector('.origem-faltas').scrollIntoView({ block: 'center' }));
