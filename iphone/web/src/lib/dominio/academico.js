@@ -1,6 +1,6 @@
 // Regras do Portal. Porte de lib/data/academico.dart.
 import { deDataISO, diaDaSemana, formatarHoraMin, soData } from './formatos.js';
-import { semAulaPorFeriado } from './feriados.js';
+import { feriadoSemAula, semAulaPorFeriado } from './feriados.js';
 
 /**
  * Faltas: numa disciplina de 72 h (as de Direito) pode ter até 16 e a 17ª reprova (decisão de Arthur, 23/11/2026,
@@ -35,6 +35,20 @@ export function aulaValeNoDia(aula, dia) {
   const de = aula.valeDe ? deDataISO(aula.valeDe).getTime() : null;
   const ate = aula.valeAte ? deDataISO(aula.valeAte).getTime() : null;
   return (de === null || d >= de) && (ate === null || d <= ate);
+}
+
+/**
+ * Os 7 dias a partir de hoje com as aulas de cada um (respeitando o período da turma), para a tela Horários.
+ * Em dia de feriado, `feriado` traz o nome e a lista fica vazia: a Início diz "Sem aulas", Horários também.
+ */
+export function semanaDeAulas(aulas, agora) {
+  return Array.from({ length: 7 }, (_, i) => {
+    const data = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + i);
+    const feriado = feriadoSemAula(data);
+    const lista = feriado ? [] : aulas.filter((a) => a.diaSemana === diaDaSemana(data) && aulaValeNoDia(a, data)).sort((a, b) => a.inicioMin - b.inicioMin);
+    const teriaAula = feriado != null && aulas.some((a) => a.diaSemana === diaDaSemana(data) && aulaValeNoDia(a, data));
+    return { data, lista, feriado, teriaAula };
+  });
 }
 
 const DIAS_CURTOS = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'];

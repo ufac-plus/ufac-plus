@@ -102,3 +102,21 @@ describe('pausas de feriado nos avisos', () => {
     expect(montarAgenda({ prefs: { avisos: { aulas: false, refeicoes: [], classroom: true } }, aulas, agora: new Date(2026, 10, 10) }).pausas).toEqual([]);
   });
 });
+
+describe('feriado fora da Início (QA de 15/12/2026)', async () => {
+  const { semanaDeAulas } = await import('../src/lib/dominio/academico.js');
+  test('Horários: o dia de feriado mostra o feriado no lugar das aulas', () => {
+    const aulas = [{ disciplina: 'Disciplina Segunda', diaSemana: 1, inicioMin: 19 * 60, fimMin: 22 * 60 }, { disciplina: 'Disciplina Terça', diaSemana: 2, inicioMin: 19 * 60, fimMin: 22 * 60 }];
+    const semana = semanaDeAulas(aulas, new Date(2026, 10, 2, 18, 40)); // segunda, Finados
+    expect(semana[0].feriado).toBe('Finados');
+    expect(semana[0].lista).toEqual([]);
+    expect(semana[1].feriado).toBeNull();
+    expect(semana[1].lista.map((a) => a.disciplina)).toEqual(['Disciplina Terça']);
+    // Ponto facultativo não some com as aulas (a faixa diz "Confira se há aula").
+    expect(semanaDeAulas(aulas, new Date(2026, 1, 16, 10))[0].lista).toHaveLength(1);
+  });
+  test('professor: a faixa de feriado não fala do RU', () => {
+    expect(avisoFeriado(new Date(2026, 10, 2, 10), { ru: false })).toEqual({ titulo: 'Hoje é feriado · Finados', texto: 'Sem aulas.' });
+    expect(avisoFeriado(new Date(2026, 1, 16), { ru: false }).texto).toBe('Confira se há aula.');
+  });
+});

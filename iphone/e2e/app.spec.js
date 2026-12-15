@@ -134,7 +134,10 @@ test('login em 2 etapas e telas do aluno', async ({ page }) => {
   await print(page, '02-inicio-claro', { fullPage: true });
 
   await page.getByRole('link', { name: 'Horários' }).click();
-  await expect(page.getByText('Disciplina Segunda')).toBeVisible();
+  // 02/11 é Finados: hoje aparece o feriado (como na Início), não a aula de segunda.
+  await expect(page.getByText('Feriado · Finados')).toBeVisible();
+  await expect(page.getByText('Disciplina Segunda')).toHaveCount(0);
+  await expect(page.getByText('Disciplina Terca')).toBeVisible();
   await print(page, '03-horarios');
 
   await page.getByRole('link', { name: 'Notas' }).click();

@@ -48,7 +48,7 @@ export async function inicio(tela, { ir, acoes }) {
     const agora = new Date();
     const p = await ler('professor');
     const prefs = await lerPrefs();
-    const feriado = prefs.feriados ? avisoFeriado(agora) : null;
+    const feriado = prefs.feriados ? avisoFeriado(agora, { ru: false }) : null; // professor não tem RU no app
     const aula = p ? proximaAula(aulasDoProfessor(p.turmas), agora) : null;
     const pendentes = (p?.turmas ?? []).flatMap((t) => semChamada(t, agora).map((a) => ({ t, a })));
     const notasAbertas = (p?.turmas ?? []).filter((t) => lancamentoNotasAberto(t.turma));
