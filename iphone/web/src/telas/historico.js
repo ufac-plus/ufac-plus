@@ -1,6 +1,6 @@
 import { ler } from '../lib/armazenamento.js';
 import { atualizarHistorico } from '../lib/dados.js';
-import { formatarDataCurta, formatarMoeda, rotuloAtualizado } from '../lib/dominio/formatos.js';
+import { formatarDataCurta, formatarHoraTexto, formatarMoeda, rotuloAtualizado } from '../lib/dominio/formatos.js';
 import { botaoRedondo, cabecalho, esqueleto, html, marcarSegmento, montar, remontar, puxarParaAtualizar, segmentos, vazio } from '../ui/componentes.js';
 import { faixaFalha, fraseDeFalha } from './comum.js';
 
@@ -26,8 +26,8 @@ export default async function historico(tela, { voltar, ir, acoes }) {
           : !lista.length
             ? vazio('historico', aba === 'refeicoes' ? 'Nenhuma refeição registrada' : 'Nenhuma recarga registrada')
             : aba === 'refeicoes'
-              ? lista.map((r) => html`<div class="item"><span class="cresce"><span class="titulo">${r.refeicao || 'Refeição'}${r.prato ? ` · ${r.prato}` : ''}</span><span class="apoio sub">${dataCurta(r.data)} às ${r.hora} · ${r.status}</span></span><span class="forte">${r.valor != null ? formatarMoeda(r.valor) : ''}</span></div>`)
-              : lista.map((r) => html`<div class="item"><span class="cresce"><span class="titulo">${r.forma || 'Recarga'}</span><span class="apoio sub">${dataCurta(r.data)} às ${r.hora} · ${r.situacao}</span></span><span class="forte" style="color:var(--green)">${r.valor != null ? `+ ${formatarMoeda(r.valor)}` : ''}</span></div>`)}
+              ? lista.map((r) => html`<div class="item"><span class="cresce"><span class="titulo">${r.refeicao || 'Refeição'}${r.prato ? ` · ${r.prato}` : ''}</span><span class="apoio sub">${dataCurta(r.data)} às ${formatarHoraTexto(r.hora)} · ${r.status}</span></span><span class="forte">${r.valor != null ? formatarMoeda(r.valor) : ''}</span></div>`)
+              : lista.map((r) => html`<div class="item"><span class="cresce"><span class="titulo">${r.forma || 'Recarga'}</span><span class="apoio sub">${dataCurta(r.data)} às ${formatarHoraTexto(r.hora)} · ${r.situacao}</span></span><span class="forte" style="color:var(--green)">${r.valor != null ? `+ ${formatarMoeda(r.valor)}` : ''}</span></div>`)}
       </section>`);
   }
   montar(tela, html`<div class="pilha entra"></div>`);

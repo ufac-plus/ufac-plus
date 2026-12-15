@@ -161,7 +161,8 @@ test('login em 2 etapas e telas do aluno', async ({ page }) => {
 
   await page.getByRole('link', { name: 'RU' }).click();
   await expect(page.getByRole('radio', { name: /Jantar/ })).toHaveAttribute('aria-checked', 'true');
-  await expect(page.getByText('O cardápio do jantar ainda não saiu')).toBeVisible();
+  // 18h40: o jantar já começou (18h às 19h30), então não promete que o cardápio "costuma aparecer perto do horário".
+  await expect(page.getByText('O jantar já começou e o eTICKET não publicou o cardápio')).toBeVisible();
   await page.getByRole('radio', { name: /Café/ }).click();
   await expect(page.getByText('Café preto')).toBeVisible();
   await print(page, '06-ru');

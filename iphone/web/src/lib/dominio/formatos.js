@@ -27,6 +27,15 @@ export const formatarHora = (h, m) => (m === 0 ? `${h}h` : `${h}h${String(m).pad
 
 export const formatarHoraMin = (minutos) => formatarHora(Math.floor(minutos / 60), minutos % 60);
 
+/** "11:30" (como o eTICKET escreve) vira "11h30"; texto sem hora volta como veio. */
+export function formatarHoraTexto(texto) {
+  const m = /^(\d{1,2}):(\d{2})/.exec(String(texto ?? '').trim());
+  return m ? formatarHora(Number(m[1]), Number(m[2])) : String(texto ?? '');
+}
+
+/** "50.00%" do portal vira "50%"; "12,50%" fica "12,5%". Sem número com vírgula ou ponto, volta como veio. */
+export const formatarPercentual = (texto) => String(texto ?? '').replace(/(\d+)[.,](\d*?)0*%/, (_, i, d) => (d ? `${i},${d}%` : `${i}%`));
+
 /** Mostra só os 4 últimos dígitos. */
 export function mascararNumero(numero) {
   if (numero.length <= 4) return numero;

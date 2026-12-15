@@ -9,11 +9,12 @@ import { abreFora, barraCompacta, botaoRedondo, cabecalho, esqueleto, html, ic, 
 import { cartaoSaldo, expirado, faixaExpirada, faixaFalha, fraseDeFalha, semEticket } from './comum.js';
 import { abrirQr } from './qr.js';
 
-/** Diz se o eTICKET ainda não publicou (e quando conferimos) ou se a refeição já passou sem cardápio. */
-function fraseSemCardapio(refeicao, cardapio, deHoje, agora) {
+/** Diz se o eTICKET ainda não publicou (e quando conferimos), se a refeição já começou ou se já passou sem cardápio. */
+export function fraseSemCardapio(refeicao, cardapio, deHoje, agora) {
   const conferido = deHoje ? ` Conferido no eTICKET às ${formatarHoraMin(new Date(cardapio.lidoEm).getHours() * 60 + new Date(cardapio.lidoEm).getMinutes())}.` : '';
   const minutos = agora.getHours() * 60 + agora.getMinutes();
   if (minutos >= refeicao.fimMin) return `O eTICKET não publicou o cardápio do ${refeicao.minusculo} de hoje.${conferido}`;
+  if (minutos >= refeicao.inicioMin) return `O ${refeicao.minusculo} já começou e o eTICKET não publicou o cardápio.${conferido}`;
   return `O cardápio do ${refeicao.minusculo} ainda não saiu. Costuma aparecer perto do horário.${conferido}`;
 }
 

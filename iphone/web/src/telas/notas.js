@@ -2,7 +2,7 @@ import { ler } from '../lib/armazenamento.js';
 import { atualizarNotas, atualizarSemestre, listaDeSemestres, precisaLer, semestreEmCache } from '../lib/dados.js';
 import { exameDaDisciplina, formatarNota, semestreCurto, situacaoApresentavel, situacaoFaltas, totalDaNota } from '../lib/dominio/academico.js';
 import { faltasCombinadas, sugestaoDeFaltas, totalAnotado } from '../lib/dominio/faltasAnotadas.js';
-import { dataISO, deDataISO, formatarDataCurta, rotuloAtualizado } from '../lib/dominio/formatos.js';
+import { dataISO, deDataISO, formatarDataCurta, formatarPercentual, rotuloAtualizado } from '../lib/dominio/formatos.js';
 import { anotacoesDe, anotarFalta, lerAnotacoes, lerTodasAnotacoes, MAXIMO_POR_DIA, removerFalta } from '../lib/faltasAnotadas.js';
 import { abrirFolha, anunciar, avisar, barraCompacta, botaoRedondo, cabecalho, cru, html, ic, montar, notaRodape, remontar, puxarParaAtualizar, vazio } from '../ui/componentes.js';
 import { expirado, faixaExpirada, faixaFalha, fraseDeFalha } from './comum.js';
@@ -125,7 +125,7 @@ function folhaAnotar(d, semestre, aulas, aoMudar) {
 /** "(50.00%)" do portal vira "50%"; "(12,50%)" fica "12,5%". */
 const pesoCurto = (peso) => {
   const p = String(peso).replace(/[()]/g, '').trim();
-  return p.includes('%') ? p.replace(/(\d+)[.,](\d*?)0*%/, (_, i, d) => (d ? `${i},${d}%` : `${i}%`)) : `(${p})`;
+  return p.includes('%') ? formatarPercentual(p) : `(${p})`;
 };
 
 /** Nota mínima no exame, com a regra citada. Só fala da nota: aprovação e reprovação quem diz é o portal. */
