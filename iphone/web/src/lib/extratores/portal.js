@@ -235,7 +235,12 @@ export function mensagemDoPortal(pagina) {
   if (!pagina) return null;
   const doc = parse(pagina);
   const caixa = doc.querySelector('.actionError, .actionMessage, .errorMessage, .mensagemErro, .mensagem-erro, .msgErro, .erro, .error, .alert, #mensagem, .mensagem');
-  const texto = caixa ? limpo(caixa.textContent) : '';
+  let texto = caixa ? limpo(caixa.textContent) : '';
+  // Sem caixa, o ASTEN às vezes avisa por alert('...') num <script> da página de volta.
+  if (!texto) {
+    const alerta = [...doc.querySelectorAll('script')].map((s) => /alert\(\s*(['"])(.+?)\1\s*\)/.exec(s.textContent)?.[2]).find(Boolean);
+    texto = alerta ? limpo(alerta) : '';
+  }
   if (!texto || texto.length > 200 || /\d{3}\.?\d{3}\.?\d{3}-?\d{2}|\d{11}/.test(texto)) return null;
   return texto;
 }

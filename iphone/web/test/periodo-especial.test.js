@@ -21,6 +21,9 @@ describe('mensagem do Portal no lugar do PDF', () => {
     const html = '<html><body><ul class="actionError"><li><span> Aluno não possui matrícula no período. </span></li></ul></body></html>';
     expect(mensagemDoPortal(html)).toBe('Aluno não possui matrícula no período.');
   });
+  it('lê o alert() da página de volta', () => {
+    expect(mensagemDoPortal('<script>$(function(){ alert("Não há matrícula no período DPLE / 2027."); });</script>')).toBe('Não há matrícula no período DPLE / 2027.');
+  });
   it('sem caixa de mensagem, ou com algo parecido com CPF/matrícula, devolve null', () => {
     expect(mensagemDoPortal('<html><body><p>Fulano de Tal 12345678901</p></body></html>')).toBeNull();
     expect(mensagemDoPortal('<div class="erro">Matrícula 12345678901 sem vínculo</div>')).toBeNull();
