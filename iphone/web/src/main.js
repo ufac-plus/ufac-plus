@@ -3,6 +3,7 @@ import './css/vidro.css';
 import './css/app.css';
 import { aoMudarSessao } from './lib/api.js';
 import { ler } from './lib/armazenamento.js';
+import { SessaoEncerrada } from './lib/geracao.js';
 import { atualizarSelo, lerPrefs, sincronizarAgenda } from './lib/push.js';
 import { loginConcluido } from './lib/sessao.js';
 import { avisar, html, ic, montar } from './ui/componentes.js';
@@ -275,7 +276,7 @@ function ligarGestoDeVoltar(tela, nome) {
 // Erros do próprio app vão para o registro do "Relatar um problema" (só a mensagem e onde, anonimizadas).
 const ondeNoCodigo = (pilha) => String(pilha ?? '').split('\n').slice(0, 3).map((l) => l.replace(/https?:\/\/[^/]+/g, '').trim()).join(' < ');
 window.addEventListener('error', (e) => registrar('app', { erro: e.message, onde: ondeNoCodigo(e.error?.stack) || `${e.filename?.replace(/https?:\/\/[^/]+/, '')}:${e.lineno}`, tela: rotaAtual().nome }));
-window.addEventListener('unhandledrejection', (e) => registrar('app', { erro: e.reason?.message ?? String(e.reason), onde: ondeNoCodigo(e.reason?.stack), tela: rotaAtual().nome }));
+window.addEventListener('unhandledrejection', (e) => !(e.reason instanceof SessaoEncerrada) && registrar('app', { erro: e.reason?.message ?? String(e.reason), onde: ondeNoCodigo(e.reason?.stack), tela: rotaAtual().nome }));
 
 // Ao voltar para o app: atualiza no máximo a cada 15 minutos (regra de respeito à Ufac).
 // Atualiza só os dados da tela atual, sem recriá-la (a rolagem e o que estava aberto continuam).

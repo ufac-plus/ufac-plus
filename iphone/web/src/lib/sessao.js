@@ -5,6 +5,7 @@ import { SemConexao, definirReentrada, pedir, marcarExpirado } from './api.js';
 import { guardar, marcarFalha, paraLoginAutomatico, limparMemoria as esquecerDaMemoria } from './credenciais.js';
 import { apagar, apagarTudo, gravar, ler } from './armazenamento.js';
 import { caminhos } from './config.js';
+import { novaGeracao } from './geracao.js';
 import { lerEticketInicio, lerTokenLoginEticket } from './extratores/eticket.js';
 import { cpfFormatado } from './regras.js';
 import { registrar, semParametros } from './registro.js';
@@ -142,6 +143,7 @@ export async function concluirSemEticket() {
 
 /** Apaga sessão, cache, número do QR e foto deste iPhone. */
 export async function sair() {
+  novaGeracao(); // antes de tudo: leituras em andamento não gravam mais nada
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
     const inscricao = await reg?.pushManager?.getSubscription();
