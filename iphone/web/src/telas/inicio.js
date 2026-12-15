@@ -29,8 +29,8 @@ export default async function inicio(tela, { ir, acoes }) {
 
   async function desenhar() {
     const agora = new Date();
-    const [ident, ru, horarios, cardapio, classroom, prefs, novidades] = await Promise.all([
-      ler('identificacao'), ler('ru'), ler('horarios'), ler('cardapio'), ler('classroom'), lerPrefs(), ler('novidadesNotas'),
+    const [ident, ru, horarios, cardapio, classroom, prefs, novidades, historico] = await Promise.all([
+      ler('identificacao'), ler('ru'), ler('horarios'), ler('cardapio'), ler('classroom'), lerPrefs(), ler('novidadesNotas'), ler('historico'),
     ]);
     // Página do Portal que o app não reconheceu: oferece mandar a forma dela (sem dados pessoais) para corrigir.
     const diagnostico = !ident ? await ler('diagnosticoPortal') : null;
@@ -94,7 +94,7 @@ export default async function inicio(tela, { ir, acoes }) {
                 : html`${vazio('pessoa', 'Ainda não li seus dados do Portal')}<button class="botao largo claro tocavel" data-acao="entrar-portal">Entrar no Portal</button>`}
       </section>
 
-      ${cartaoSaldo({ ru, semRu, carregando, agora, avisarSaldo: prefs.saldoBaixo !== false })}
+      ${cartaoSaldo({ ru, semRu, carregando, agora, avisarSaldo: prefs.saldoBaixo !== false, historico })}
 
       <section class="cartao" aria-labelledby="rotulo-aula">
         <h2 class="rotulo" id="rotulo-aula" style="margin-bottom:6px">Próxima aula</h2>

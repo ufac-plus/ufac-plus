@@ -4,7 +4,7 @@ import { SemConexao } from '../lib/api.js';
 import { ErroLeitura } from '../lib/dados.js';
 import { abreFora, avisar, confirmar, faixa, html, ic } from '../ui/componentes.js';
 import { formatarHora, formatarMoeda, rotuloAtualizado } from '../lib/dominio/formatos.js';
-import { saldoBaixo } from '../lib/dominio/saldo.js';
+import { fraseRefeicoesNoSaldo, refeicoesNoSaldo, saldoBaixo } from '../lib/dominio/saldo.js';
 import { URL_RECARGA } from '../lib/config.js';
 import { sair } from '../lib/sessao.js';
 
@@ -92,11 +92,13 @@ export async function avisoSemEticket() {
  * Cartão do saldo do RU (Início e aba RU). largo: botões um embaixo do outro, com texto mais longo (aba RU).
  * O valor e a hora formam um grupo só para o leitor de tela.
  */
-export function cartaoSaldo({ ru, semRu, carregando, agora, largo = false, rotulo = 'Saldo no RU', avisarSaldo = false }) {
+export function cartaoSaldo({ ru, semRu, carregando, agora, largo = false, rotulo = 'Saldo no RU', avisarSaldo = false, historico = null }) {
+  // Saldo em refeições, pelo valor da última refeição do histórico do eTICKET já guardado. Sem histórico, nada.
+  const emRefeicoes = semRu ? null : fraseRefeicoesNoSaldo(refeicoesNoSaldo(ru, historico));
   const valor = semRu
     ? html`<div class="saldo-ausente">eTICKET não conectado</div><div class="apoio">Conecte para ver o saldo e o QR de entrada.</div>`
     : ru
-      ? html`<div class="saldo"><span class="moeda">R$</span> ${formatarMoeda(ru.saldo).replace(/^R\$\s*/, '')}</div><div class="apoio">${rotuloAtualizado(ru.lidoEm, agora)}</div>`
+      ? html`<div class="saldo"><span class="moeda">R$</span> ${formatarMoeda(ru.saldo).replace(/^R\$\s*/, '')}</div>${emRefeicoes ? html`<div class="apoio saldo-refeicoes">${emRefeicoes}</div>` : ''}<div class="apoio">${rotuloAtualizado(ru.lidoEm, agora)}</div>`
       : carregando
         ? html`<div class="esqueleto" style="height:44px;width:55%;margin:10px 0" aria-label="Carregando o saldo"></div>`
         : html`<div class="saldo-ausente">Saldo indisponível</div><div class="apoio">Puxe para baixo para tentar de novo.</div>`;
