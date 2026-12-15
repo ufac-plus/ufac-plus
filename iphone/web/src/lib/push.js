@@ -115,8 +115,9 @@ export async function ativarPush() {
   if (!suportaPush()) throw new Error('Este navegador não recebe notificações. No iPhone, instale o app na Tela de Início.');
   const permissao = await Notification.requestPermission();
   if (permissao !== 'granted') throw new Error('As notificações estão bloqueadas. Libere em Ajustes › Notificações › MaisUfac.');
-  await inscricaoAtual(true);
-  if (!(await sincronizarAgenda())) throw new Error('Não consegui ligar o aviso agora. Tente de novo.');
+  // Sem rede, o Safari diz só "Load failed": a pessoa lê a frase do app.
+  const ok = await inscricaoAtual(true).then(() => sincronizarAgenda(), () => false);
+  if (!ok) throw new Error('Não consegui ligar o aviso agora. Tente de novo.');
 }
 
 /**
@@ -150,8 +151,8 @@ export async function sincronizarAgenda() {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ inscricao: sub.toJSON(), agenda }),
-  });
-  return resposta.ok;
+  }).catch(() => null);
+  return !!resposta?.ok;
 }
 
 export async function cancelarPush(sub) {

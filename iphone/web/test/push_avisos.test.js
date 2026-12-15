@@ -12,7 +12,7 @@ vi.mock('../src/lib/armazenamento.js', () => ({
 const { aplicarAviso } = await import('../src/lib/push.js');
 
 /** iPhone falso: permissão já dada e, de início, nenhuma inscrição. */
-function iphoneFalso({ inscreverOk = true } = {}) {
+function iphoneFalso({ inscreverOk = true, semRede = false } = {}) {
   let inscricao = null;
   const subscribe = vi.fn(async () => {
     inscricao = { endpoint: 'https://push.exemplo/1', toJSON: () => ({ endpoint: 'https://push.exemplo/1' }), unsubscribe: async () => true };
@@ -26,6 +26,7 @@ function iphoneFalso({ inscreverOk = true } = {}) {
   const pedidos = [];
   vi.stubGlobal('fetch', async (url, opcoes = {}) => {
     pedidos.push({ url: String(url), opcoes });
+    if (semRede) throw new TypeError('Load failed'); // como o Safari diz quando não há rede
     if (String(url).endsWith('/push/chave')) return new Response(JSON.stringify({ chave: 'AAAA' }));
     if (String(url).endsWith('/push/inscrever')) return new Response('{}', { status: inscreverOk ? 200 : 500 });
     return new Response('{}');
@@ -51,6 +52,11 @@ describe('ligar aviso', () => {
   test('se o Worker não aceitar a inscrição, ligar falha (a tela desmarca o interruptor)', async () => {
     iphoneFalso({ inscreverOk: false });
     await expect(aplicarAviso(true)).rejects.toThrow(/Não consegui ligar o aviso/);
+  });
+
+  test('sem rede, ligar falha com frase humana (não "Load failed")', async () => {
+    iphoneFalso({ semRede: true });
+    await expect(aplicarAviso(true)).rejects.toThrow(/^Não consegui ligar o aviso agora/);
   });
 
   test('desligar não cria inscrição nova', async () => {
