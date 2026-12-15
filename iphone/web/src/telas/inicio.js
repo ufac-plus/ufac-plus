@@ -11,7 +11,7 @@ import { formatarData, formatarHoraMin, formatarPrazoCurto, rotuloAtualizado } f
 import { AVISO_REPETIDO, cardapioValeEm, itensDoCardapio, proximaRefeicao, refeicaoRepetida } from '../lib/dominio/refeicoes.js';
 import { atualizarSelo, lerPrefs, sincronizarAgenda } from '../lib/push.js';
 import { abreFora, avisar, barraCompacta, botaoRedondo, cabecalho, esqueleto, faixa, html, ic, montar, puxarParaAtualizar, remontar, vazio, vibrarLeve } from '../ui/componentes.js';
-import { cartaoSaldo, escolherFoto, expirado, semEticket, faixaExpirada, faixaFalha, fotoOuIniciais, fraseDeFalha, soletrar } from './comum.js';
+import { cartaoSaldo, escolherFoto, expirado, semEticket, faixaExpirada, faixaDeFalhas, fotoOuIniciais, fraseDeFalha, soletrar } from './comum.js';
 import { abrirQr } from './qr.js';
 
 export default async function inicio(tela, { ir, acoes }) {
@@ -22,8 +22,8 @@ export default async function inicio(tela, { ir, acoes }) {
   async function falhaVisivel() {
     const vencidos = (await ler('expirados')) ?? [];
     const sistemaDe = { 'o Portal': 'portal', 'o eTICKET': 'eticket' };
-    const texto = Object.entries(falhas).find(([nome]) => !vencidos.includes(sistemaDe[nome]))?.[1];
-    return texto ? faixaFalha(texto) : '';
+    // Todas as falhas numa faixa só (antes só a primeira aparecia, e o Portal fora do ar parecia pedir login).
+    return faixaDeFalhas(Object.entries(falhas).filter(([nome]) => !vencidos.includes(sistemaDe[nome])).map(([, texto]) => texto));
   }
 
   async function desenhar() {
@@ -86,7 +86,9 @@ export default async function inicio(tela, { ir, acoes }) {
             ? esqueleto(3)
             : diagnostico
               ? html`${vazio('pessoa', 'O Portal abriu uma página que o app ainda não conhece')}<button class="botao largo claro tocavel" data-acao="relatar">Enviar diagnóstico</button><div class="nota-rodape" style="margin-top:8px">Vai sem nome, CPF nem matrícula. Você revisa antes de enviar.</div>`
-              : html`${vazio('pessoa', 'Ainda não li seus dados do Portal')}<button class="botao largo claro tocavel" data-acao="entrar-portal">Entrar no Portal</button>`}
+              : falhas['o Portal']
+                ? vazio('pessoa', 'Ainda não li seus dados do Portal', 'Puxe para baixo para tentar de novo.') // fora do ar não é login
+                : html`${vazio('pessoa', 'Ainda não li seus dados do Portal')}<button class="botao largo claro tocavel" data-acao="entrar-portal">Entrar no Portal</button>`}
       </section>
 
       ${cartaoSaldo({ ru, semRu, carregando, agora, avisarSaldo: prefs.saldoBaixo !== false })}

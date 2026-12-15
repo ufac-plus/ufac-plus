@@ -394,7 +394,10 @@ test('abre offline com o QR do RU', async ({ page, context }) => {
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Olá, Pessoa' })).toBeVisible();
-  await expect(page.getByText('Não consegui falar com o eTICKET agora').or(page.getByText('R$ 12,50')).first()).toBeVisible();
+  await expect(page.getByText('R$ 12,50').first()).toBeVisible();
+  // Sem internet, a faixa (quando aparece) não culpa o eTICKET nem oferece Relatar.
+  await expect(page.getByText('Não consegui falar com o eTICKET agora')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Relatar', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Mostrar QR' }).click();
   await expect(page.getByRole('dialog', { name: 'QR do RU' }).getByText('Funciona offline')).toBeVisible();
   await print(page, '10-offline-qr');

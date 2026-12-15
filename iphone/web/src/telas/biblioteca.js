@@ -125,7 +125,7 @@ export default async function biblioteca(tela, { voltar, ir, acoes }) {
     montar(areaEmprestimos, html`
       ${semSessao ? faixa({ icone: 'cadeado', titulo: 'Entre no Portal para ver seus empréstimos', texto: historico ? 'Os últimos empréstimos lidos continuam aqui.' : '', acao: 'entrar-portal', rotuloAcao: 'Entrar de novo' }) : ''}
       ${avisoNoSite ? faixa({ icone: 'alerta', titulo: 'A Biblioteca da Ufac não abriu seu histórico', texto: avisoNoSite, acao: 'tentar-de-novo', rotuloAcao: 'Tentar de novo' }) : ''}
-      ${falhaHistorico ? faixaFalha(falhaHistorico) : ''}
+      ${falhaHistorico && estado.tipo !== 'falha' ? faixaFalha(falhaHistorico) : '' /* a busca já mostra a mesma faixa (e o Tentar de novo refaz as duas) */}
       ${historico || (!semSessao && !falhaHistorico && !avisoNoSite) ? html`<section class="cartao lista">${cabeca}${historico
         ? (lista.length ? linhas : vazio('livro', 'Nenhum empréstimo ainda', 'Quando você pegar um livro, ele aparece aqui.'))
         : html`<div style="padding:12px 16px">${esqueleto(3)}</div>`}</section>` : ''}`);
@@ -156,6 +156,7 @@ export default async function biblioteca(tela, { voltar, ir, acoes }) {
     if (estado.tipo === 'carregando') {
       return montar(area, html`<section class="cartao">${esqueleto(4)}</section><section class="cartao">${esqueleto(3)}</section>`);
     }
+    desenharEmprestimos(); // uma faixa de falha só, mesmo com a busca e os empréstimos fora do ar
     if (estado.tipo === 'falha') return montar(area, faixaFalha(estado.texto));
     const { lista, lidoEm } = estado;
     if (!lista.length) {

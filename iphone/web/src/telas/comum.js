@@ -8,17 +8,32 @@ import { saldoBaixo } from '../lib/dominio/saldo.js';
 import { URL_RECARGA } from '../lib/config.js';
 import { sair } from '../lib/sessao.js';
 
+export const SEM_INTERNET = 'Sem internet agora.';
+
 /** Frase humana para uma falha de leitura, com a saída (puxar) e a hora dos dados que continuam na tela. */
 export function fraseDeFalha(erro, nome, lidoEm) {
   const quando = lidoEm ? ` Mostrando dados das ${formatarHora(new Date(lidoEm).getHours(), new Date(lidoEm).getMinutes())}.` : '';
+  // Sem internet no iPhone: a culpa não é da Ufac (página em outro formato, ErroLeitura, continua com a frase dela).
+  if (navigator.onLine === false && !(erro instanceof ErroLeitura)) return `${SEM_INTERNET}${quando}`;
   if (erro instanceof SemConexao) return `Não consegui falar com ${nome} agora.${quando}`;
   if (erro instanceof ErroLeitura) return `${erro.message}${quando}`;
   return `Não consegui ler ${nome} agora.${quando}`;
 }
 
-/** Falha passageira: a ação principal é tentar de novo; relatar fica discreto ao lado. */
-export const faixaFalha = (texto) =>
-  faixa({ icone: 'semConexao', titulo: texto, acao: 'tentar-de-novo', rotuloAcao: 'Tentar de novo', acao2: 'relatar', rotuloAcao2: 'Relatar' });
+/** Falha passageira: a ação principal é tentar de novo; relatar fica discreto ao lado (sem internet, não há o que relatar). */
+export const faixaFalha = (texto, mais = '') =>
+  texto.startsWith(SEM_INTERNET)
+    ? faixa({ icone: 'semConexao', titulo: texto, texto: mais, acao: 'tentar-de-novo', rotuloAcao: 'Tentar de novo' })
+    : faixa({ icone: 'semConexao', titulo: texto, texto: mais, acao: 'tentar-de-novo', rotuloAcao: 'Tentar de novo', acao2: 'relatar', rotuloAcao2: 'Relatar' });
+
+/** Várias falhas ao mesmo tempo (Portal e eTICKET fora do ar): uma faixa só, com cada frase uma vez. */
+export function faixaDeFalhas(textos) {
+  const unicos = [...new Set(textos.filter(Boolean))];
+  if (!unicos.length) return '';
+  const semInternet = unicos.find((t) => t.startsWith(SEM_INTERNET));
+  if (semInternet) return faixaFalha(semInternet);
+  return faixaFalha(unicos[0], unicos.slice(1).join(' '));
+}
 
 // Lido por expirado() logo antes de cada faixaExpirada(): todas as telas chamam as duas juntas.
 let pedeSenhaNova = false;
