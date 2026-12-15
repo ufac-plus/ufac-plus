@@ -87,12 +87,15 @@ describe('limite em /google/*', () => {
 
 describe('feriados nos avisos de aula', async () => {
   const { eventosNaJanela, validarAgenda } = await import('../src/agenda.js');
-  test('não manda aviso de aula dentro de uma pausa, mas manda o de refeição', () => {
+  test('não manda aviso de aula nem de refeição dentro de uma pausa (feriado)', () => {
     const fim = Date.UTC(2026, 10, 2, 12, 0); // segunda, 2/11/2026 (Finados)
     const fimMin = Math.floor(fim / 60000);
     const m = Math.floor(fim / 60000 + 4 * 1440) % (7 * 1440);
     const agenda = validarAgenda({ semanais: [{ m, t: 'aula', r: '1-480' }, { m, t: 'refeicao', r: 'almoco' }], unicos: [], pausas: [{ de: fimMin - 600, ate: fimMin + 840 }] });
-    expect(eventosNaJanela(agenda, fim).map((e) => e.t)).toEqual(['refeicao']);
+    expect(eventosNaJanela(agenda, fim)).toEqual([]);
+    // Atividade do Classroom (aviso único) continua saindo no feriado.
+    const comClassroom = validarAgenda({ semanais: [{ m, t: 'refeicao', r: 'almoco' }], unicos: [{ em: fimMin, t: 'classroom', r: '2026-11-02' }], pausas: [{ de: fimMin - 600, ate: fimMin + 840 }] });
+    expect(eventosNaJanela(comClassroom, fim).map((e) => e.t)).toEqual(['classroom']);
     const semPausa = validarAgenda({ semanais: [{ m, t: 'aula', r: '1-480' }], unicos: [] });
     expect(eventosNaJanela(semPausa, fim)).toHaveLength(1);
   });

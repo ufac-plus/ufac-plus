@@ -25,7 +25,7 @@ export function validarAgenda(a) {
   const unicos = (Array.isArray(a?.unicos) ? a.unicos : [])
     .filter((e) => Number.isInteger(e?.em) && TIPOS.has(e.t) && referenciaValida(e.r))
     .map(({ em, t, r }) => ({ em, t, r }));
-  // Feriados em que não há aula: intervalos [de, ate) em minutos absolutos UTC.
+  // Feriados (sem aula nem aviso de refeição): intervalos [de, ate) em minutos absolutos UTC.
   const pausas = (Array.isArray(a?.pausas) ? a.pausas : [])
     .filter((p) => Number.isInteger(p?.de) && Number.isInteger(p?.ate) && p.ate > p.de && p.ate - p.de <= 2 * 1440)
     .map(({ de, ate }) => ({ de, ate }));
@@ -59,7 +59,8 @@ export function eventosNaJanela(agenda, fimMs) {
   const semanaFim = minutoDaSemana(fimMs);
   const emFeriado = (agenda.pausas ?? []).some((p) => fimMin >= p.de && fimMin < p.ate);
   for (const e of agenda.semanais) {
-    if (e.t === 'aula' && emFeriado) continue;
+    // Feriado: sem aviso de aula nem de refeição. Clientes antigos só mandavam pausas com aviso de aula: continua valendo.
+    if (emFeriado && (e.t === 'aula' || e.t === 'refeicao')) continue;
     const distancia = (semanaFim - e.m + MINUTOS_SEMANA) % MINUTOS_SEMANA;
     if (distancia < JANELA_MIN) achados.push(e);
   }

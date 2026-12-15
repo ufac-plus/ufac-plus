@@ -88,13 +88,17 @@ describe('agenda das notificações', () => {
 });
 
 describe('pausas de feriado nos avisos', () => {
-  test('manda os feriados dos próximos dias só quando há aviso de aula', async () => {
+  test('manda os feriados dos próximos dias quando há aviso de aula ou de refeição', async () => {
     const { montarAgenda } = await import('../src/lib/push.js');
     const aulas = [{ disciplina: 'X', diaSemana: 1, inicioMin: 480, fimMin: 600 }];
     const ligado = { avisos: { aulas: true, refeicoes: [], classroom: false } };
     const a = montarAgenda({ prefs: ligado, aulas, agora: new Date(2026, 10, 10), fusoMin: 300 });
     const dias = a.pausas.map((p) => new Date(p.de * 60000).getDate());
     expect(dias).toContain(19); // Tratado de Petrópolis (adiado para 19/11/2026)
-    expect(montarAgenda({ prefs: { avisos: { aulas: false, refeicoes: ['almoco'], classroom: false } }, aulas, agora: new Date(2026, 10, 10) }).pausas).toEqual([]);
+    // Só refeição: o Natal (sexta, 25/12/2026) também pausa o aviso de almoço, como no Android.
+    const soRefeicao = montarAgenda({ prefs: { avisos: { aulas: false, refeicoes: ['almoco'], classroom: false } }, aulas, agora: new Date(2026, 11, 15) });
+    expect(soRefeicao.pausas.map((p) => new Date(p.de * 60000).getDate())).toContain(25);
+    // Sem aviso de aula nem de refeição, nada de feriado vai para o Worker.
+    expect(montarAgenda({ prefs: { avisos: { aulas: false, refeicoes: [], classroom: true } }, aulas, agora: new Date(2026, 10, 10) }).pausas).toEqual([]);
   });
 });

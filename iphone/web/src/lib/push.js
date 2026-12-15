@@ -48,10 +48,10 @@ export function montarAgenda({ prefs, aulas = [], atividades = [], agora = new D
   const unicos = prefs.avisos.classroom
     ? planejarAvisos(atividades, agora).map((a) => ({ em: Math.floor(a.quando.getTime() / 60000), t: 'classroom', r: dataISO(a.quando) }))
     : [];
-  // Feriados dos próximos 120 dias, como intervalos de minutos absolutos (UTC): o Worker não manda aviso de aula neles.
-  // Só datas públicas de feriado; nada da pessoa.
+  // Feriados dos próximos 120 dias, como intervalos de minutos absolutos (UTC): o Worker não manda aviso de aula
+  // nem de refeição neles (o Android também pula a refeição no feriado). Só datas públicas de feriado; nada da pessoa.
   const pausas = [];
-  if (semanais.some((e) => e.t === 'aula')) {
+  if (semanais.length) {
     for (let i = 0; i < 120 && pausas.length < 30; i++) {
       const dia = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + i);
       if (!semAulaPorFeriado(dia)) continue;
