@@ -7,7 +7,7 @@ import { lerEticketCardapio, lerEticketInicio, lerHistoricoRecargas, lerHistoric
 import { diagnosticoPagina, lerCargaHoraria, lerEnderecoComunicacoes, lerEnderecoMaisRelatorios, lerHorarios, lerIdentificacao, lerIdInterno, lerNotasDaDisciplina, lerSemestresDeNotas } from './extratores/portal.js';
 import { lerAulasDoMes, lerDetalheTurma, lerMesesAgenda, lerNomeProfessor, lerTurmasProfessor } from './extratores/professor.js';
 import { registrar, semParametros } from './registro.js';
-import { cardapioPendente, cardapioValeEm, itensDoCardapio } from './dominio/refeicoes.js';
+import { cardapioPendente, cardapioValeEm, itensDoCardapio, textosParaAviso } from './dominio/refeicoes.js';
 
 const agoraISO = () => new Date().toISOString();
 const INTERVALO_MIN = 15 * 60 * 1000;
@@ -68,6 +68,7 @@ export async function atualizarCardapio({ forcar = false } = {}) {
   // Guarda os textos do último dia anterior: num dia novo, texto igual ao de ontem lido cedo pode ser o de ontem.
   const anterior = atual && !cardapioValeEm(atual, new Date()) ? { lidoEm: atual.lidoEm, textos: atual.textos } : atual?.anterior;
   const c = { lidoEm: agoraISO(), textos, fonte, ...(anterior ? { anterior } : {}) };
+  c.aviso = textosParaAviso(c); // já limpo para a notificação do service worker
   await gravar('cardapio', c);
   return c;
 }

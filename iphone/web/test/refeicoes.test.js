@@ -74,3 +74,18 @@ describe('cardápio de ontem na manhã seguinte', () => {
     expect(refeicaoRepetida(null, 'cafe')).toBe(false);
   });
 });
+
+describe('textosParaAviso (notificação de refeição do service worker)', async () => {
+  const { textosParaAviso } = await import('../src/lib/dominio/refeicoes.js');
+  test('usa a mesma limpeza da tela do RU: sem hífen, quebra de linha nem despedida', () => {
+    const c = cardapio(em(20, 7), { cafe: 'Não informado', almoco: '-Arroz\n-Feijão\nSALADA: Alface\nBom almoço <3', jantar: 'Sopa de legumes, Pão.' });
+    expect(textosParaAviso(c)).toEqual({ cafe: '', almoco: 'Arroz, Feijão, Salada: Alface', jantar: 'Sopa de legumes, Pão' });
+  });
+  test('cardápio igual ao de ontem, lido antes da refeição, não vira aviso (pode ser o de ontem)', () => {
+    const ontem = { lidoEm: em(19, 12).toISOString(), textos: textosA };
+    const c = cardapio(em(20, 6), textosA, ontem);
+    const t = textosParaAviso(c);
+    expect(t.almoco).toBe('');
+    expect(t.jantar).toBe('');
+  });
+});
