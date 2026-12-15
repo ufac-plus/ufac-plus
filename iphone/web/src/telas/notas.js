@@ -1,7 +1,7 @@
 import { apagar, ler } from '../lib/armazenamento.js';
 import { atualizarNotas, atualizarSemestre, listaDeSemestres, precisaLer, semestreEmCache } from '../lib/dados.js';
 import { exameDaDisciplina, formatarNota, semestreCurto, situacaoApresentavel, situacaoFaltas, totalDaNota } from '../lib/dominio/academico.js';
-import { faltasCombinadas, sugestaoDeFaltas, totalAnotado } from '../lib/dominio/faltasAnotadas.js';
+import { encontrosDaDisciplina, encontrosQueCabem, faltasCombinadas, faltasQueCabem, frasePlanoDeFaltas, sugestaoDeFaltas, totalAnotado } from '../lib/dominio/faltasAnotadas.js';
 import { juntarNovidades, temNovidade } from '../lib/dominio/novidadesNotas.js';
 import { dataISO, deDataISO, formatarDataCurta, formatarPercentual, rotuloAtualizado } from '../lib/dominio/formatos.js';
 import { anotacoesDe, anotarFalta, lerAnotacoes, lerTodasAnotacoes, MAXIMO_POR_DIA, removerFalta } from '../lib/faltasAnotadas.js';
@@ -12,7 +12,7 @@ import { expirado, faixaExpirada, faixaFalha, fraseDeFalha } from './comum.js';
  * Faltas do portal juntas com as anotadas pelo aluno (professores que fazem a chamada no papel e só lançam no fim).
  * Vale o maior dos dois números, para nunca contar a mesma falta duas vezes.
  */
-function blocoFaltas(d, i, anotacoes, podeAnotar) {
+function blocoFaltas(d, i, anotacoes, podeAnotar, aulas) {
   const c = faltasCombinadas(d.faltas, anotacoes);
   const botao = podeAnotar
     ? html`<button class="botao claro pequeno tocavel anotar-falta" data-acao="anotar" data-valor="${i}" aria-label="${c?.anotadas ? 'Anotar ou ver faltas anotadas' : 'Anotar falta'} em ${d.disciplina}">${ic('mais')}<span>${c?.anotadas ? 'Faltas anotadas' : 'Anotar falta'}</span></button>`
@@ -25,6 +25,9 @@ function blocoFaltas(d, i, anotacoes, podeAnotar) {
   const detalhe = s.estimado
     ? 'Estimativa: não consegui ler a carga horária desta disciplina.'
     : `Frequência ${s.frequencia}% · carga de ${s.cargaHoraria} h · a ${s.permitidas + 1}ª falta reprova`;
+  // Planejador (só no semestre atual): quantas faltas ainda cabem e, pelos Horários, quantos dias de aula isso dá.
+  const restantes = podeAnotar ? faltasQueCabem(s) : null;
+  const plano = frasePlanoDeFaltas(restantes, encontrosQueCabem(restantes, encontrosDaDisciplina(aulas, d.disciplina, new Date())));
   const origem = !c.anotadas
     ? ''
     : html`<div class="origem-faltas">
@@ -36,6 +39,7 @@ function blocoFaltas(d, i, anotacoes, podeAnotar) {
   return html`<div style="margin-top:10px"><div class="linha"><span class="apoio cresce">${texto}</span>${s.nivel !== 'tranquilo' ? html`<span class="selo ${s.nivel === 'limite' ? 'perigo' : ''}">${s.nivel === 'limite' ? 'Passou do limite' : 'Perto do limite'}</span>` : ''}</div>
     <div class="barra-faltas ${s.nivel}" role="meter" aria-valuemin="0" aria-valuemax="${s.permitidas + 1}" aria-valuenow="${s.faltas}" aria-valuetext="${s.faltas} faltas de ${s.permitidas} permitidas${s.estimado ? ', estimativa' : `, frequência ${s.frequencia}%`}" aria-label="Faltas"><div style="width:${largura}%"></div></div>
     <div class="apoio" style="margin-top:6px">${detalhe}</div>
+    ${plano ? html`<div class="plano-faltas" style="margin-top:8px"><div>${plano}</div><div class="apoio">É uma estimativa: vale o que o professor lançar no portal.</div></div>` : ''}
     ${origem}
     ${botao ? html`<div style="margin-top:10px">${botao}</div>` : ''}</div>`;
 }
@@ -201,6 +205,7 @@ export default async function notas(tela, { ir, acoes }) {
     const vazioAinda = escolhido ? { semestre: escolhido, atual: false } : null;
     const s = n ?? vazioAinda;
     const anotadas = await lerTodasAnotacoes();
+    const aulas = (await ler('horarios'))?.aulas ?? [];
     remontar(tela.querySelector('.pilha'), html`
       ${cabecalho({ titulo: 'Notas', sub: s ? html`${seletorSemestre(semestres, s)}${n?.lidoEm ? ` · ${rotuloAtualizado(n.lidoEm)}` : ''}` : 'Semestre atual', acoes: botaoRedondo('menu', 'Menu', 'menu') })}
       ${(await expirado('portal')) ? faixaExpirada('portal') : ''}
@@ -215,7 +220,7 @@ export default async function notas(tela, { ir, acoes }) {
                 <div class="cresce"><div class="forte">${d.disciplina}</div><div class="apoio">${situacaoApresentavel(d.situacao)}</div>${n.atual && destacadas?.semestre === n.semestre && temNovidade(destacadas, d.disciplina) ? html`<div style="margin-top:6px"><span class="selo">Nota nova</span></div>` : ''}</div>
                 <div style="text-align:right"><div class="rotulo">Média</div><div class="media-valor">${d.media || '—'}</div></div>
               </button>
-              ${blocoFaltas(d, i, anotacoesDe(anotadas, n.semestre, d.disciplina), n.atual)}
+              ${blocoFaltas(d, i, anotacoesDe(anotadas, n.semestre, d.disciplina), n.atual, aulas)}
               ${aberta === i
                 ? html`<table class="tabela-notas">${d.notas.map((nota) => html`<tr><td>${nota.rotulo}${nota.peso ? html` <span class="apoio">${pesoCurto(nota.peso)}</span>` : ''}</td><td>${totalDaNota(nota) || '—'}</td></tr>`)}
                     ${d.resumo.map((r) => html`<tr class="${/m[ée]dia final/i.test(r.rotulo) ? 'final' : ''}"><td>${r.rotulo}</td><td>${r.valor || '—'}</td></tr>`)}</table>

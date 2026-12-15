@@ -145,6 +145,8 @@ test('login em 2 etapas e telas do aluno', async ({ page }) => {
   await page.getByText('Disciplina Atual').click();
   await expect(page.getByRole('cell', { name: 'Média Final' })).toBeVisible();
   await expect(page.getByText('4 de 13 faltas permitidas').first()).toBeVisible();
+  // Planejador: 13 permitidas − 4 = 9 (a conversão em noites depende da data dos Horários).
+  await expect(page.getByText(/Você ainda pode faltar 9 aulas/).first()).toBeVisible();
   await print(page, '04-notas');
 
   await page.getByRole('link', { name: 'Relatórios' }).click();
@@ -274,6 +276,7 @@ test('Notas: anotar faltas à mão, juntas com as do portal sem contar duas veze
   await folha.getByRole('button', { name: 'Anotar', exact: true }).click();
   // Portal com 4, anotadas 6: vale 6, sem somar.
   await expect(page.getByText('6 de 13 faltas permitidas')).toBeVisible();
+  await expect(page.getByText(/Você ainda pode faltar 7 aulas/)).toBeVisible();
   await expect(page.getByText('Anotadas por você: 6')).toBeVisible();
   await expect(page.getByText('Contando as suas anotações até o professor lançar no portal.')).toBeVisible();
   await page.evaluate(() => document.querySelector('.origem-faltas').scrollIntoView({ block: 'center' }));
