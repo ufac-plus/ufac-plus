@@ -687,6 +687,19 @@ test('Biblioteca: buscar no acervo e ver os exemplares, sem precisar do login do
   await expect(page.getByText('Nada encontrado')).toBeVisible();
 });
 
+test('Histórico do RU: aba Gastos soma cada mês do histórico já lido (#18)', async ({ page }) => {
+  await workerFalso(page);
+  await entrar(page);
+  await page.goto('/#/historico');
+  await expect(page.getByRole('heading', { name: 'Histórico' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Refeições' })).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('radio', { name: 'Gastos' }).click();
+  await expect(page.getByRole('heading', { name: 'Outubro de 2026' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Setembro de 2026' })).toBeVisible();
+  await expect(page.getByText('2 refeições')).toBeVisible();
+  await expect(page.getByText('Soma o que aparece no histórico do eTICKET.')).toBeVisible();
+});
+
 test('Créditos: quem faz o MaisUfac, aberto pelas Configurações', async ({ page }) => {
   await workerFalso(page);
   await entrar(page);
