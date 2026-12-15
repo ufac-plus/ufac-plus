@@ -31,7 +31,9 @@ export const caminhos = {
   relatorios: (id) => `/aluno/aluno/relatorio/relatorios.action?matricula=${id}`,
   relatorio: (acao, id) => `/aluno/aluno/relatorio/${acao}.action?matricula=${id}`,
   notas: (id) => `/aluno/aluno/nota/nota.action?matricula=${id}`,
-  horarios: (id) => `/aluno/ajax/aluno/quadrohorario/quadrohorario.action?matricula=${id}`,
+  // Com `turmas` (ids separados por vírgula), o quadro mostra essas turmas em vez das do período de matrícula.
+  horarios: (id, turmas = []) =>
+    `/aluno/ajax/aluno/quadrohorario/quadrohorario.action?matricula=${id}${turmas.length ? `&turmas=${turmas.join(',')}` : ''}`,
   professorInicio: '/professor/index.action',
   professorLoginPost: '/professor/j_security_check',
   professorTurmasFrequencia: '/professor/professor/frequencia/minhasturmas/minhasturmas.action',

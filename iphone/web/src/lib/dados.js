@@ -120,13 +120,37 @@ export async function atualizarIdentificacao() {
   return ident;
 }
 
+/**
+ * O quadro sem parâmetros mostra o "Período de Matrícula", que no fim do semestre já é o seguinte (em 15/12/2026,
+ * "DPLE / 2027": "Nenhum horário encontrado!" com aula naquela noite). Pede o mesmo quadro com as turmas do
+ * semestre mais recente da página de Notas. Só quando o quadro veio vazio: 2 pedidos a mais.
+ */
+async function horariosDasTurmasAtuais(id) {
+  const notas = await lerPagina('portal', caminhos.notas(id));
+  if (notas === null) return null;
+  const turmas = [...new Set((lerSemestresDeNotas(notas)?.[0]?.disciplinas ?? [])
+    .map((d) => (d.urlTurma ? new URL(d.urlTurma).searchParams.get('turma') : null))
+    .filter((t) => t && /^\d+$/.test(t)))];
+  if (!turmas.length) return [];
+  const html = await lerPagina('portal', caminhos.horarios(id, turmas), { xhr: true });
+  if (html === null) return null;
+  const aulas = lerHorarios(html);
+  if (!aulas) throw falhaDeLeitura('Não consegui ler seus horários no Portal.', 'horários', html);
+  return aulas;
+}
+
 export async function atualizarHorarios() {
   const id = await idInterno();
   if (!id) return null;
   const html = await lerPagina('portal', caminhos.horarios(id), { xhr: true });
   if (html === null) return null;
-  const aulas = lerHorarios(html);
+  let aulas = lerHorarios(html);
   if (!aulas) throw falhaDeLeitura('Não consegui ler seus horários no Portal.', 'horários', html);
+  if (!aulas.length) {
+    const doSemestre = await horariosDasTurmasAtuais(id);
+    if (doSemestre === null) return null;
+    aulas = doSemestre;
+  }
   const h = { aulas, lidoEm: agoraISO() };
   await gravar('horarios', h);
   return h;
