@@ -1,7 +1,7 @@
 import { apagar, gravar, ler } from '../lib/armazenamento.js';
 import { VERSAO } from '../lib/config.js';
 import { classroomDisponivel, conectado as classroomConectado, desconectarClassroom } from '../lib/classroom.js';
-import { ANTECEDENCIA_MIN, ativarPush, instalado, lerPrefs, sincronizarAgenda, suportaPush } from '../lib/push.js';
+import { ANTECEDENCIA_MIN, aplicarAviso, ativarPush, instalado, lerPrefs, suportaPush } from '../lib/push.js';
 import { REFEICOES } from '../lib/dominio/refeicoes.js';
 import { formatarHoraMin } from '../lib/dominio/formatos.js';
 import { definirLigado, esquecer as esquecerSenha, ligado as loginAutomaticoLigado, temSalvas } from '../lib/credenciais.js';
@@ -118,8 +118,7 @@ export default async function configuracoes(tela, { voltar, ir, perfil, acoes, p
     });
     if (chave === 'feriados' || chave === 'calendario' || chave === 'saldoBaixo') return;
     try {
-      if (ligado && Notification.permission !== 'granted') await ativarPush();
-      else await sincronizarAgenda();
+      await aplicarAviso(ligado);
       if (ligado) avisar('Aviso ligado.');
     } catch (falha) {
       avisar(falha.message);

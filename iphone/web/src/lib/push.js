@@ -84,8 +84,14 @@ export async function ativarPush() {
   const permissao = await Notification.requestPermission();
   if (permissao !== 'granted') throw new Error('As notificações estão bloqueadas. Libere em Ajustes › Notificações › MaisUfac.');
   await inscricaoAtual(true);
-  await sincronizarAgenda();
+  if (!(await sincronizarAgenda())) throw new Error('Não consegui ligar o aviso agora. Tente de novo.');
 }
+
+/**
+ * Liga ou desliga um aviso pelo interruptor. Ligar passa sempre por ativarPush, mesmo com a permissão
+ * já dada: o Sair cancela a inscrição (a permissão do iPhone continua) e o iOS às vezes a descarta.
+ */
+export const aplicarAviso = (ligado) => (ligado ? ativarPush() : sincronizarAgenda());
 
 /** Manda a agenda atual ao Worker. Roda ao abrir o app e sempre que horários ou Classroom mudam. */
 export async function sincronizarAgenda() {
@@ -108,12 +114,12 @@ export async function sincronizarAgenda() {
     }).catch(() => {});
     return true;
   }
-  await fetch(`${WORKER_URL}/push/inscrever`, {
+  const resposta = await fetch(`${WORKER_URL}/push/inscrever`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ inscricao: sub.toJSON(), agenda }),
   });
-  return true;
+  return resposta.ok;
 }
 
 export async function cancelarPush(sub) {

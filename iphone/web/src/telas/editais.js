@@ -3,7 +3,7 @@
 import { editaisGuardados, ehEditalMonitoria, enderecoPasta, FONTES, infoHorasComplementares, lerEditaisDe, rotuloDatas } from '../lib/editais.js';
 import { rotuloAtualizado } from '../lib/dominio/formatos.js';
 import { gravar } from '../lib/armazenamento.js';
-import { ativarPush, instalado, lerPrefs, sincronizarAgenda, suportaPush } from '../lib/push.js';
+import { aplicarAviso, instalado, lerPrefs, suportaPush } from '../lib/push.js';
 import { avisar, botaoRedondo, cabecalho, esqueleto, faixa, html, ic, item, marcarSegmento, montar, notaRodape, puxarParaAtualizar, remontar, segmentos, vazio } from '../ui/componentes.js';
 import { faixaFalha, fraseDeFalha } from './comum.js';
 
@@ -142,8 +142,7 @@ export default async function editais(tela, { voltar, parametro, acoes }) {
     p.avisos.monitoria = ligado;
     await gravar('prefs', p);
     try {
-      if (ligado && Notification.permission !== 'granted') await ativarPush();
-      else await sincronizarAgenda();
+      await aplicarAviso(ligado);
       if (ligado) avisar('Aviso ligado. Você será avisado quando sair edital de monitoria.', { ok: true });
     } catch (falhaPush) {
       avisar(falhaPush.message);
