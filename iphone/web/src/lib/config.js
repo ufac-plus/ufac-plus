@@ -10,6 +10,8 @@ export const CONTATO_WHATSAPP = import.meta.env?.VITE_CONTATO_WHATSAPP ?? '';
 /** Igual ao número da release no GitHub ("MaisUfac iPhone 1.2" → '1.2'). Sobe junto com cada release nova. */
 export const VERSAO = '1.12';
 
+/** Site público do MaisUfac (instalar no Android e no iPhone): é o link que o botão Compartilhar manda. */
+export const URL_SITE = 'https://ufac-plus.github.io/ufac-plus/';
 export const URL_RECARGA = 'https://sistemas.ufac.br/eticket/valorPaga/';
 export const URL_PORTAL_ALUNO = 'https://portal.ufac.br/aluno/index.action';
 export const URL_PORTAL_PROFESSOR = 'https://portal.ufac.br/professor/index.action';

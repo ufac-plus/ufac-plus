@@ -111,6 +111,23 @@ test('senha errada mostra erro humano', async ({ page }) => {
   await expect(page.getByText('O Portal não aceitou o CPF ou a senha')).toBeVisible();
 });
 
+test('Compartilhar no cabeçalho manda o link do site, e o login não tem o botão', async ({ page }) => {
+  await workerFalso(page);
+  await page.addInitScript(() => {
+    navigator.share = (dados) => ((window.__compartilhado = dados), Promise.resolve());
+  });
+  await page.goto('/#/login/aluno');
+  await expect(page.getByRole('button', { name: 'Entrar no Portal' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Compartilhar o MaisUfac' })).toHaveCount(0);
+  await entrar(page);
+  const botao = page.getByRole('button', { name: 'Compartilhar o MaisUfac' });
+  await expect(botao).toBeVisible();
+  await botao.click();
+  const dados = await page.evaluate(() => window.__compartilhado);
+  expect(dados.url).toBe('https://ufac-plus.github.io/ufac-plus/');
+  expect(dados.title).toBe('MaisUfac');
+});
+
 test('login em 2 etapas e telas do aluno', async ({ page }) => {
   const estado = await workerFalso(page);
   await entrar(page);

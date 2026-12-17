@@ -102,7 +102,7 @@ export default async function login(tela, { parametro, ir, voltar, acoes }) {
     const segunda = indice > 0;
     montar(tela, html`
       <div class="pilha entra">
-        ${cabecalho({ titulo: 'Entrar', sub: etapas.length > 1 ? `Etapa ${indice + 1} de ${etapas.length}` : s.nome, acoes: botaoRedondo('voltar', 'Voltar', 'voltar') })}
+        ${cabecalho({ compartilhar: false, titulo: 'Entrar', sub: etapas.length > 1 ? `Etapa ${indice + 1} de ${etapas.length}` : s.nome, acoes: botaoRedondo('voltar', 'Voltar', 'voltar') })}
         ${indicador()}
         <section class="cartao etapa-login" data-sistema="${sistema}">
           <div class="etapa-topo">
