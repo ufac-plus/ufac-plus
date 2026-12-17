@@ -1,4 +1,7 @@
 // Painel das métricas (issue #25): página que lê /metricas/resumo com a senha guardada no navegador de quem olha.
+import { fileURLToPath } from 'node:url';
+import { createContext, runInContext } from 'node:vm';
+import { build } from 'esbuild';
 import { describe, expect, test } from 'vitest';
 import worker from '../src/index.js';
 import { agruparAreasPorEixo, agruparCursosEPeriodos, numerosDoPainel } from '../src/painel.js';
@@ -53,6 +56,39 @@ describe('GET /metricas/painel', () => {
     const match = html.match(/<script nonce="[^"]+">([\s\S]*?)<\/script>/);
     expect(match).not.toBeNull();
     expect(() => new Function(match[1])).not.toThrow();
+  });
+
+  test('script embutido funciona mesmo após bundle do esbuild com keepNames: true (wrangler deploy)', async () => {
+    const out = await build({
+      entryPoints: [fileURLToPath(new URL('../src/index.js', import.meta.url))],
+      bundle: true,
+      keepNames: true,
+      format: 'esm',
+      write: false,
+    });
+    const b64 = Buffer.from(out.outputFiles[0].text, 'utf8').toString('base64');
+    const mod = await import(`data:text/javascript;base64,${b64}`);
+    const r = await mod.default.fetch(new Request('https://w.dev/metricas/painel'), ambiente());
+    expect(r.status).toBe(200);
+    const html = await r.text();
+    const match = html.match(/<script nonce="[^"]+">([\s\S]*?)<\/script>/);
+    expect(match).not.toBeNull();
+
+    // Extrai apenas as funções puras + shim __name do início do script e executa em VM isolada sem __name global
+    const ateChave = match[1].split("const CHAVE = 'ufacplus_metricas_senha';")[0];
+    const ctx = createContext({});
+    runInContext(
+      `${ateChave}
+      globalThis.__res = {
+        n: numerosDoPainel({ periodo: { de: '2026-12-01', ate: '2026-12-02' }, totalLogins: 2, ativosPorDia: [{ dia: '2026-12-02', n: 2 }] }),
+        a: agruparCursosEPeriodos({ Direito: 2 }, { 'Direito · 8º': 2 }, 2),
+        e: agruparAreasPorEixo({ ru: 2 }, 2),
+      };`,
+      ctx,
+    );
+    expect(ctx.__res.n.hoje).toBe(2);
+    expect(ctx.__res.a.cursos[0].periodos[0].rotulo).toBe('8º');
+    expect(ctx.__res.e.alcanceRuPct).toBe(100);
   });
 });
 

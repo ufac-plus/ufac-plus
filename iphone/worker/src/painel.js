@@ -123,14 +123,17 @@ export function numerosDoPainel(resumo) {
  */
 export function agruparCursosEPeriodos(mapaCurso = {}, mapaCursoPeriodo = {}, totalReferencia = 0) {
   const mapa = new Map();
-  const garantir = (nome) => {
-    if (!mapa.has(nome)) mapa.set(nome, { nome, totalDireto: 0, porPeriodo: new Map() });
-    return mapa.get(nome);
-  };
 
   for (const [curso, qtd] of Object.entries(mapaCurso || {})) {
     const n = Number(qtd) || 0;
-    if (curso && n > 0) garantir(curso).totalDireto += n;
+    if (curso && n > 0) {
+      let reg = mapa.get(curso);
+      if (!reg) {
+        reg = { nome: curso, totalDireto: 0, porPeriodo: new Map() };
+        mapa.set(curso, reg);
+      }
+      reg.totalDireto += n;
+    }
   }
 
   const totaisPorPeriodo = new Map();
@@ -142,7 +145,11 @@ export function agruparCursosEPeriodos(mapaCurso = {}, mapaCursoPeriodo = {}, to
     const nomeCurso = m[1].trim();
     const p = Number.parseInt(m[2], 10);
     if (!nomeCurso || !Number.isInteger(p) || p < 1 || p > 20) continue;
-    const reg = garantir(nomeCurso);
+    let reg = mapa.get(nomeCurso);
+    if (!reg) {
+      reg = { nome: nomeCurso, totalDireto: 0, porPeriodo: new Map() };
+      mapa.set(nomeCurso, reg);
+    }
     reg.porPeriodo.set(p, (reg.porPeriodo.get(p) || 0) + n);
     totaisPorPeriodo.set(p, (totaisPorPeriodo.get(p) || 0) + n);
   }
@@ -194,17 +201,17 @@ export function agruparCursosEPeriodos(mapaCurso = {}, mapaCursoPeriodo = {}, to
     });
   }
 
-  const somarFaixa = (min, max) => {
-    let n = 0;
-    for (const [p, v] of totaisPorPeriodo.entries()) {
-      if (p >= min && p <= max) n += v;
-    }
-    return { n, pct: totalComPeriodo > 0 ? (n / totalComPeriodo) * 100 : 0 };
-  };
-
-  const ing = somarFaixa(1, 2);
-  const meio = somarFaixa(3, 6);
-  const fim = somarFaixa(7, 20);
+  let nIng = 0;
+  let nMeio = 0;
+  let nFim = 0;
+  for (const [p, v] of totaisPorPeriodo.entries()) {
+    if (p >= 1 && p <= 2) nIng += v;
+    else if (p >= 3 && p <= 6) nMeio += v;
+    else if (p >= 7 && p <= 20) nFim += v;
+  }
+  const ing = { n: nIng, pct: totalComPeriodo > 0 ? (nIng / totalComPeriodo) * 100 : 0 };
+  const meio = { n: nMeio, pct: totalComPeriodo > 0 ? (nMeio / totalComPeriodo) * 100 : 0 };
+  const fim = { n: nFim, pct: totalComPeriodo > 0 ? (nFim / totalComPeriodo) * 100 : 0 };
 
   return {
     cursos,
@@ -479,6 +486,7 @@ details.tecnico .lista{margin-top:10px}
 
 // Script da página. Monta tudo com textContent e elementos SVG (zero .style.* e zero style= por causa da CSP).
 const SCRIPT = `
+const __name = (f) => f;
 const numerosDoPainel = ${numerosDoPainel.toString()};
 const agruparCursosEPeriodos = ${agruparCursosEPeriodos.toString()};
 const agruparAreasPorEixo = ${agruparAreasPorEixo.toString()};
@@ -563,7 +571,11 @@ async function carregar() {
   }
   if (!r.ok) return falha('O servidor não respondeu direito agora. Tente de novo em instantes.');
   ultimoResumo = await r.json();
-  desenhar(ultimoResumo);
+  try {
+    desenhar(ultimoResumo);
+  } catch {
+    return falha('Não foi possível exibir os gráficos agora. Toque em Atualizar.');
+  }
 }
 
 function falha(texto) {
