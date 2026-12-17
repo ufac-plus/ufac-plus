@@ -438,3 +438,8 @@ Arthur e Matheus decidiram coletar métricas mínimas para acompanhar o uso, sem
 - **Senha recusada:** o Portal leva a `login.action?error=loginError` quando o CPF ou a senha não conferem; a primeira visita e a sessão caída levam a `error=` vazio. O app passa a separar os dois casos (`senhaRecusadaNoPortal`) e, no primeiro, oferece o "Esqueci minha senha" do Portal (`aplicacaoWeb=1` aluno, `=4` professor) no Safari: a senha nova nunca passa pelo app.
 - **Compartilhar:** o link é o do site (`https://ufac-plus.github.io/ufac-plus/`), não o do app, para quem recebe escolher a plataforma. Fica fora do login para não tirar o foco. Nenhum dado da pessoa vai junto.
 - Só no iPhone; o Android fica com o Arthur.
+
+## 2026-12-17: painel institucional de métricas e divisão de logins por período
+- **Sem mudança nos apps nem na privacidade:** a tabela `contagem` do D1 já gravava `curso_periodo` nos eventos `login` e a data de cada novo login desde o início. `GET /metricas/resumo` (`iphone/worker/src/metricas.js`) passou a expor `loginsPor.curso_periodo`, `loginsPor.versao`, `primeiroDia`, `loginsAntes`, `loginsPorDia` e `usoAnteriorTotal` mantendo total compatibilidade com os clientes existentes.
+- **Painel executivo (`/metricas/painel`, `iphone/worker/src/painel.js`):** reorganizado em 4 seções para leitura institucional (Resumo Executivo, Evolução e Ritmo Semanal, Alcance Acadêmico Curso × Período, Utilidade e Comunidade), com gráficos 100% em SVG inline (zero estilos inline, preservando a CSP estrita por nonce), alternância entre logins acumulados e dias de uso, `Modo reunião` e folha `@media print` para exportação em PDF.
+

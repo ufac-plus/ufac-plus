@@ -99,8 +99,11 @@ export async function resumoMetricas(pedido, env) {
   if (!senhaConfere(pedido, env)) return new Response('Senha errada', { status: 401 });
   if (!env.METRICAS) return new Response(null, { status: 503 });
   const dias = Math.min(Math.max(Number.parseInt(new URL(pedido.url).searchParams.get('dias'), 10) || 30, 1), 400);
-  const ate = diaEmRioBranco();
-  const de = diaEmRioBranco(new Date(Date.now() - (dias - 1) * 86_400_000));
+  const agora = Date.now();
+  const ate = diaEmRioBranco(new Date(agora));
+  const de = diaEmRioBranco(new Date(agora - (dias - 1) * 86_400_000));
+  const ateAnterior = diaEmRioBranco(new Date(agora - dias * 86_400_000));
+  const deAnterior = diaEmRioBranco(new Date(agora - (2 * dias - 1) * 86_400_000));
 
   const logins = (
     await env.METRICAS.prepare("SELECT dimensao, valor, SUM(n) AS n FROM contagem WHERE tipo = 'login' GROUP BY dimensao, valor").all()
@@ -115,13 +118,37 @@ export async function resumoMetricas(pedido, env) {
       .bind(de, ate)
       .all()
   ).results;
+  const loginsNoPeriodo = (
+    await env.METRICAS.prepare("SELECT dia, n FROM contagem WHERE tipo = 'login' AND dimensao = 'total' AND dia BETWEEN ? AND ? ORDER BY dia")
+      .bind(de, ate)
+      .all()
+  ).results;
+  const loginsAntesRows = (
+    await env.METRICAS.prepare("SELECT SUM(n) AS n FROM contagem WHERE tipo = 'login' AND dimensao = 'total' AND dia < ?")
+      .bind(de)
+      .all()
+  ).results;
+  const usoAnteriorRows = (
+    await env.METRICAS.prepare("SELECT SUM(n) AS n FROM contagem WHERE tipo = 'dia' AND dimensao = 'total' AND dia BETWEEN ? AND ?")
+      .bind(deAnterior, ateAnterior)
+      .all()
+  ).results;
+  const inicioRows = (
+    await env.METRICAS.prepare('SELECT MIN(dia) AS dia FROM contagem').all()
+  ).results;
 
   return Response.json(
     {
-      periodo: { de, ate },
+      periodo: { de, ate, dias, deAnterior, ateAnterior },
+      primeiroDia: inicioRows[0]?.dia ?? null,
       totalLogins: logins.find((l) => l.dimensao === 'total')?.n ?? 0,
-      loginsPor: Object.fromEntries(['plataforma', 'perfil', 'curso'].map((d) => [d, agrupar(logins, d)])),
+      loginsAntes: loginsAntesRows[0]?.n ?? 0,
+      loginsPorDia: loginsNoPeriodo.map((l) => ({ dia: l.dia, n: l.n })),
+      loginsPor: Object.fromEntries(
+        ['plataforma', 'perfil', 'curso', 'curso_periodo', 'versao'].map((d) => [d, agrupar(logins, d)]),
+      ),
       ativosPorDia: porDia.map((l) => ({ dia: l.dia, n: l.n })),
+      usoAnteriorTotal: usoAnteriorRows[0]?.n ?? 0,
       // Soma de pessoas-dia no período (quem usou em 3 dias conta 3).
       usoPor: Object.fromEntries(DIMENSOES.filter((d) => d !== 'total').map((d) => [d, agrupar(uso, d)])),
     },

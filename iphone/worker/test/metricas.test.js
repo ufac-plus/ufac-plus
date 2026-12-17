@@ -181,9 +181,46 @@ describe('GET /metricas/resumo', () => {
     const hoje = diaEmRioBranco(new Date());
     expect(j.totalLogins).toBe(2);
     expect(j.loginsPor.curso).toEqual({ 'Bacharelado em Direito': 1, Medicina: 1 });
+    expect(j.loginsPor.curso_periodo).toEqual({ 'Bacharelado em Direito · 8º': 1, 'Medicina · 2º': 1 });
+    expect(j.loginsPor.versao).toEqual({ 'android 0.1.16': 1, 'iphone 1.9': 1 });
+    expect(j.primeiroDia).toBe(hoje);
+    expect(j.loginsAntes).toBe(0);
+    expect(j.loginsPorDia).toEqual([{ dia: hoje, n: 2 }]);
+    expect(j.usoAnteriorTotal).toBe(0);
     expect(j.ativosPorDia).toEqual([{ dia: hoje, n: 2 }]);
     expect(j.usoPor.plataforma).toEqual({ android: 1, iphone: 1 });
     expect(j.usoPor.area).toEqual({ notas: 1, qr: 1, ru: 1 });
     expect(j.usoPor.curso_periodo).toEqual({ 'Bacharelado em Direito · 8º': 1, 'Medicina · 2º': 1 });
+  });
+
+  test('separa logins anteriores à janela, logins no período e uso da janela anterior', async () => {
+    const env = ambiente();
+    const hoje = diaEmRioBranco(new Date());
+    const ontem = diaEmRioBranco(new Date(Date.now() - 86_400_000));
+    const antigo = diaEmRioBranco(new Date(Date.now() - 10 * 86_400_000));
+    const antesJanela = diaEmRioBranco(new Date(Date.now() - 8 * 86_400_000));
+    env.METRICAS.sqlite
+      .prepare("INSERT INTO contagem (dia, tipo, dimensao, valor, n) VALUES (?, ?, 'total', '', ?)")
+      .run(antigo, 'login', 3);
+    env.METRICAS.sqlite
+      .prepare("INSERT INTO contagem (dia, tipo, dimensao, valor, n) VALUES (?, ?, 'total', '', ?)")
+      .run(hoje, 'login', 2);
+    env.METRICAS.sqlite
+      .prepare("INSERT INTO contagem (dia, tipo, dimensao, valor, n) VALUES (?, ?, 'total', '', ?)")
+      .run(antesJanela, 'dia', 5);
+    env.METRICAS.sqlite
+      .prepare("INSERT INTO contagem (dia, tipo, dimensao, valor, n) VALUES (?, ?, 'total', '', ?)")
+      .run(ontem, 'dia', 4);
+
+    const r = await resumo(env, SENHA, '?dias=7');
+    expect(r.status).toBe(200);
+    const j = await r.json();
+    expect(j.primeiroDia).toBe(antigo);
+    expect(j.totalLogins).toBe(5);
+    expect(j.loginsAntes).toBe(3);
+    expect(j.loginsPorDia).toEqual([{ dia: hoje, n: 2 }]);
+    expect(j.loginsAntes + j.loginsPorDia.reduce((s, l) => s + l.n, 0)).toBe(j.totalLogins);
+    expect(j.usoAnteriorTotal).toBe(5);
+    expect(j.ativosPorDia).toEqual([{ dia: ontem, n: 4 }]);
   });
 });

@@ -1,7 +1,7 @@
 // Painel das métricas (issue #25): página que lê /metricas/resumo com a senha guardada no navegador de quem olha.
 import { describe, expect, test } from 'vitest';
 import worker from '../src/index.js';
-import { numerosDoPainel } from '../src/painel.js';
+import { agruparAreasPorEixo, agruparCursosEPeriodos, numerosDoPainel } from '../src/painel.js';
 
 const PROD = 'https://ufac-plus-ios.pages.dev';
 const SENHA = 'senha-de-teste-das-metricas';
@@ -44,6 +44,15 @@ describe('GET /metricas/painel', () => {
 
   test('pedido vindo de outro site é recusado', async () => {
     expect((await abrir(ambiente(), { Origin: 'https://evil.com' })).status).toBe(403);
+  });
+
+  test('conformidade estrita com CSP: zero style inline, zero .style. e script sintaticamente válido', async () => {
+    const html = await (await abrir()).text();
+    expect(html).not.toMatch(/\bstyle\s*=/);
+    expect(html).not.toContain('.style.');
+    const match = html.match(/<script nonce="[^"]+">([\s\S]*?)<\/script>/);
+    expect(match).not.toBeNull();
+    expect(() => new Function(match[1])).not.toThrow();
   });
 });
 
@@ -96,5 +105,81 @@ describe('numerosDoPainel', () => {
     const n = numerosDoPainel({ periodo: { de: '2026-12-07', ate: '2026-12-07' }, totalLogins: 0, ativosPorDia: [] });
     expect(n).toMatchObject({ hoje: 0, ontem: 0, media7: 0, pico: null, totalLogins: 0 });
     expect(n.dias).toEqual([{ dia: '2026-12-07', n: 0 }]);
+  });
+
+  test('calcula média móvel 7d, crescimento acumulado, ritmo semanal e variação apenas com histórico completo', () => {
+    const n = numerosDoPainel({
+      periodo: { de: '2026-12-01', ate: '2026-12-07', deAnterior: '2026-11-24', ateAnterior: '2026-11-30' },
+      primeiroDia: '2026-11-20',
+      totalLogins: 15,
+      loginsAntes: 10,
+      loginsPorDia: [
+        { dia: '2026-12-02', n: 2 },
+        { dia: '2026-12-06', n: 3 },
+      ],
+      usoAnteriorTotal: 10,
+      ativosPorDia: [
+        { dia: '2026-12-02', n: 4 },
+        { dia: '2026-12-06', n: 6 },
+        { dia: '2026-12-07', n: 3 },
+      ],
+    });
+    expect(n.pessoasDia).toBe(13);
+    expect(n.diasAtivos).toBe(3);
+    expect(n.novosLoginsPeriodo).toBe(5);
+    expect(n.novosLoginsPorDia[0]).toEqual({ dia: '2026-12-01', n: 0, acumulado: 10 });
+    expect(n.novosLoginsPorDia.at(-1)).toEqual({ dia: '2026-12-07', n: 0, acumulado: 15 });
+    expect(n.mediaMovel7[1]).toBeCloseTo(2);
+    expect(n.mediaMovel7[6]).toBeCloseTo(13 / 7);
+    expect(n.variacaoUsoPct).toBeCloseTo(30);
+    expect(n.porDiaSemana.map((s) => s.rotulo)).toEqual(['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']);
+    expect(n.mediaDiasLetivos).toBeCloseTo(7 / 5);
+    expect(n.mediaFimDeSemana).toBeCloseTo(6 / 2);
+
+    const parcial = numerosDoPainel({
+      periodo: { de: '2026-12-01', ate: '2026-12-07', deAnterior: '2026-11-24', ateAnterior: '2026-11-30' },
+      primeiroDia: '2026-11-28',
+      totalLogins: 10,
+      usoAnteriorTotal: 8,
+      ativosPorDia: [{ dia: '2026-12-07', n: 10 }],
+    });
+    expect(parcial.variacaoUsoPct).toBeNull();
+    expect(parcial.historicoAnteriorParcial).toBe(true);
+  });
+});
+
+describe('agruparCursosEPeriodos', () => {
+  test('agrupa períodos dentro de cada curso, mantém escala contínua na UFAC e calcula faixas e semPeriodo/semCurso', () => {
+    const res = agruparCursosEPeriodos(
+      { Direito: 10, Medicina: 6, História: 2 },
+      { 'Direito · 8º': 6, 'Direito · 2º': 3, 'Medicina · 10º': 4, 'Medicina · 1º': 2 },
+      20,
+    );
+    expect(res.totalCursos).toBe(3);
+    expect(res.cursos.map((c) => c.nome)).toEqual(['Direito', 'Medicina', 'História']);
+    expect(res.cursos[0]).toMatchObject({
+      nome: 'Direito',
+      total: 10,
+      semPeriodo: 1,
+      pctTotal: 50,
+    });
+    expect(res.cursos[0].periodos.map((p) => p.rotulo)).toEqual(['2º', '8º']);
+    expect(res.cursos[0].periodoLider.rotulo).toBe('8º');
+    expect(res.cursos[2].semPeriodo).toBe(2);
+    expect(res.semCurso).toBe(2);
+    expect(res.porPeriodo.map((p) => p.rotulo)).toEqual(['1º', '2º', '3º', '4º', '5º', '6º', '7º', '8º', '9º', '10º']);
+    expect(res.faixas.ingressantes.n).toBe(5);
+    expect(res.faixas.intermediarios.n).toBe(0);
+    expect(res.faixas.concluintes.n).toBe(10);
+  });
+});
+
+describe('agruparAreasPorEixo', () => {
+  test('organiza áreas nos 3 eixos institucionais e calcula alcance percentual', () => {
+    const res = agruparAreasPorEixo({ ru: 40, qr: 30, notas: 25, biblioteca: 10 }, 50);
+    expect(res.alcanceRuPct).toBeCloseTo(80);
+    expect(res.alcanceAcademicoPct).toBeCloseTo(50);
+    expect(res.eixos[0].areas.map((a) => a.chave)).toEqual(['ru', 'qr']);
+    expect(res.eixos[2].areas.map((a) => a.chave)).toEqual(['biblioteca']);
   });
 });
