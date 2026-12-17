@@ -7,7 +7,7 @@ import { apagar, apagarTudo, gravar, ler } from './armazenamento.js';
 import { caminhos } from './config.js';
 import { novaGeracao } from './geracao.js';
 import { lerEticketInicio, lerTokenLoginEticket } from './extratores/eticket.js';
-import { cpfFormatado } from './regras.js';
+import { cpfFormatado, senhaRecusadaNoPortal } from './regras.js';
 import { registrar, semParametros } from './registro.js';
 import { cancelarPush } from './push.js';
 import { desconectarClassroom } from './classroom.js';
@@ -15,6 +15,8 @@ import { desconectarClassroom } from './classroom.js';
 export class ErroLogin extends Error {}
 /** O Portal aceitou a senha, mas exige trocar por uma nova no site antes de abrir qualquer página. */
 export class ErroTrocarSenha extends ErroLogin {}
+/** O Portal respondeu error=loginError: o CPF ou a senha não conferem no Portal. */
+export class ErroSenhaRecusada extends ErroLogin {}
 /** A página de login não abriu ou pediu CAPTCHA: não é senha errada. */
 export class ErroSemFormulario extends ErroLogin {}
 /** CAPTCHA é sempre da pessoa: o login automático nunca envia nada numa página com CAPTCHA. */
@@ -39,11 +41,13 @@ async function entrarNoPortal(sistema, cpf, senha, { automatico = false } = {}) 
   if (automatico && temCaptcha(await antes.resposta.text().catch(() => ''))) throw new ErroCaptcha('O Portal pediu CAPTCHA.');
   const r = await pedir(sistema, post, { metodo: 'POST', formulario: { j_username: cpf.replace(/\D/g, ''), j_password: senha } });
   // Onde o Portal parou depois do login (sem parâmetros): separa senha errada de outra página no caminho.
-  registrar('login', { sistema, resultado: r.estado, status: r.status, antes: semParametros(antes.urlFinal), foiPara: semParametros(r.urlFinal) });
+  const recusada = senhaRecusadaNoPortal(r.urlFinal);
+  registrar('login', { sistema, resultado: recusada ? 'senha recusada pelo Portal' : r.estado, status: r.status, antes: semParametros(antes.urlFinal), foiPara: semParametros(r.urlFinal) });
   if (r.estado === 'trocarSenha') {
     await portalPedeSenha();
     throw new ErroTrocarSenha(FRASE_TROCAR_SENHA);
   }
+  if (recusada) throw new ErroSenhaRecusada('O Portal não aceitou o CPF ou a senha.');
   if (r.estado !== 'logado') throw new ErroLogin('O Portal não aceitou o CPF ou a senha. Confira e tente de novo.');
   await apagar('portalPedeSenha');
   await marcarExpirado(sistema, false);

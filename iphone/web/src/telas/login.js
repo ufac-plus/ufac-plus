@@ -1,9 +1,10 @@
 import { apagar, ler } from '../lib/armazenamento.js';
 import { SemConexao } from '../lib/api.js';
-import { ErroLogin, ErroTrocarSenha, concluirSemEticket, entrar } from '../lib/sessao.js';
+import { ErroLogin, ErroSenhaRecusada, ErroTrocarSenha, concluirSemEticket, entrar } from '../lib/sessao.js';
 import { definirLigado, ligado as loginAutomaticoLigado } from '../lib/credenciais.js';
 import { registrar } from '../lib/registro.js';
 import { cpfFormatado } from '../lib/regras.js';
+import { URL_RECUPERAR_SENHA_ALUNO, URL_RECUPERAR_SENHA_PROFESSOR } from '../lib/config.js';
 import { aplicarAparencia } from '../main.js';
 import { botaoRedondo, cabecalho, confirmar, faixa, html, ic, montar, notaRodape } from '../ui/componentes.js';
 
@@ -56,6 +57,9 @@ export default async function login(tela, { parametro, ir, voltar, acoes }) {
   let indice = 0;
   let cpf = ''; // só dígitos, só na memória durante o login
   let lembrar = await loginAutomaticoLigado(); // chave Entrar sozinho quando a sessão cair
+  // Senha recusada: "Esqueci minha senha" do Portal, no Safari (a senha nova nunca passa pelo app).
+  // Vem do perfil deste login: no primeiro acesso o perfil ainda não foi gravado.
+  acoes['recuperar-senha-portal'] = () => window.open(perfil === 'professor' ? URL_RECUPERAR_SENHA_PROFESSOR : URL_RECUPERAR_SENHA_ALUNO, '_blank', 'noopener');
   // Voltar na etapa 2 volta para a etapa 1, sem abandonar o login pela metade.
   acoes.voltar = async () => {
     if (indice === 0) return voltar();
@@ -229,6 +233,8 @@ export default async function login(tela, { parametro, ir, voltar, acoes }) {
           erro,
           falha instanceof ErroTrocarSenha
             ? faixa({ icone: 'cadeado', titulo: texto, texto: 'Sua senha está certa, mas venceu. Troque no site da Ufac e depois entre aqui com a senha nova.', acao: 'trocar-senha-portal', rotuloAcao: 'Abrir o site' })
+            : falha instanceof ErroSenhaRecusada
+              ? faixa({ icone: 'alerta', titulo: texto, texto: `Confira o CPF e use a senha do ${s.nome} (pode ser diferente da do eTICKET). Esqueceu? Crie uma nova no site da Ufac e entre aqui com ela.`, tipo: 'perigo', acao: 'recuperar-senha-portal', rotuloAcao: 'Recuperar a senha' })
             : podePular()
               ? faixa({ icone: 'alerta', titulo: texto, texto: 'Sem acesso ao eTICKET agora? Dá para entrar só com o Portal e conectar depois.', tipo: 'perigo', acao: 'pular-eticket', rotuloAcao: 'Continuar só com o Portal' })
               : faixa({ icone: 'alerta', titulo: texto, texto: 'Se a senha está certa e o erro continua, relate.', tipo: 'perigo', acao: 'relatar', rotuloAcao: 'Relatar' }),

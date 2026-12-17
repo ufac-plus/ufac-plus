@@ -109,6 +109,11 @@ test('senha errada mostra erro humano', async ({ page }) => {
   await page.getByLabel('Senha do Portal do Aluno').fill('errada');
   await page.getByRole('button', { name: 'Entrar no Portal' }).click();
   await expect(page.getByText('O Portal não aceitou o CPF ou a senha')).toBeVisible();
+  // Senha recusada (error=loginError): oferece o "Esqueci minha senha" do Portal, no Safari.
+  await expect(page.getByText('pode ser diferente da do eTICKET')).toBeVisible();
+  const [aba] = await Promise.all([page.waitForEvent('popup'), page.getByRole('button', { name: 'Recuperar a senha' }).click()]);
+  expect(aba.url()).toContain('recuperacaosenha.action');
+  expect(aba.url()).toContain('aplicacaoWeb=1');
 });
 
 test('login em 2 etapas e telas do aluno', async ({ page }) => {
