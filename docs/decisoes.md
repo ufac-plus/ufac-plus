@@ -433,3 +433,8 @@ Arthur e Matheus decidiram coletar métricas mínimas para acompanhar o uso, sem
 - **Biblioteca (#32):** lê a Renovação e casa com o histórico pela retirada (até o minuto) e pelo título. O Android casa só pelo minuto (relatado ao Arthur).
 - **Gastos do RU (#18)**, novidades nas Notas, saldo em refeições e planejador de faltas: só com o que o app já lê; nada novo sai do celular.
 - Trabalho feito numa execução noturna com subagentes (reconhecimento, implementação e revisão); site com acessibilidade 100 no desktop (era 91), metadados de compartilhamento e logo menor.
+
+## 2026-12-17: iPhone 1.13 — senha recusada e botão Compartilhar
+- **Senha recusada:** o Portal leva a `login.action?error=loginError` quando o CPF ou a senha não conferem; a primeira visita e a sessão caída levam a `error=` vazio. O app passa a separar os dois casos (`senhaRecusadaNoPortal`) e, no primeiro, oferece o "Esqueci minha senha" do Portal (`aplicacaoWeb=1` aluno, `=4` professor) no Safari: a senha nova nunca passa pelo app.
+- **Compartilhar:** o link é o do site (`https://ufac-plus.github.io/ufac-plus/`), não o do app, para quem recebe escolher a plataforma. Fica fora do login para não tirar o foco. Nenhum dado da pessoa vai junto.
+- Só no iPhone; o Android fica com o Arthur.

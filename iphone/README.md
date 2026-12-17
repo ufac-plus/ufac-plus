@@ -36,6 +36,10 @@ Versão do MaisUfac para iPhone, como app da web instalável (PWA). Fica na past
 | Cartões de vidro | Cartões sólidos; vidro só nos controles que flutuam (abas, botões do topo, folhas, avisos) | O HIG do Liquid Glass pede vidro só na camada de controles; no conteúdo ele custa desempenho e atrapalha a leitura. |
 | Tamanhos fixos | Texto em `rem` sobre `-apple-system-body`: acompanha Ajustes › Tamanho do Texto, com teto nos tamanhos extremos | Dynamic Type do iPhone. |
 
+## Novidades da 1.13 (17/12/2026)
+- **Senha recusada pelo Portal (#37):** quando o Portal responde `error=loginError`, o login explica que a senha do Portal pode ser diferente da do eTICKET e oferece "Recuperar a senha" (o "Esqueci minha senha" oficial, aluno ou professor). O relato passa a registrar "senha recusada pelo Portal". Veio do relato de um usuário que não conseguia entrar; as métricas mostraram que o login funcionava para os demais.
+- **Compartilhar o MaisUfac (#38):** botão discreto (ícone do iOS, sem fundo, em cinza) no cabeçalho de todas as telas, menos no login. Manda o link do site público, onde quem recebe escolhe Android ou iPhone; sem a folha de compartilhamento, copia o link.
+
 ## Novidades da 1.12 (15/12/2026)
 - **Relatórios no período especial:** desde 15/12/2026 o "Período de Matrícula" do Portal é DPLE / 2027. O Atestado, o Comprovante e a Solicitação de Matrícula voltam para a página de Relatórios em vez do PDF; o app mostra a mensagem do Portal (caixa de erro ou `alert`) e, sem ela, explica o período especial. O semestre da Início e de Relatórios vem das Notas enquanto o período for especial, e os Horários leem as turmas do semestre atual quando o quadro do Portal vem vazio.
 - **Funções novas:** faixa "Nova nota em…" na Início desde a última leitura das Notas, com destaque em Notas; saldo do RU em refeições ("Dá para cerca de N refeições", pelo valor da última refeição do histórico); planejador de faltas em Notas ("Você ainda pode faltar X aulas", estimativa).
