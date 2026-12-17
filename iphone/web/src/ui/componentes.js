@@ -79,14 +79,19 @@ function morfar(velho, novo) {
 }
 
 
-export const cabecalho = ({ sobre, titulo, sub, acoes = '' }) => html`
+/** Compartilhar o MaisUfac: discreto, sem fundo, antes dos outros botões do cabeçalho. */
+export const botaoCompartilhar = () =>
+  html`<button class="botao-redondo compartilhar-app tocavel" data-acao="compartilhar-app" aria-label="Compartilhar o MaisUfac">${ic('compartilhar')}</button>`;
+
+/** compartilhar: false só onde o botão atrapalharia (o login, que precisa de foco). */
+export const cabecalho = ({ sobre, titulo, sub, acoes = '', compartilhar = true }) => html`
   <header class="cabecalho">
     <div class="cresce">
       ${sobre ? html`<div class="sobre">${sobre}</div>` : ''}
       <h1 tabindex="-1">${titulo}</h1>
       ${sub ? html`<div class="sub">${sub}</div>` : ''}
     </div>
-    ${acoes ? html`<div class="acoes">${acoes}</div>` : ''}
+    ${acoes || compartilhar ? html`<div class="acoes">${compartilhar ? botaoCompartilhar() : ''}${acoes}</div>` : ''}
   </header>`;
 
 export const botaoRedondo = (nome, rotulo, acao) =>

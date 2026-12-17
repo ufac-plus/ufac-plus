@@ -11,7 +11,8 @@ import { calcularInsetsBase } from './ui/insets.js';
 import { concluirRetornoDoGoogle } from './lib/classroom.js';
 import { registrar } from './lib/registro.js';
 import { metricas } from './lib/metricas.js';
-import { URL_PORTAL_ALUNO, URL_PORTAL_PROFESSOR, URL_RECARGA, VERSAO } from './lib/config.js';
+import { URL_PORTAL_ALUNO, URL_PORTAL_PROFESSOR, URL_RECARGA, URL_SITE, VERSAO } from './lib/config.js';
+import { compartilharApp } from './lib/compartilhar.js';
 
 const ABAS = {
   aluno: [
@@ -171,6 +172,8 @@ async function renderizar() {
     'conectar-eticket': () => ir('login/eticket'),
     // A troca de senha é no site oficial, no Safari: o app nunca recebe a senha nova antes do login.
     'trocar-senha-portal': () => window.open(perfil === 'professor' ? URL_PORTAL_PROFESSOR : URL_PORTAL_ALUNO, '_blank', 'noopener'),
+    // Botão Compartilhar do cabeçalho: manda o link do site (não o do app), onde a pessoa escolhe Android ou iPhone.
+    'compartilhar-app': () => compartilharApp(URL_SITE),
     // "Tentar de novo" das faixas de falha: a tela atualiza no lugar (cada tela que lê dados ouve "atualizar").
     'tentar-de-novo': () => tela.dispatchEvent(new CustomEvent('atualizar', { detail: { forcar: true } })),
   };
