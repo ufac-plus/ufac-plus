@@ -97,7 +97,7 @@ createServer((req, res) => {
         estado.portal = corpo.includes('j_password=senha-de-teste');
         return estado.portal
           ? responder(200, fixture('portal_inicio.html'), 'https://portal.ufac.br/aluno/index.action')
-          : responder(200, fixture('public/portal_login.html'), 'https://portal.ufac.br/aluno/login.action?error=');
+          : responder(200, fixture('public/portal_login.html'), 'https://portal.ufac.br/aluno/login.action?error=loginError');
       }
       // Biblioteca: pesquisa pública, abre sem o login do Portal. "nada" devolve a busca sem resultado.
       if (q.startsWith('/biblioteca/pesquisa/resultado.action')) {

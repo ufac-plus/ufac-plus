@@ -25,6 +25,19 @@ export function classificar(sistema, endereco) {
   return 'logado';
 }
 
+/**
+ * O Portal recusou o CPF ou a senha: o formulário volta para login.action com error=loginError.
+ * A primeira visita e a sessão caída também caem em login.action, mas com error vazio.
+ */
+export function senhaRecusadaNoPortal(endereco) {
+  try {
+    const uri = new URL(endereco);
+    return uri.hostname === 'portal.ufac.br' && uri.pathname.includes('login.action') && uri.searchParams.get('error') === 'loginError';
+  } catch {
+    return false;
+  }
+}
+
 /** "12345678901" vira "123.456.789-01", como o formulário do eTICKET faz. */
 export function cpfFormatado(cpf) {
   const d = cpf.replace(/\D/g, '');

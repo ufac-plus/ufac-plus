@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { anonimizar, semParametros } from '../src/lib/registro.js';
-import { classificar } from '../src/lib/regras.js';
+import { classificar, senhaRecusadaNoPortal } from '../src/lib/regras.js';
 
 describe('registro do relato', () => {
   test('tira CPF, matrícula, e-mail e números longos', () => {
@@ -20,5 +20,17 @@ describe('sessão do Portal', () => {
     expect(classificar('professor', 'https://portal.ufac.br/usuario/usuario/usuario.action')).toBe('trocarSenha');
     expect(classificar('portal', 'https://portal.ufac.br/aluno/index.action')).toBe('logado');
     expect(classificar('portal', 'https://portal.ufac.br/aluno/login.action')).toBe('naLogin');
+  });
+});
+
+describe('login recusado pelo Portal', () => {
+  test('login.action?error=loginError é senha (ou CPF) recusada', () => {
+    expect(senhaRecusadaNoPortal('https://portal.ufac.br/aluno/login.action?error=loginError')).toBe(true);
+    expect(senhaRecusadaNoPortal('https://portal.ufac.br/professor/login.action;jsessionid=AB12?error=loginError')).toBe(true);
+  });
+  test('a página de login sem erro (sessão caída, primeira visita) não é senha recusada', () => {
+    expect(senhaRecusadaNoPortal('https://portal.ufac.br/aluno/login.action;jsessionid=AB12?error=')).toBe(false);
+    expect(senhaRecusadaNoPortal('https://portal.ufac.br/aluno/index.action')).toBe(false);
+    expect(senhaRecusadaNoPortal('')).toBe(false);
   });
 });

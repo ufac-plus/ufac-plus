@@ -13,6 +13,10 @@ export const VERSAO = '1.12';
 export const URL_RECARGA = 'https://sistemas.ufac.br/eticket/valorPaga/';
 export const URL_PORTAL_ALUNO = 'https://portal.ufac.br/aluno/index.action';
 export const URL_PORTAL_PROFESSOR = 'https://portal.ufac.br/professor/index.action';
+/** "Esqueci minha senha" do Portal (o mesmo link da página de login; aplicacaoWeb 1 = aluno, 4 = professor). */
+const RECUPERAR = 'https://portal.ufac.br/usuario/publico/usuario/recuperacaosenha.action?br.com.asten.si.geral.web.spring.interceptors.AplicacaoWebChangeInterceptor.aplicacaoWeb=';
+export const URL_RECUPERAR_SENHA_ALUNO = `${RECUPERAR}1`;
+export const URL_RECUPERAR_SENHA_PROFESSOR = `${RECUPERAR}4`;
 
 export const RELATORIOS = [
   ['Atestado de Matrícula', 'atestadoMatricula', 'atestado_matricula.pdf'],
