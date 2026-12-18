@@ -443,3 +443,9 @@ Arthur e Matheus decidiram coletar métricas mínimas para acompanhar o uso, sem
 - **Sem mudança nos apps nem na privacidade:** a tabela `contagem` do D1 já gravava `curso_periodo` nos eventos `login` e a data de cada novo login desde o início. `GET /metricas/resumo` (`iphone/worker/src/metricas.js`) passou a expor `loginsPor.curso_periodo`, `loginsPor.versao`, `primeiroDia`, `loginsAntes`, `loginsPorDia` e `usoAnteriorTotal` mantendo total compatibilidade com os clientes existentes.
 - **Painel executivo (`/metricas/painel`, `iphone/worker/src/painel.js`):** reorganizado em 4 seções para leitura institucional (Resumo Executivo, Evolução e Ritmo Semanal, Alcance Acadêmico Curso × Período, Utilidade e Comunidade), com gráficos 100% em SVG inline (zero estilos inline, preservando a CSP estrita por nonce), alternância entre logins acumulados e dias de uso, `Modo reunião` e folha `@media print` para exportação em PDF.
 
+
+## 2026-12-18: site — versão web oferecida também no Android
+- **Decisão do Arthur:** o site oferece duas formas de instalar no Android: o app (.apk, recomendado) e a mesma versão web do iPhone (`ufac-plus-ios.pages.dev`), aberta e instalada pelo Chrome. Objetivo: mais gente no Android, sem o arquivo e os avisos de segurança do .apk.
+- **O que isso muda:** na versão web, a senha passa cifrada pelo Worker do Matheus a caminho da Ufac (o Worker não guarda nada). Em 13/11 esse modelo tinha ficado fora do Android; agora vale como opção, explicada na tabela de comparação do site. O app (.apk) continua com o login na página oficial.
+- **No site:** tabela "App ou versão web" (instalar, senha, só no app, atualizar, espaço), cartão "Android · versão web" com 5 passos pelo Chrome, passo a passo do .apk em 6 passos, sem os cartões que saíam do celular e com o celular de frente.
+- **Pendente com o Matheus:** a versão web ainda fala em iPhone e Safari em vários textos, e o "Relatar" diz iOS. O site avisa disso.
