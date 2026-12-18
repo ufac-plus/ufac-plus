@@ -19,6 +19,7 @@ class Preferencias extends ChangeNotifier {
   static const _chaveLembrete = 'pref_lembrar_refeicao';
   static const _chaveAula = 'pref_avisar_aula';
   static const _chaveRefeicoes = 'pref_refeicoes_lembrete';
+  static const _chaveSelo = 'pref_selo_icone';
 
   ThemeMode tema = ThemeMode.system;
   bool avisarFeriados = true;
@@ -38,6 +39,9 @@ class Preferencias extends ChangeNotifier {
 
   /// Aviso 15 min antes de cada aula (issue #34): desligado até a pessoa pedir (igual ao iPhone).
   bool avisarAula = false;
+
+  /// Número de pendências no ícone, por uma notificação silenciosa. Desligado até a pessoa pedir.
+  bool seloIcone = false;
   Set<Refeicao> refeicoesLembrete = {Refeicao.almoco};
   /// Estatísticas anônimas de uso (issue #25): ligada por padrão, com chave para desligar. A escolha mora
   /// em [metricasDoApp], fora do cofre, para continuar valendo depois do "Sair".
@@ -54,6 +58,7 @@ class Preferencias extends ChangeNotifier {
     avisarMonitoria = await _cofre.read(key: _chaveMonitoria) == 'sim';
     lembrarRefeicao = await _cofre.read(key: _chaveLembrete) == 'sim';
     avisarAula = await _cofre.read(key: _chaveAula) == 'sim';
+    seloIcone = await _cofre.read(key: _chaveSelo) == 'sim';
     final salvas = await _cofre.read(key: _chaveRefeicoes);
     if (salvas != null) {
       refeicoesLembrete = Refeicao.values.where((r) => salvas.split(',').contains(r.name)).toSet();
@@ -84,6 +89,12 @@ class Preferencias extends ChangeNotifier {
     avisarClassroom = novo;
     notifyListeners();
     await _cofre.write(key: _chaveClassroom, value: novo ? 'sim' : 'nao');
+  }
+
+  Future<void> definirSeloIcone(bool novo) async {
+    seloIcone = novo;
+    notifyListeners();
+    await _cofre.write(key: _chaveSelo, value: novo ? 'sim' : 'nao');
   }
 
   Future<void> definirAvisarSaldoBaixo(bool novo) async {
@@ -132,6 +143,7 @@ class Preferencias extends ChangeNotifier {
     avisarMonitoria = false;
     lembrarRefeicao = false;
     avisarAula = false;
+    seloIcone = false;
     refeicoesLembrete = {Refeicao.almoco};
     notifyListeners();
   }

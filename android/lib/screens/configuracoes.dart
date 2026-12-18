@@ -15,6 +15,7 @@ import '../data/repositorio_portal.dart';
 import '../data/repositorio_biblioteca.dart';
 import '../data/repositorio_professor.dart';
 import '../data/repositorio_ru.dart';
+import '../data/selo_icone.dart';
 import '../theme/app_cores.dart';
 import '../theme/app_medidas.dart';
 import '../theme/app_texto.dart';
@@ -58,6 +59,12 @@ class TelaConfiguracoes extends StatelessWidget {
     await Preferencias.instancia.definirAvisarClassroom(ligar);
     if (ligar) await AvisosClassroom.instancia.pedirPermissao();
     await AvisosClassroom.instancia.reagendar(AtividadesDaSemana.instancia.lista ?? const []);
+  }
+
+  Future<void> _mudarSelo(bool ligar) async {
+    await Preferencias.instancia.definirSeloIcone(ligar);
+    if (ligar) await SeloIcone.instancia.pedirPermissao();
+    await SeloIcone.instancia.atualizar();
   }
 
   Future<void> _mudarAvisoAula(BuildContext context, bool ligar) async {
@@ -233,6 +240,17 @@ class TelaConfiguracoes extends StatelessWidget {
                     valor: prefs.avisarClassroom,
                     aoMudar: _mudarAvisosClassroom,
                   ),
+                  _LinhaChave(
+                    icone: Icons.circle_notifications_rounded,
+                    cor: c.navAtivo,
+                    fundo: c.navAtivoFundo,
+                    titulo: 'Selo no ícone',
+                    apoio: Perfil.instancia.ehProfessor
+                        ? 'Aulas sem chamada, em um aviso silencioso'
+                        : 'Atividades do Classroom, em um aviso silencioso',
+                    valor: prefs.seloIcone,
+                    aoMudar: _mudarSelo,
+                  ),
                 ],
               ),
 
@@ -319,6 +337,11 @@ class TelaConfiguracoes extends StatelessWidget {
                     icone: Icons.bug_report_rounded,
                     titulo: 'Relatar um problema',
                     aoTocar: () => abrirRelatar(context),
+                  ),
+                  _LinhaAcao(
+                    icone: Icons.lightbulb_rounded,
+                    titulo: 'Sugerir uma função',
+                    aoTocar: () => abrirRelatar(context, ideia: true),
                   ),
                   _LinhaAcao(
                     icone: Icons.cleaning_services_rounded,

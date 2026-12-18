@@ -37,6 +37,14 @@ String montarRelato({
     'Tela: $tela'
     '${tecnico.isEmpty ? '' : '\n\n--- Informações técnicas (sem nome, CPF, matrícula ou senha) ---\n$tecnico'}';
 
+/// Sugestão leva só a versão do app e do Android: o registro de erros não ajuda a entender uma ideia.
+String montarSugestao({required String versao, required String android}) =>
+    'Olá! Tenho uma sugestão para o MaisUfac.\n\n'
+    'Que função você quer no app?\n\n\n'
+    '---\n'
+    'Versão do app: $versao\n'
+    'Android: $android';
+
 /// O link de WhatsApp ou e-mail fica longo demais acima disso: corta os eventos mais antigos.
 const _limiteTecnico = 4500;
 
@@ -68,7 +76,7 @@ Future<String> textoTecnico() async {
   return '$cabeca\n${linhas.isEmpty ? '(nenhum evento registrado)' : linhas.join('\n')}';
 }
 
-Future<String> _relatoDesteCelular() async {
+Future<String> _relatoDesteCelular({bool ideia = false}) async {
   final pacote = await PackageInfo.fromPlatform();
   var modelo = 'não informado';
   var android = Platform.operatingSystemVersion;
@@ -77,6 +85,7 @@ Future<String> _relatoDesteCelular() async {
     modelo = '${info.manufacturer} ${info.model}';
     android = info.version.release;
   }
+  if (ideia) return montarSugestao(versao: pacote.version, android: android);
   return montarRelato(
     versao: pacote.version,
     modelo: modelo,
@@ -95,9 +104,10 @@ Future<void> _abrir(BuildContext context, Uri destino) async {
 }
 
 /// A pessoa revisa a mensagem no WhatsApp ou no e-mail e envia ela mesma.
-Future<void> abrirRelatar(BuildContext context) async {
+/// Com [ideia], vira "Sugerir uma função": mesma folha, mas só com a versão do app e do Android.
+Future<void> abrirRelatar(BuildContext context, {bool ideia = false}) async {
   final c = context.cores;
-  final relato = await _relatoDesteCelular();
+  final relato = await _relatoDesteCelular(ideia: ideia);
   if (!context.mounted) return;
   final telefone = contatoWhatsapp.replaceAll(RegExp(r'\D'), '');
   await showModalBottomSheet<void>(
@@ -110,11 +120,14 @@ Future<void> abrirRelatar(BuildContext context) async {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Relatar um problema', style: AppTexto.tituloCartao),
+            Text(ideia ? 'Sugerir uma função' : 'Relatar um problema', style: AppTexto.tituloCartao),
             const SizedBox(height: 4),
             Text(
-              'A mensagem abre pronta com a versão do app, o modelo do celular e um registro técnico do que deu errado, '
-              'sem nome, CPF, matrícula ou senha. Você revisa e envia.',
+              ideia
+                  ? 'A mensagem abre pronta com a versão do app e do Android. Conte a função que você quer e como '
+                      'usaria. Não escreva senha, CPF nem matrícula. Você revisa e envia.'
+                  : 'A mensagem abre pronta com a versão do app, o modelo do celular e um registro técnico do que deu errado, '
+                      'sem nome, CPF, matrícula ou senha. Você revisa e envia.',
               style: AppTexto.apoio.copyWith(color: c.secundario),
             ),
             const SizedBox(height: 14),
@@ -141,7 +154,7 @@ Future<void> abrirRelatar(BuildContext context) async {
                 cor: c.navAtivo,
                 aoTocar: () {
                   Navigator.of(folha).pop();
-                  final assunto = Uri.encodeComponent('Problema no MaisUfac');
+                  final assunto = Uri.encodeComponent(ideia ? 'Sugestão de função no MaisUfac' : 'Problema no MaisUfac');
                   _abrir(context, Uri.parse('mailto:$contatoEmail?subject=$assunto&body=${Uri.encodeComponent(relato)}'));
                 },
               ),

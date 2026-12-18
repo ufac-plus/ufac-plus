@@ -26,6 +26,7 @@ import 'calendario.dart';
 import 'classroom.dart';
 import 'configuracoes.dart';
 import 'mapa_campus.dart';
+import 'relatar.dart';
 import 'editais.dart';
 import 'relatorios.dart';
 import 'site_oficial.dart';
@@ -163,6 +164,14 @@ class TelaMenu extends StatelessWidget {
             titulo: 'Mapa do campus',
             subtitulo: 'Prédios e setores do Campus Sede, com busca',
             aoTocar: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TelaMapaCampus())),
+          ),
+          ItemLista(
+            icone: Icons.lightbulb_rounded,
+            corIcone: c.navAtivo,
+            fundoIcone: c.navAtivoFundo,
+            titulo: 'Sugerir uma função',
+            subtitulo: 'Conte o que falta no app',
+            aoTocar: () => abrirRelatar(context, ideia: true),
           ),
           Text(professor ? 'Portal do Professor' : 'Portal do Aluno', style: AppTexto.tituloCartao),
           for (var i = 0; i < atalhos.length; i += 2)
