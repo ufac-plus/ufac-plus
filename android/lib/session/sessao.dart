@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show Size;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
@@ -66,6 +67,10 @@ bool certificadoDaPagina(Uri pagina, String? host) => host == null || host == pa
 
 typedef Leitor = Future<PaginaLida> Function(Sistema sistema, String url);
 
+/// Roda [script] numa página do sistema, em segundo plano, e espera a página seguinte (o envio). Devolve o que o
+/// script respondeu (null se nem chegou a rodar) e como ficou a sessão.
+typedef Executor = Future<(String?, ResultadoVerificacao)> Function(Sistema sistema, String url, String script);
+
 /// Estado do login. A senha nunca passa por aqui: só existem os cookies da WebView
 /// e a marca de que a pessoa já entrou.
 class Sessao extends ChangeNotifier {
@@ -77,6 +82,7 @@ class Sessao extends ChangeNotifier {
 
   /// Substituído nos testes, onde não existe WebView.
   Leitor leitor = _lerComWebView;
+  Executor executor = _executarComWebView;
 
   final Set<Sistema> _expirados = {};
   Set<Sistema> get expirados => _expirados;
@@ -294,6 +300,77 @@ Future<PaginaLida> _umaLeitura(Sistema sistema, String endereco, (String, String
     // que deixaria a tela carregando para sempre.
     Registro.instancia.registrar('leitura', {'sistema': sistema.name, 'resultado': 'erro ${e.runtimeType}'});
     return semResposta();
+  } finally {
+    relogio.cancel();
+    try {
+      await webview.dispose();
+    } catch (_) {}
+  }
+}
+
+/// Envio de formulário pela página oficial (chamada do professor). Usa a mesma fila das leituras. Nunca
+/// repete: se não houver resposta, quem chamou relê a página para saber se salvou.
+Future<(String?, ResultadoVerificacao)> _executarComWebView(Sistema sistema, String endereco, String script) {
+  final vez = _filaDeLeituras.then((_) => _executarAgora(sistema, endereco, script));
+  _filaDeLeituras = vez.then((_) {}, onError: (_) {});
+  return vez;
+}
+
+/// Prazo para a página abrir, rodar o script e o site responder ao envio.
+const _prazoDoEnvio = Duration(seconds: 40);
+
+Future<(String?, ResultadoVerificacao)> _executarAgora(Sistema sistema, String endereco, String script) async {
+  final fim = Completer<(String?, ResultadoVerificacao)>();
+  String? resposta;
+  void concluir(ResultadoVerificacao r) {
+    if (!fim.isCompleted) fim.complete((resposta, r));
+  }
+
+  final relogio = Timer(_prazoDoEnvio, () => concluir(ResultadoVerificacao.semResposta));
+  var rodou = false;
+  final webview = HeadlessInAppWebView(
+    // Tamanho de celular: sem tamanho, a página pode não montar a tabela (um dos motivos da falha de 11/11).
+    initialSize: const Size(412, 915),
+    initialUrlRequest: URLRequest(url: WebUri(endereco)),
+    initialSettings: InAppWebViewSettings(useShouldOverrideUrlLoading: true),
+    shouldOverrideUrlLoading: (controle, acao) async {
+      final destino = acao.request.url;
+      final https = destino == null ? null : versaoHttps(destino);
+      if (https == null) return NavigationActionPolicy.ALLOW;
+      await controle.loadUrl(urlRequest: URLRequest(url: WebUri.uri(https)));
+      return NavigationActionPolicy.CANCEL;
+    },
+    onReceivedServerTrustAuthRequest: (_, desafio) async =>
+        ServerTrustAuthResponse(action: ServerTrustAuthResponseAction.CANCEL),
+    onLoadStop: (controle, url) async {
+      if (fim.isCompleted || url == null || url.scheme != 'https') return;
+      final estado = classificar(sistema, url);
+      if (estado == EstadoPagina.naLogin || estado == EstadoPagina.trocarSenha) {
+        return concluir(ResultadoVerificacao.expirada);
+      }
+      if (rodou) return concluir(ResultadoVerificacao.ativa); // a página depois do envio
+      if (estado != EstadoPagina.logado) return concluir(ResultadoVerificacao.semResposta);
+      rodou = true;
+      try {
+        resposta = '${await controle.evaluateJavascript(source: script)}';
+      } catch (_) {
+        resposta = 'erro:script';
+      }
+      // Erro: nada foi enviado e não vem outra página.
+      if (!(resposta ?? '').startsWith('enviado')) concluir(ResultadoVerificacao.ativa);
+    },
+    onReceivedError: (_, pedido, erro) {
+      if (pedido.isForMainFrame == true && erro.type != WebResourceErrorType.CANCELLED) {
+        concluir(ResultadoVerificacao.semResposta);
+      }
+    },
+    onRenderProcessGone: (_, _) => concluir(ResultadoVerificacao.semResposta),
+  );
+  try {
+    await webview.run();
+    return await fim.future;
+  } catch (e) {
+    return (resposta, ResultadoVerificacao.semResposta);
   } finally {
     relogio.cancel();
     try {

@@ -1,6 +1,7 @@
 import 'package:html/dom.dart';
 import 'package:html/parser.dart' as html;
 
+import '../data/chamada.dart';
 import '../data/professor.dart';
 import 'portal.dart' show nomeApresentavel;
 
@@ -185,4 +186,51 @@ List<AulaAgenda>? lerAulasDoMes(String pagina, {required int ano, required int m
 
 extension on String {
   String? get ifEmptyNull => isEmpty ? null : this;
+}
+
+/// Chamada de uma aula (`horaaula.action`): alunos e a situação de cada um em cada hora-aula.
+/// Sem a tabela de alunos, devolve null.
+ChamadaAula? lerChamada(String pagina) {
+  final doc = html.parse(pagina);
+  final alunos = <AlunoChamada>[];
+  final todosPeriodos = <int>{};
+  for (final link in doc.querySelectorAll('a.nome-aluno[idaluno]')) {
+    final id = link.attributes['idaluno']!.trim();
+    final linha = link.parent?.parent;
+    if (id.isEmpty || linha == null) continue;
+    final periodos = <int, Presenca>{};
+    for (final cel in linha.querySelectorAll('div[aluno][periodo]')) {
+      final p = int.tryParse(cel.attributes['periodo']!.trim());
+      final classes = cel.classes;
+      final estado = classes.contains('aluno-ad-local')
+          ? Presenca.justificada
+          : classes.contains('aluno-presente-local')
+          ? Presenca.presente
+          : classes.contains('aluno-ausente-local')
+          ? Presenca.ausente
+          : classes.contains('aluno-branco-local')
+          ? Presenca.branco
+          : null;
+      if (p == null || estado == null) return null; // célula num formato desconhecido: melhor não mostrar
+      periodos[p] = estado;
+      todosPeriodos.add(p);
+    }
+    final celulas = linha.querySelectorAll('td');
+    alunos.add(
+      AlunoChamada(
+        id: id,
+        nome: nomeApresentavel(_limpo(link.text)),
+        situacao: celulas.length > 1 ? _limpo(celulas[1].text) : null,
+        faltas: _inteiro(linha.querySelector('span.total-faltas')?.text ?? ''),
+        periodos: periodos,
+      ),
+    );
+  }
+  if (alunos.isEmpty || todosPeriodos.isEmpty) return null;
+  final permite = doc.querySelector('auxjs permitealteracao, [id^="auxjs"] permitealteracao')?.text.trim().toLowerCase();
+  return ChamadaAula(
+    alunos: alunos,
+    periodos: todosPeriodos.toList()..sort(),
+    permiteAlteracao: permite != 'false',
+  );
 }

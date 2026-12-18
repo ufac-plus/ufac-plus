@@ -12,6 +12,7 @@ import '../theme/app_texto.dart';
 import '../ui/componentes.dart';
 import '../ui/formatos.dart';
 import 'acoes_professor.dart';
+import 'chamada.dart';
 import 'inicio.dart' show cabecalhoComFaixas, linhaProximaRefeicao;
 import 'menu.dart';
 import 'ru.dart' show CartaoSaldo;
@@ -459,19 +460,9 @@ class _LinhaPendencia extends StatelessWidget {
   }
 }
 
-/// A chamada é feita na página oficial da aula, dentro do app. Ao voltar, as pendências são relidas.
+/// A chamada é feita numa tela do app, que lança pela página oficial e confere. Ao voltar, as pendências são relidas.
 Future<void> abrirChamada(BuildContext context, TurmaProfessor turma, AulaAgenda aula) async {
-  await Navigator.of(context).push(
-    MaterialPageRoute(
-      builder: (_) => TelaSiteOficial(
-        titulo: 'Chamada · ${_dataCurta(aula.data)}',
-        endereco: urlProfessorChamada(aula.idAgenda!),
-        dica:
-            'Toque no quadradinho de cada aluno para marcar presença (verde) ou falta (vermelho). '
-            'Depois toque em Salvar, no fim da página.',
-      ),
-    ),
-  );
+  await Navigator.of(context).push(MaterialPageRoute(builder: (_) => TelaChamada(turma: turma, aula: aula)));
   RepositorioProfessor.instancia.atualizar();
 }
 

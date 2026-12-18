@@ -1,0 +1,28 @@
+<!-- Página de exemplo de /professor/professor/frequencia/lancamento/horaaula/horaaula.action, montada a partir do
+     que está em docs/reconhecimento.md (classes, atributos e auxjs). Dados inventados. AINDA NÃO conferida com uma
+     leitura mascarada da página real: trocar por ela no primeiro teste com um professor. -->
+<html><body>
+<table align="center"><tbody><tr><td><span class="menu-botao"><button>MARIA DE TESTE SOUZA</button></span></td></tr></tbody></table>
+<auxjs style="display:none"><permitealteracao>true</permitealteracao><numerohorasaulas>2</numerohorasaulas></auxjs>
+<form id="horaAulaCommand" action="/professor/professor/frequencia/lancamento/horaaula/save.action" method="post">
+<input type="hidden" name="agenda" value="555">
+<input type="hidden" name="turma" value="1001">
+<input type="hidden" name="indexAba" value="1">
+<div id="camposFrequencia"></div>
+<table class="tabelaFrequencia">
+<thead><tr><th>Nome</th><th>Situação</th><th>Faltas</th>
+<th><div class="periodoGeral" periodo="1">P1</div></th><th><div class="periodoGeral" periodo="2">P2</div></th></tr></thead>
+<tbody>
+<tr class="aluno"><td><a href="#" class="nome-aluno" idaluno="9001" idcurricaluno="7001">ANA CLARA DE TESTE</a></td><td>Matrícula</td><td><span class="total-faltas">2</span></td>
+<td><div class="periodoLocal aluno-presente-local" aluno="9001" periodo="1"><label></label></div></td>
+<td><div class="periodoLocal aluno-presente-local" aluno="9001" periodo="2"><label></label></div></td></tr>
+<tr class="aluno"><td><a href="#" class="nome-aluno" idaluno="9002" idcurricaluno="7002">BRUNO EXEMPLO LIMA</a></td><td>Matrícula</td><td><span class="total-faltas">0</span></td>
+<td><div class="periodoLocal aluno-ausente-local" aluno="9002" periodo="1"><label></label></div></td>
+<td><div class="periodoLocal aluno-branco-local" aluno="9002" periodo="2"><label></label></div></td></tr>
+<tr class="aluno"><td><a href="#" class="nome-aluno" idaluno="9003" idcurricaluno="7003">CARLA FICTÍCIA ROCHA</a></td><td>Matrícula</td><td><span class="total-faltas">5</span></td>
+<td><div class="periodoLocal aluno-ad-local" aluno="9003" periodo="1"><label></label></div></td>
+<td><div class="periodoLocal aluno-ad-local" aluno="9003" periodo="2"><label></label></div></td></tr>
+</tbody></table>
+<input type="button" class="enviar" value="Salvar"><input type="button" class="cancelar" value="Cancelar">
+</form>
+</body></html>
