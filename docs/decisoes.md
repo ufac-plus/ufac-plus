@@ -452,3 +452,6 @@ Arthur e Matheus decidiram coletar métricas mínimas para acompanhar o uso, sem
 - **O que isso muda:** na versão web, a senha passa cifrada pelo Worker do Matheus a caminho da Ufac (o Worker não guarda nada). Em 13/11 esse modelo tinha ficado fora do Android; agora vale como opção, explicada na tabela de comparação do site. O app (.apk) continua com o login na página oficial.
 - **No site:** tabela "App ou versão web" (instalar, senha, só no app, atualizar, espaço), cartão "Android · versão web" com 5 passos pelo Chrome, passo a passo do .apk em 6 passos, sem os cartões que saíam do celular e com o celular de frente.
 - **Pendente com o Matheus:** a versão web ainda fala em iPhone e Safari em vários textos, e o "Relatar" diz iOS. O site avisa disso.
+
+## 2026-12-18: Android 0.1.24 — botão Compartilhar na Início (paridade com o iPhone 1.13)
+- Botão redondo de compartilhar no topo da Início (aluno e professor), antes das notificações e do Menu. Abre a folha de compartilhar do Android com o mesmo texto do iPhone e o link do site (`urlSite`); se ela não abrir, copia o link e avisa. Nenhum dado da pessoa vai junto. Só na Início (no iPhone fica em todas as telas), para não encher os cabeçalhos das abas.

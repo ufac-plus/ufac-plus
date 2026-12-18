@@ -103,6 +103,9 @@ enum RelatorioProfessor {
 const contatoWhatsapp = String.fromEnvironment('CONTATO_WHATSAPP');
 const contatoEmail = String.fromEnvironment('CONTATO_EMAIL');
 
+// Site público do projeto: é o link do botão Compartilhar (lá a pessoa escolhe Android ou iPhone).
+const urlSite = 'https://ufac-plus.github.io/ufac-plus/';
+
 // Política de privacidade publicada no site do projeto (a mesma do iPhone).
 const urlPrivacidade = 'https://ufac-plus.github.io/ufac-plus/privacidade.html';
 

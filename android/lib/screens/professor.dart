@@ -12,6 +12,7 @@ import '../theme/app_texto.dart';
 import '../ui/componentes.dart';
 import '../ui/formatos.dart';
 import 'acoes_professor.dart';
+import 'compartilhar_app.dart';
 import 'inicio.dart' show cabecalhoComFaixas, linhaProximaRefeicao;
 import 'menu.dart';
 import 'ru.dart' show CartaoSaldo;
@@ -194,7 +195,10 @@ class TelaInicioProfessor extends StatelessWidget {
               CabecalhoTela(
                 titulo: prof.nome == null ? 'Olá' : 'Olá, ${prof.primeiroNome}',
                 sobretitulo: formatarData(agora),
-                acoes: [BotaoRedondo(icone: Icons.menu_rounded, descricao: 'Menu', aoTocar: () => abrirMenu(context))],
+                acoes: [
+                  const BotaoCompartilharApp(),
+                  BotaoRedondo(icone: Icons.menu_rounded, descricao: 'Menu', aoTocar: () => abrirMenu(context)),
+                ],
               ),
             ),
             if (prof.nome != null)

@@ -25,6 +25,7 @@ import 'acoes_portal.dart';
 import 'aviso_faltas.dart';
 import 'calendario.dart';
 import 'classroom.dart';
+import 'compartilhar_app.dart';
 import 'login.dart';
 import 'menu.dart';
 import 'ru.dart';
@@ -66,6 +67,7 @@ class TelaInicio extends StatelessWidget {
             titulo: identificacao == null ? 'Olá' : 'Olá, ${identificacao.primeiroNome}',
             sobretitulo: formatarData(agora),
             acoes: [
+              const BotaoCompartilharApp(),
               BotaoRedondo(
                 icone: Icons.notifications_rounded,
                 descricao: 'Notificações',
