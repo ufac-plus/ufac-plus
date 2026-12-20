@@ -8,12 +8,14 @@ export const CONTATO_EMAIL = import.meta.env?.VITE_CONTATO_EMAIL || 'MaisUfacApp
 /** Número com DDI e DDD, só dígitos (ex.: 5568...). Vazio = sem botão de WhatsApp direto. */
 export const CONTATO_WHATSAPP = import.meta.env?.VITE_CONTATO_WHATSAPP ?? '';
 /** Igual ao número da release no GitHub ("MaisUfac iPhone 1.2" → '1.2'). Sobe junto com cada release nova. */
-export const VERSAO = '1.14';
+export const VERSAO = '1.15';
 
 /** Site público do MaisUfac (instalar no Android e no iPhone): é o link que o botão Compartilhar manda. */
 export const URL_SITE = 'https://ufac-plus.github.io/ufac-plus/';
 export const URL_RECARGA = 'https://sistemas.ufac.br/eticket/valorPaga/';
 export const URL_PORTAL_ALUNO = 'https://portal.ufac.br/aluno/index.action';
+// Mapa oficial do campus (NTI da Ufac): blocos, setores e horários de cada prédio, informados pela própria Ufac.
+export const URL_MAPA_CAMPUS = 'https://sistemas.ufac.br/mapa/';
 export const URL_PORTAL_PROFESSOR = 'https://portal.ufac.br/professor/index.action';
 /** "Esqueci minha senha" do Portal (o mesmo link da página de login; aplicacaoWeb 1 = aluno, 4 = professor). */
 const RECUPERAR = 'https://portal.ufac.br/usuario/publico/usuario/recuperacaosenha.action?br.com.asten.si.geral.web.spring.interceptors.AplicacaoWebChangeInterceptor.aplicacaoWeb=';

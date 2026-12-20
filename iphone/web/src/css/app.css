@@ -1831,3 +1831,147 @@ button.atalho {
 .capivara-alca[hidden] {
   display: none;
 }
+
+/* ---- Início personalizável ---- */
+.vaga > .cartao,
+.vaga > section {
+  margin: 0;
+}
+.personalizar-inicio {
+  margin-top: var(--esp-1);
+}
+.cabecalho-lista {
+  padding: 10px var(--esp-4) 4px;
+  margin: 0;
+}
+.linha-cartao.fixo .selo svg {
+  width: 13px;
+  height: 13px;
+}
+.botoes-cartao {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+.botao-mini {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  corner-shape: squircle;
+  display: grid;
+  place-items: center;
+  background: var(--chrome);
+  color: var(--text);
+  flex: none;
+}
+.botao-mini svg {
+  width: 20px;
+  height: 20px;
+}
+.botao-mini:disabled {
+  opacity: 0.35;
+}
+.botao-mini.perigo {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+.botao-mini.verde {
+  background: var(--green-bg);
+  color: var(--green);
+}
+
+/* ---- Carteira de estudante ---- */
+.carteira-linha {
+  align-items: center;
+  gap: var(--esp-3);
+}
+.carteira-mini {
+  width: 64px;
+  height: 44px;
+  border-radius: 8px;
+  overflow: hidden;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: var(--qr-fundo);
+  border: 1px solid var(--border);
+}
+.carteira-mini img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.carteira-mini.pdf {
+  font-size: 11px;
+  font-weight: 800;
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+.carteira-miniatura {
+  display: block;
+  width: 100%;
+  border-radius: var(--raio-md, 14px);
+  overflow: hidden;
+  background: var(--qr-fundo);
+  border: 1px solid var(--border);
+}
+.carteira-miniatura img {
+  display: block;
+  width: 100%;
+  max-height: 46vh;
+  object-fit: contain;
+}
+.carteira-pdf {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: var(--esp-3);
+  border-radius: 12px;
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-weight: 600;
+}
+.carteira-pdf svg {
+  width: 22px;
+  height: 22px;
+}
+.entradas-carteira {
+  position: fixed;
+  left: -9999px;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+}
+.carteira-tela .carteira-imagem {
+  flex: 1;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  background: var(--qr-fundo);
+  padding: var(--esp-4) var(--esp-4) var(--inset-baixo);
+}
+.carteira-tela .carteira-imagem img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 10px;
+}
+
+/* Texto grande (Dynamic Type): os três botões descem para baixo do nome, que não fica espremido. */
+.linha-cartao .titulo,
+.linha-cartao .sub {
+  overflow-wrap: anywhere;
+}
+.linha-cartao:has(.botoes-cartao) {
+  flex-wrap: wrap;
+}
+/* em acompanha o Tamanho do Texto: com letra grande o nome pede mais espaço e os botões quebram a linha. */
+.linha-cartao:has(.botoes-cartao) .cresce {
+  min-width: 6.5em;
+}
+.linha-cartao .botoes-cartao {
+  margin-left: auto;
+}

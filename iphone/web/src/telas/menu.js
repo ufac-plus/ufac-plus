@@ -1,10 +1,7 @@
 import { ler } from '../lib/armazenamento.js';
-import { oficial, URL_PORTAL_ALUNO, URL_PORTAL_PROFESSOR } from '../lib/config.js';
+import { oficial, URL_MAPA_CAMPUS, URL_PORTAL_ALUNO, URL_PORTAL_PROFESSOR } from '../lib/config.js';
 import { abreFora, botaoRedondo, cabecalho, html, ic, montar, notaRodape } from '../ui/componentes.js';
 import { confirmarSaida } from './comum.js';
-
-// Mapa oficial do campus (NTI da Ufac): blocos, setores e horários de cada prédio, informados pela própria Ufac.
-const URL_MAPA_CAMPUS = 'https://sistemas.ufac.br/mapa/';
 
 const atalho = (icone, nome, href) =>
   href ? html`<a class="cartao tocavel atalho" href="${href}" target="_blank" rel="noopener"><span class="item" style="padding:0;min-height:0"><span class="icone">${ic(icone)}</span></span><span class="forte">${nome}</span>${abreFora}</a>` : '';

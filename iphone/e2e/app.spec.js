@@ -869,3 +869,134 @@ test('iPhone instalado sem black-translucent mantém folga de 20 px na barra inf
   const abas = await page.locator('.abas').boundingBox();
   expect(Math.round(abas.y + abas.height)).toBe(alturaTela - 20);
 });
+
+// ---- Início personalizável e carteira de estudante ----
+const ordemDosCartoes = (page) => page.locator('[data-cartao]').evaluateAll((els) => els.map((e) => e.dataset.cartao));
+// PNG 40x25 azul, gerado aqui para não depender de arquivo de foto.
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAACgAAAAZCAIAAADMuvsyAAAAKUlEQVR4nO3NIREAAAgEsPeEoyYxCYHA7G5+qZ4XEYvFYrFYLBaLxWcLX8Dv/ix2S5UAAAAASUVORK5CYII=', 'base64');
+
+test('Início personalizável: padrão com a carteira, tirar, pôr, reordenar e restaurar; identificação fixa', async ({ page }) => {
+  await workerFalso(page);
+  await entrar(page);
+  await expect.poll(() => ordemDosCartoes(page)).toEqual(['saldo', 'aula', 'refeicao', 'classroom', 'carteira']);
+  await expect(page.getByRole('button', { name: 'Adicionar carteira de estudante' })).toBeVisible();
+  await page.getByRole('button', { name: 'Personalizar Início' }).scrollIntoViewIfNeeded();
+  await print(page, '63-inicio-carteira-e-personalizar');
+
+  await page.getByRole('button', { name: 'Personalizar Início' }).click();
+  await expect(page.getByRole('heading', { name: 'Personalizar Início' })).toBeVisible();
+  // O cartão de identificação aparece como fixo, sem tirar nem mover.
+  await expect(page.getByText('Identificação', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Identificação/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Subir Saldo do RU' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Descer Carteira de estudante' })).toBeDisabled();
+
+  await page.getByRole('button', { name: 'Tirar Próxima aula da Início' }).click();
+  await page.getByRole('button', { name: 'Pôr Mapa do campus na Início' }).click();
+  await page.getByRole('button', { name: 'Subir Carteira de estudante' }).click();
+  await expect(page.getByRole('button', { name: 'Pôr Próxima aula na Início' })).toBeVisible();
+  await print(page, '60-personalizar-inicio', { fullPage: true });
+
+  await page.getByRole('button', { name: 'Voltar' }).click();
+  await expect(page.getByRole('heading', { name: 'Olá, Pessoa' })).toBeVisible();
+  await expect.poll(() => ordemDosCartoes(page)).toEqual(['saldo', 'refeicao', 'carteira', 'classroom', 'mapa']);
+  await expect(page.locator('.cartao-identificacao')).toBeVisible();
+  await expect(page.locator('.capivara-alca')).toHaveCount(1);
+  await expect(page.getByText('Próxima aula')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /Mapa do campus/ })).toHaveAttribute('href', 'https://sistemas.ufac.br/mapa/');
+
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Olá, Pessoa' })).toBeVisible();
+  await expect.poll(() => ordemDosCartoes(page)).toEqual(['saldo', 'refeicao', 'carteira', 'classroom', 'mapa']);
+
+  // Atalhos novos levam à tela certa.
+  await page.goto('/#/personalizar');
+  await page.getByRole('button', { name: 'Pôr Biblioteca na Início' }).click();
+  await page.getByRole('button', { name: 'Voltar' }).click();
+  await page.locator('[data-cartao="biblioteca"]').click();
+  await expect(page).toHaveURL(/#\/biblioteca/);
+
+  await page.goto('/#/personalizar');
+  await page.getByRole('button', { name: 'Restaurar o padrão' }).click();
+  await expect(page.getByRole('button', { name: 'Restaurar o padrão' })).toBeDisabled();
+  await page.goto('/#/inicio');
+  await expect.poll(() => ordemDosCartoes(page)).toEqual(['saldo', 'aula', 'refeicao', 'classroom', 'carteira']);
+});
+
+test('carteira de estudante: escolher foto, ver em tela cheia, trocar por PDF e apagar', async ({ page }) => {
+  await workerFalso(page);
+  await entrar(page);
+  await page.getByRole('button', { name: 'Adicionar carteira de estudante' }).click();
+  await expect(page.getByRole('heading', { name: 'Carteira de estudante' })).toBeVisible();
+  await expect(page.getByText('Fica só neste iPhone').first()).toBeVisible();
+  // Escanear abre a câmera direto; "Escolher arquivo" aceita PDF (o scanner do app Arquivos salva em PDF).
+  await expect(page.locator('input[data-origem="camera"]')).toHaveAttribute('capture', 'environment');
+  await expect(page.locator('input[data-origem="arquivo"]')).toHaveAttribute('accept', /application\/pdf/);
+  await print(page, '61-carteira-vazia', { fullPage: true });
+
+  const escolher = async (botao, arquivo) => {
+    const [seletor] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: botao }).click()]);
+    await seletor.setFiles(arquivo);
+  };
+  await escolher('Escolher foto', { name: 'carteira.png', mimeType: 'image/png', buffer: PNG });
+  await expect(page.getByRole('img', { name: 'Sua carteira de estudante' })).toBeVisible();
+  await expect(page.locator('.selo', { hasText: 'Carteira guardada' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Voltar' }).click();
+  await expect(page.getByRole('heading', { name: 'Olá, Pessoa' })).toBeVisible();
+  await page.getByRole('button', { name: 'Mostrar carteira' }).scrollIntoViewIfNeeded();
+  await print(page, '64-inicio-carteira-guardada');
+  await page.getByRole('button', { name: 'Mostrar carteira' }).click();
+  const tela = page.getByRole('dialog', { name: 'Carteira de estudante' });
+  await expect(tela).toBeVisible();
+  await expect(tela.getByRole('img', { name: 'Sua carteira de estudante' })).toBeVisible();
+  await print(page, '62-carteira-tela-cheia');
+  await tela.getByRole('button', { name: 'Fechar' }).click();
+  await expect(tela).toHaveCount(0);
+
+  // Continua lá depois de fechar o app.
+  await page.reload();
+  await page.getByRole('button', { name: 'Mostrar carteira' }).click();
+  await expect(page.getByRole('dialog', { name: 'Carteira de estudante' })).toBeVisible();
+  await page.getByRole('button', { name: 'Fechar' }).click();
+
+  // Trocar por um PDF (digitalizado no app Arquivos).
+  await page.goto('/#/carteira');
+  await escolher('Escolher arquivo', { name: 'Digitalizado.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n%%EOF\n') });
+  await expect(page.locator('.selo', { hasText: 'PDF guardado' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Apagar carteira' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Apagar' }).click();
+  await expect(page.getByRole('button', { name: 'Escolher foto' })).toBeVisible();
+  await page.getByRole('button', { name: 'Voltar' }).click();
+  await expect(page.getByRole('button', { name: 'Adicionar carteira de estudante' })).toBeVisible();
+});
+
+test('carteira: imagem que não abre dá aviso humano e nada é guardado', async ({ page }) => {
+  await workerFalso(page);
+  await entrar(page);
+  await page.goto('/#/carteira');
+  const [seletor] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Escolher foto' }).click()]);
+  await seletor.setFiles({ name: 'quebrada.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('não é imagem') });
+  await expect(page.getByText('Não consegui abrir essa imagem').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Escolher foto' })).toBeVisible();
+});
+
+test('Personalizar com texto grande: o nome do cartão não fica embaixo dos botões', async ({ page }) => {
+  await workerFalso(page);
+  await entrar(page);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/#/personalizar');
+  await expect(page.getByRole('heading', { name: 'Personalizar Início' })).toBeVisible();
+  await page.addStyleTag({ content: `html { font-size: 28px !important }` });
+  // Espremido: menos de 5 letras de largura para o nome (com texto grande, "Calendário" quebrava no meio).
+  const sobrepostos = await page.locator('.linha-cartao:has(.botoes-cartao)').evaluateAll((linhas) =>
+    linhas.filter((l) => {
+      const nome = l.querySelector('.titulo');
+      const letra = parseFloat(getComputedStyle(nome).fontSize);
+      return l.querySelector('.cresce').getBoundingClientRect().width < letra * 5;
+    }).length);
+  expect(sobrepostos).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await print(page, '65-personalizar-texto-grande');
+});
