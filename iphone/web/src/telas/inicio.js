@@ -15,6 +15,39 @@ import { abreFora, avisar, barraCompacta, botaoRedondo, cabecalho, esqueleto, fa
 import { cartaoSaldo, escolherFoto, expirado, semEticket, faixaExpirada, faixaDeFalhas, fotoOuIniciais, fraseDeFalha, soletrar } from './comum.js';
 import { abrirQr } from './qr.js';
 import { montarCapivara } from '../ui/capivara.js';
+import { URL_MAPA_CAMPUS } from '../lib/config.js';
+import { lerCartoes } from '../lib/cartoesInicio.js';
+import { CARTOES, cartoesVisiveis } from '../lib/dominio/inicioCartoes.js';
+import { mostrarCarteira, urlDaCarteira } from './carteira.js';
+
+/** Atalho de uma função que antes ficava só no Menu (Biblioteca, Editais, Calendário, Mapa). */
+function atalhoInicio(id, acao, href = '') {
+  const c = CARTOES[id];
+  const dentro = html`<span class="icone">${ic(c.icone)}</span><span class="cresce"><span class="titulo">${c.nome}</span><span class="apoio sub">${c.apoio}</span></span>`;
+  return href
+    ? html`<a class="cartao item tocavel" href="${href}" target="_blank" rel="noopener">${dentro}<span class="seta">${ic('abrir')}</span>${abreFora}</a>`
+    : html`<button class="cartao item tocavel" data-acao="${acao}">${dentro}<span class="seta">${ic('seta')}</span></button>`;
+}
+
+/** Carteira de estudante: convite para guardar, ou a miniatura com "Mostrar carteira". */
+function cartaoCarteira(carteira) {
+  if (!carteira) {
+    return html`<section class="cartao" aria-labelledby="rotulo-carteira">
+      <div class="item" style="padding:0;min-height:0;margin-bottom:12px"><span class="icone">${ic('carteira')}</span><span class="cresce"><h2 class="titulo" id="rotulo-carteira" style="margin:0">Carteira de estudante</h2><span class="apoio sub">Escaneie ou escolha uma foto ou PDF. Fica só neste iPhone.</span></span></div>
+      <button class="botao largo claro tocavel" data-acao="carteira-adicionar">${ic('mais')} Adicionar carteira de estudante</button>
+    </section>`;
+  }
+  return html`<section class="cartao" aria-labelledby="rotulo-carteira">
+    <div class="linha carteira-linha">
+      ${carteira.pdf
+        ? html`<span class="carteira-mini pdf" aria-hidden="true">PDF</span>`
+        : html`<span class="carteira-mini" aria-hidden="true"><img src="${carteira.url}" alt=""></span>`}
+      <div class="cresce"><h2 class="titulo-item" id="rotulo-carteira" style="margin:0">Carteira de estudante</h2><div class="apoio">Fica só neste iPhone</div></div>
+      <button class="botao-redondo claro tocavel" data-acao="carteira-adicionar" aria-label="Trocar ou apagar a carteira">${ic('engrenagem')}</button>
+    </div>
+    <button class="botao largo tocavel" style="margin-top:12px" data-acao="carteira-mostrar">${ic('olho')} Mostrar carteira</button>
+  </section>`;
+}
 
 export default async function inicio(tela, { ir, acoes }) {
   // Uma falha por sistema: a do sistema com sessão vencida dá lugar à faixa "Entrar de novo".
@@ -30,8 +63,8 @@ export default async function inicio(tela, { ir, acoes }) {
 
   async function desenhar() {
     const agora = new Date();
-    const [ident, ru, horarios, cardapio, classroom, prefs, novidades, historico, notasSalvas] = await Promise.all([
-      ler('identificacao'), ler('ru'), ler('horarios'), ler('cardapio'), ler('classroom'), lerPrefs(), ler('novidadesNotas'), ler('historico'), ler('notas'),
+    const [ident, ru, horarios, cardapio, classroom, prefs, novidades, historico, notasSalvas, cartoes, carteira] = await Promise.all([
+      ler('identificacao'), ler('ru'), ler('horarios'), ler('cardapio'), ler('classroom'), lerPrefs(), ler('novidadesNotas'), ler('historico'), ler('notas'), lerCartoes(), urlDaCarteira(),
     ]);
     // Página do Portal que o app não reconheceu: oferece mandar a forma dela (sem dados pessoais) para corrigir.
     const diagnostico = !ident ? await ler('diagnosticoPortal') : null;
@@ -50,6 +83,55 @@ export default async function inicio(tela, { ir, acoes }) {
     const vencidos = [];
     if (await expirado('portal')) vencidos.push('portal');
     if (await expirado('eticket')) vencidos.push('eticket');
+
+    // Cada cartão é uma peça; a Início desenha na ordem que a pessoa escolheu (Personalizar Início).
+    const pecas = {
+      saldo: () => cartaoSaldo({ ru, semRu, carregando, agora, avisarSaldo: prefs.saldoBaixo !== false, historico }),
+      aula: () => html`<section class="cartao" aria-labelledby="rotulo-aula">
+        <h2 class="rotulo" id="rotulo-aula" style="margin-bottom:6px">Próxima aula</h2>
+        ${aula
+          ? html`<span class="selo">${aula.rotulo}</span><div class="titulo-item" style="margin-top:8px">${aula.aula.disciplina}</div><div class="apoio">${formatarHoraMin(aula.aula.inicioMin)} – ${formatarHoraMin(aula.aula.fimMin)}</div>`
+          : horarios
+            ? vazio('horarios', 'Sem aula nos próximos dias')
+            : esqueleto(2)}
+      </section>`,
+      refeicao: () => html`<button class="cartao item tocavel" data-acao="refeicao">
+        <span class="icone verde">${ic('ru')}</span>
+        <span class="cresce">
+          <span class="rotulo" style="display:block">Próxima refeição</span>
+          <span class="titulo" style="display:block">${refeicao.amanha ? 'Amanhã · ' : ''}${refeicao.nome} · ${formatarHoraMin(refeicao.inicioMin)}</span>
+          <span class="apoio sub">${itens.length ? itens.join(', ') : `O cardápio do ${refeicao.minusculo}${refeicao.amanha ? ' de amanhã' : ''} ainda não saiu`}</span>
+          ${repetida ? html`<span class="apoio" style="display:block">${AVISO_REPETIDO}</span>` : ''}
+        </span>
+        <span class="seta">${ic('seta')}</span>
+      </button>`,
+      classroom: () => html`<section class="cartao" aria-labelledby="rotulo-classroom">
+            <div class="linha" style="margin-bottom:6px;align-items:baseline">
+              <div class="cresce"><h2 class="titulo-cartao" id="rotulo-classroom" style="margin:0">Classroom</h2><div class="apoio">Atividades da semana</div></div>
+              ${classroom ? html`<span class="apoio">${rotuloAtualizado(classroom.lidoEm, agora)}</span>` : ''}
+            </div>
+            ${atividades.length
+              ? html`<div class="lista" style="margin:0 -16px">${atividades.slice(0, 5).map((a) => html`
+                  <a class="item tocavel" href="${a.link ?? 'https://classroom.google.com/'}" target="_blank" rel="noopener">
+                    <span class="icone ${a.situacao === 'atrasada' ? 'perigo' : ''}">${ic('quadro')}</span>
+                    <span class="cresce"><span class="titulo">${a.titulo}</span><span class="apoio sub">${a.situacao === 'atrasada' ? 'Atrasada · ' : ''}${formatarPrazoCurto(new Date(a.prazo), agora)}${a.turma ? ` · ${a.turma}` : ''}</span></span>
+                    ${abreFora}
+                  </a>`)}</div>`
+              : classroom
+                ? vazio('check', 'Nada para entregar nesta semana')
+                : vazio('quadro', 'Veja aqui o que vence no Classroom', 'Só leitura: o app não entrega nem altera nada.')}
+            ${conectado()
+              ? html`<a class="botao largo claro tocavel" style="margin-top:8px" href="https://classroom.google.com/" target="_blank" rel="noopener">${ic('abrir')} Abrir o Classroom${abreFora}</a>`
+              : html`<button class="botao largo claro tocavel" style="margin-top:8px" data-acao="classroom">${ic('quadro')} ${classroom ? 'Conectar o Classroom de novo' : 'Conectar o Classroom'}</button>
+                <div class="nota-rodape" style="margin-top:6px">Use a conta @sou.ufac.br. Você autoriza uma vez; o app só lê.</div>`}
+          </section>`,
+      carteira: () => cartaoCarteira(carteira),
+      biblioteca: () => atalhoInicio('biblioteca', 'ir-biblioteca'),
+      editais: () => atalhoInicio('editais', 'ir-editais'),
+      calendario: () => atalhoInicio('calendario', 'ir-calendario'),
+      mapa: () => atalhoInicio('mapa', '', URL_MAPA_CAMPUS),
+    };
+    const ordem = cartoesVisiveis(cartoes, { classroom: classroomDisponivel() });
 
     remontar(tela.querySelector('.pilha'), html`
       ${cabecalho({
@@ -95,50 +177,8 @@ export default async function inicio(tela, { ir, acoes }) {
                 : html`${vazio('pessoa', 'Ainda não li seus dados do Portal')}<button class="botao largo claro tocavel" data-acao="entrar-portal">Entrar no Portal</button>`}
       </section>
 
-      ${cartaoSaldo({ ru, semRu, carregando, agora, avisarSaldo: prefs.saldoBaixo !== false, historico })}
-
-      <section class="cartao" aria-labelledby="rotulo-aula">
-        <h2 class="rotulo" id="rotulo-aula" style="margin-bottom:6px">Próxima aula</h2>
-        ${aula
-          ? html`<span class="selo">${aula.rotulo}</span><div class="titulo-item" style="margin-top:8px">${aula.aula.disciplina}</div><div class="apoio">${formatarHoraMin(aula.aula.inicioMin)} – ${formatarHoraMin(aula.aula.fimMin)}</div>`
-          : horarios
-            ? vazio('horarios', 'Sem aula nos próximos dias')
-            : esqueleto(2)}
-      </section>
-
-      <button class="cartao item tocavel" data-acao="refeicao">
-        <span class="icone verde">${ic('ru')}</span>
-        <span class="cresce">
-          <span class="rotulo" style="display:block">Próxima refeição</span>
-          <span class="titulo" style="display:block">${refeicao.amanha ? 'Amanhã · ' : ''}${refeicao.nome} · ${formatarHoraMin(refeicao.inicioMin)}</span>
-          <span class="apoio sub">${itens.length ? itens.join(', ') : `O cardápio do ${refeicao.minusculo}${refeicao.amanha ? ' de amanhã' : ''} ainda não saiu`}</span>
-          ${repetida ? html`<span class="apoio" style="display:block">${AVISO_REPETIDO}</span>` : ''}
-        </span>
-        <span class="seta">${ic('seta')}</span>
-      </button>
-
-      ${classroomDisponivel()
-        ? html`<section class="cartao" aria-labelledby="rotulo-classroom">
-            <div class="linha" style="margin-bottom:6px;align-items:baseline">
-              <div class="cresce"><h2 class="titulo-cartao" id="rotulo-classroom" style="margin:0">Classroom</h2><div class="apoio">Atividades da semana</div></div>
-              ${classroom ? html`<span class="apoio">${rotuloAtualizado(classroom.lidoEm, agora)}</span>` : ''}
-            </div>
-            ${atividades.length
-              ? html`<div class="lista" style="margin:0 -16px">${atividades.slice(0, 5).map((a) => html`
-                  <a class="item tocavel" href="${a.link ?? 'https://classroom.google.com/'}" target="_blank" rel="noopener">
-                    <span class="icone ${a.situacao === 'atrasada' ? 'perigo' : ''}">${ic('quadro')}</span>
-                    <span class="cresce"><span class="titulo">${a.titulo}</span><span class="apoio sub">${a.situacao === 'atrasada' ? 'Atrasada · ' : ''}${formatarPrazoCurto(new Date(a.prazo), agora)}${a.turma ? ` · ${a.turma}` : ''}</span></span>
-                    ${abreFora}
-                  </a>`)}</div>`
-              : classroom
-                ? vazio('check', 'Nada para entregar nesta semana')
-                : vazio('quadro', 'Veja aqui o que vence no Classroom', 'Só leitura: o app não entrega nem altera nada.')}
-            ${conectado()
-              ? html`<a class="botao largo claro tocavel" style="margin-top:8px" href="https://classroom.google.com/" target="_blank" rel="noopener">${ic('abrir')} Abrir o Classroom${abreFora}</a>`
-              : html`<button class="botao largo claro tocavel" style="margin-top:8px" data-acao="classroom">${ic('quadro')} ${classroom ? 'Conectar o Classroom de novo' : 'Conectar o Classroom'}</button>
-                <div class="nota-rodape" style="margin-top:6px">Use a conta @sou.ufac.br. Você autoriza uma vez; o app só lê.</div>`}
-          </section>`
-        : ''}
+      ${ordem.map((id) => html`<div class="vaga" data-cartao="${id}">${pecas[id]()}</div>`)}
+      <button class="botao largo claro tocavel personalizar-inicio" data-acao="personalizar">${ic('engrenagem')} Personalizar Início</button>
     `);
   }
 
@@ -193,6 +233,12 @@ export default async function inicio(tela, { ir, acoes }) {
   }
 
   acoes.menu = () => ir('menu');
+  acoes.personalizar = () => ir('personalizar');
+  acoes['ir-biblioteca'] = () => ir('biblioteca');
+  acoes['ir-editais'] = () => ir('editais');
+  acoes['ir-calendario'] = () => ir('calendario');
+  acoes['carteira-adicionar'] = () => ir('carteira');
+  acoes['carteira-mostrar'] = async () => (await mostrarCarteira()) || ir('carteira');
   acoes.avisos = () => ir('configuracoes/avisos');
   acoes['ver-calendario'] = () => ir('calendario');
   acoes['ver-notas'] = () => ir('notas');

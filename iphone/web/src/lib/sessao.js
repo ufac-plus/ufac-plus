@@ -2,6 +2,7 @@
 // A senha vai pelo Worker direto para a Ufac. Só fica guardada (cifrada, neste iPhone) se a pessoa deixar
 // ligada a chave "Entrar sozinho quando a sessão cair" (credenciais.js).
 import { SemConexao, definirReentrada, pedir, marcarExpirado } from './api.js';
+import { esquecerUrlDaCarteira } from './carteira.js';
 import { guardar, marcarFalha, paraLoginAutomatico, limparMemoria as esquecerDaMemoria } from './credenciais.js';
 import { apagar, apagarTudo, gravar, ler } from './armazenamento.js';
 import { caminhos } from './config.js';
@@ -158,5 +159,6 @@ export async function sair() {
   await desconectarClassroom().catch(() => {});
   await apagarTudo(); // inclui CPF, senhas e a chave da cifra
   esquecerDaMemoria();
+  esquecerUrlDaCarteira(); // a carteira apagada não fica legível na memória até fechar o app
   navigator.clearAppBadge?.();
 }

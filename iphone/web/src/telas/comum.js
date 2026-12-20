@@ -7,6 +7,7 @@ import { formatarHora, formatarMoeda, rotuloAtualizado } from '../lib/dominio/fo
 import { fraseRefeicoesNoSaldo, refeicoesNoSaldo, saldoBaixo } from '../lib/dominio/saldo.js';
 import { URL_RECARGA } from '../lib/config.js';
 import { sair } from '../lib/sessao.js';
+import { abrirImagem } from '../lib/imagem.js';
 
 export const SEM_INTERNET = 'Sem internet agora.';
 
@@ -125,7 +126,7 @@ export const soletrar = (n) => String(n ?? '').split('').join(' ');
 export async function confirmarSaida(ir) {
   const ok = await confirmar({
     titulo: 'Sair da conta?',
-    texto: 'Apaga deste iPhone a sessão, a senha salva, o QR do RU, a foto e os dados salvos. O Classroom e as notificações também são desligados.',
+    texto: 'Apaga deste iPhone a sessão, a senha salva, o QR do RU, a foto, a carteira de estudante e os dados salvos. O Classroom e as notificações também são desligados.',
     sim: 'Sair da conta',
     perigo: true,
   });
@@ -138,33 +139,6 @@ export const FALHA_FOTO = 'Não consegui abrir essa foto. Tente outra ou salve-a
 const PRAZO_FOTO_MS = 20000; // foto do iCloud ainda baixando pode nunca terminar: não deixar o toque pendurado
 
 const comPrazo = (promessa, ms) => Promise.race([promessa, new Promise((_, nao) => setTimeout(() => nao(new Error('prazo')), ms))]);
-
-/** Abre a imagem: createImageBitmap primeiro; se ele recusar (HEIC em iOS antigo), tenta pelo <img>, que o Safari decodifica. */
-async function abrirImagem(blob) {
-  if (typeof createImageBitmap === 'function') {
-    try {
-      const b = await createImageBitmap(blob);
-      if (b.width && b.height) return { fonte: b, largura: b.width, altura: b.height, soltar: () => b.close?.() };
-    } catch {
-      /* segue para o <img> */
-    }
-  }
-  const url = URL.createObjectURL(blob);
-  const img = new Image();
-  img.src = url;
-  try {
-    if (img.decode) await img.decode();
-    else await new Promise((ok, nao) => ((img.onload = ok), (img.onerror = nao)));
-  } catch (e) {
-    URL.revokeObjectURL(url);
-    throw e;
-  }
-  if (!img.naturalWidth || !img.naturalHeight) {
-    URL.revokeObjectURL(url);
-    throw new Error('imagem vazia');
-  }
-  return { fonte: img, largura: img.naturalWidth, altura: img.naturalHeight, soltar: () => URL.revokeObjectURL(url) };
-}
 
 /** Recorta no centro em quadrado e reduz a 512 px (JPEG). Lança se a foto não abrir. */
 export async function reduzirFoto(arquivo) {
