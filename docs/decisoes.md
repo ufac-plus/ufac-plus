@@ -443,3 +443,8 @@ Arthur e Matheus decidiram coletar métricas mínimas para acompanhar o uso, sem
 - **Sem mudança nos apps nem na privacidade:** a tabela `contagem` do D1 já gravava `curso_periodo` nos eventos `login` e a data de cada novo login desde o início. `GET /metricas/resumo` (`iphone/worker/src/metricas.js`) passou a expor `loginsPor.curso_periodo`, `loginsPor.versao`, `primeiroDia`, `loginsAntes`, `loginsPorDia` e `usoAnteriorTotal` mantendo total compatibilidade com os clientes existentes.
 - **Painel executivo (`/metricas/painel`, `iphone/worker/src/painel.js`):** reorganizado em 4 seções para leitura institucional (Resumo Executivo, Evolução e Ritmo Semanal, Alcance Acadêmico Curso × Período, Utilidade e Comunidade), com gráficos 100% em SVG inline (zero estilos inline, preservando a CSP estrita por nonce), alternância entre logins acumulados e dias de uso, `Modo reunião` e folha `@media print` para exportação em PDF.
 
+## 2026-12-20: iPhone 1.14 — capivara mascote
+- **Capivara 8-bit na Início**, inspirada no mascote do Claude Code e desenhada com as cores da logo. Protótipo testado por Matheus e um amigo numa página pública com dados fictícios (`demo-capivara.html`, só gerada com `DEMO_CAPIVARA=1`, fora do build normal); a lista de animações sorteadas veio do Arthur.
+- **Chave "Mostrar a capivara"** nas Configurações, ligada por padrão; desligada, a Início nem monta a capivara.
+- Lógica pura e testada (`web/src/lib/capivara.js`), desenho num canvas que não recebe toques (`web/src/ui/capivara.js`) e um botão transparente que segue a capivara para os gestos. Respeita "Reduzir movimento". O sensor de movimento só é pedido no primeiro toque nela.
+- Só no iPhone; o Android fica com o Arthur.

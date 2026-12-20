@@ -14,6 +14,7 @@ import { atualizarSelo, lerPrefs, sincronizarAgenda } from '../lib/push.js';
 import { abreFora, avisar, barraCompacta, botaoRedondo, cabecalho, esqueleto, faixa, html, ic, montar, puxarParaAtualizar, remontar, vazio, vibrarLeve } from '../ui/componentes.js';
 import { cartaoSaldo, escolherFoto, expirado, semEticket, faixaExpirada, faixaDeFalhas, fotoOuIniciais, fraseDeFalha, soletrar } from './comum.js';
 import { abrirQr } from './qr.js';
+import { montarCapivara } from '../ui/capivara.js';
 
 export default async function inicio(tela, { ir, acoes }) {
   // Uma falha por sistema: a do sistema com sessão vencida dá lugar à faixa "Entrar de novo".
@@ -73,7 +74,7 @@ export default async function inicio(tela, { ir, acoes }) {
       ${notaNova ? faixa({ icone: 'notas', titulo: notaNova, texto: 'Desde a última vez que o app leu suas notas.', acao: 'ver-notas', rotuloAcao: 'Ver', compacta: true }) : ''}
       ${await falhaVisivel()}
 
-      <section class="cartao" aria-label="Identificação">
+      <section class="cartao cartao-identificacao" aria-label="Identificação">
         ${ident
           ? html`
             <div class="linha">
@@ -143,6 +144,8 @@ export default async function inicio(tela, { ir, acoes }) {
 
   montar(tela, html`<div class="pilha entra"></div>`);
   barraCompacta(tela, 'Início');
+  // Capivara mascote, sentada na borda de cima do cartão de identificação.
+  if ((await lerPrefs()).capivara !== false) montarCapivara(tela, () => tela.querySelector('.cartao-identificacao'));
   await desenhar();
 
   async function atualizar({ forcar = false } = {}) {

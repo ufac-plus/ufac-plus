@@ -60,9 +60,15 @@ function listaOffline() {
   };
 }
 
-export default defineConfig({
+// DEMO_CAPIVARA=1: inclui a página de teste da capivara (demo-capivara.html), que não vai para o app publicado.
+const DEMO = !!process.env.DEMO_CAPIVARA;
+export default defineConfig(() => ({
   plugins: [lerSaida, paginasDocs(), listaOffline()],
-  build: { target: 'safari16', sourcemap: false },
+  build: {
+    target: 'safari16',
+    sourcemap: false,
+    ...(DEMO ? { rollupOptions: { input: { main: resolve(__dirname, 'index.html'), capivara: resolve(__dirname, 'demo-capivara.html') } } } : {}),
+  },
   server: { port: 5173 },
   preview: { port: 4173 },
-});
+}));
