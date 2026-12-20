@@ -36,6 +36,11 @@ Versão do MaisUfac para iPhone, como app da web instalável (PWA). Fica na past
 | Cartões de vidro | Cartões sólidos; vidro só nos controles que flutuam (abas, botões do topo, folhas, avisos) | O HIG do Liquid Glass pede vidro só na camada de controles; no conteúdo ele custa desempenho e atrapalha a leitura. |
 | Tamanhos fixos | Texto em `rem` sobre `-apple-system-body`: acompanha Ajustes › Tamanho do Texto, com teto nos tamanhos extremos | Dynamic Type do iPhone. |
 
+## Novidades da 1.14 (20/12/2026)
+- **Capivara mascote:** uma capivara 8-bit, igual à da logo (capelo branco com borla âmbar), sentada em cima do cartão de identificação da Início. Anda, cochila, reage ao toque (coração, mortal ou dança), dá para arrastar e jogar (volta de paraquedas, ou de jetpack se for solta abaixo do cartão), fica tonta se balançar ou sacudir o celular e fica brava se a pessoa insistir. Parada, faz animações sorteadas (ideias do Arthur): caixa com "!", OVNI, dança em dois pés, coração, bocejo e mortal. Com "Reduzir movimento" ligado, não sai andando nem faz animação sozinha.
+- **Chave "Mostrar a capivara"** nas Configurações, ligada por padrão.
+- A sacudida usa o sensor de movimento, que o iPhone só libera depois de perguntar, no primeiro toque na capivara. Nada sai do celular.
+
 ## Novidades da 1.13 (17/12/2026)
 - **Senha recusada pelo Portal (#37):** quando o Portal responde `error=loginError`, o login explica que a senha do Portal pode ser diferente da do eTICKET e oferece "Recuperar a senha" (o "Esqueci minha senha" oficial, aluno ou professor). O relato passa a registrar "senha recusada pelo Portal". Veio do relato de um usuário que não conseguia entrar; as métricas mostraram que o login funcionava para os demais.
 - **Compartilhar o MaisUfac (#38):** botão discreto (ícone do iOS, sem fundo, em cinza) no cabeçalho de todas as telas, menos no login. Manda o link do site público, onde quem recebe escolhe Android ou iPhone; sem a folha de compartilhamento, copia o link.

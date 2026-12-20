@@ -53,3 +53,18 @@ describe('preferências e agenda de monitoria', () => {
     expect(montarAgenda({ prefs: { avisos: base }, agora: new Date(2026, 10, 10) }).monitoria).toBe(false);
   });
 });
+
+describe('chave "Mostrar a capivara"', () => {
+  beforeEach(() => Object.keys(gravados).forEach((k) => delete gravados[k]));
+
+  test('ligada por padrão, inclusive para quem já tinha preferências salvas', async () => {
+    expect((await lerPrefs()).capivara).toBe(true);
+    gravados.prefs = { tema: 'escuro', feriados: false };
+    expect((await lerPrefs()).capivara).toBe(true);
+  });
+
+  test('desligada fica desligada', async () => {
+    gravados.prefs = { capivara: false };
+    expect((await lerPrefs()).capivara).toBe(false);
+  });
+});

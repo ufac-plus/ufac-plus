@@ -455,3 +455,9 @@ Arthur e Matheus decidiram coletar métricas mínimas para acompanhar o uso, sem
 
 ## 2026-12-18: Android 0.1.24 — botão Compartilhar na Início (paridade com o iPhone 1.13)
 - Botão redondo de compartilhar no topo da Início (aluno e professor), antes das notificações e do Menu. Abre a folha de compartilhar do Android com o mesmo texto do iPhone e o link do site (`urlSite`); se ela não abrir, copia o link e avisa. Nenhum dado da pessoa vai junto. Só na Início (no iPhone fica em todas as telas), para não encher os cabeçalhos das abas.
+
+## 2026-12-20: iPhone 1.14 — capivara mascote
+- **Capivara 8-bit na Início**, inspirada no mascote do Claude Code e desenhada com as cores da logo. Protótipo testado por Matheus e um amigo numa página pública com dados fictícios (`demo-capivara.html`, só gerada com `DEMO_CAPIVARA=1`, fora do build normal); a lista de animações sorteadas veio do Arthur.
+- **Chave "Mostrar a capivara"** nas Configurações, ligada por padrão; desligada, a Início nem monta a capivara.
+- Lógica pura e testada (`web/src/lib/capivara.js`), desenho num canvas que não recebe toques (`web/src/ui/capivara.js`) e um botão transparente que segue a capivara para os gestos. Respeita "Reduzir movimento". O sensor de movimento só é pedido no primeiro toque nela.
+- Só no iPhone; o Android fica com o Arthur.

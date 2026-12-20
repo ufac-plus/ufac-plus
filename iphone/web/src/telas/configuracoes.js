@@ -43,6 +43,10 @@ export default async function configuracoes(tela, { voltar, ir, perfil, acoes, p
       </section>
 
       <section class="cartao lista">
+        ${interruptor('capivara', prefs.capivara !== false, 'Mostrar a capivara', 'A mascote em cima do cartão da Início')}
+      </section>
+
+      <section class="cartao lista">
         ${cabecalhoSecao('Login')}
         ${interruptor('loginAutomatico', sozinho, 'Entrar sozinho quando a sessão cair', senhaSalva ? 'CPF e senha cifrados só neste iPhone; só vão para a Ufac' : 'Vale depois de entrar uma vez com a chave ligada')}
         ${semEticket ? item({ icone: 'ru', titulo: 'Conectar o eTICKET do RU', sub: 'Você entrou só com o Portal. Conecte para ver saldo, QR e histórico.', acao: 'conectar-eticket' }) : ''}
@@ -107,6 +111,7 @@ export default async function configuracoes(tela, { voltar, ir, perfil, acoes, p
     if (chave === 'metricas') return metricas.escolher(ligado); // fora das preferências: o Sair não religa
     await mudarPrefs((p) => {
       if (chave === 'feriados') p.feriados = ligado;
+      else if (chave === 'capivara') p.capivara = ligado;
       else if (chave === 'calendario') p.calendario = ligado;
       else if (chave === 'saldoBaixo') p.saldoBaixo = ligado;
       else if (chave === 'novidadesNotas') p.novidadesNotas = ligado;
@@ -118,7 +123,7 @@ export default async function configuracoes(tela, { voltar, ir, perfil, acoes, p
         p.avisos.refeicoes = ligado ? [...new Set([...p.avisos.refeicoes, id])] : p.avisos.refeicoes.filter((x) => x !== id);
       }
     });
-    if (chave === 'feriados' || chave === 'calendario' || chave === 'saldoBaixo' || chave === 'novidadesNotas') return;
+    if (chave === 'feriados' || chave === 'capivara' || chave === 'calendario' || chave === 'saldoBaixo' || chave === 'novidadesNotas') return;
     try {
       await aplicarAviso(ligado);
       if (ligado) avisar('Aviso ligado.');

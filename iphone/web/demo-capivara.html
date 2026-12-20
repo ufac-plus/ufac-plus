@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>MaisUfac · teste da capivara</title>
+    <meta name="robots" content="noindex">
+    <meta name="color-scheme" content="light dark">
+    <script>
+      document.documentElement.dataset.tema = matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro';
+    </script>
+    <link rel="icon" type="image/png" sizes="32x32" href="/icones/icone-32.png">
+    <style>.grade-truques{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.grade-truques .botao{padding:10px 4px;min-height:44px;font-size:13px}</style>
+  </head>
+  <body>
+    <div class="fundo" aria-hidden="true"></div>
+    <div id="app"></div>
+    <script type="module" src="/src/demo/capivara.js"></script>
+  </body>
+</html>

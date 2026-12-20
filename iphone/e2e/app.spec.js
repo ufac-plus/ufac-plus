@@ -375,6 +375,23 @@ test('saldo baixo no RU avisa no cartão e some quando a chave é desligada (iss
   await expect(page.getByText('Saldo baixo')).toHaveCount(0);
 });
 
+test('capivara na Início, e a chave "Mostrar a capivara" nas Configurações tira ela', async ({ page }) => {
+  await workerFalso(page);
+  await entrar(page);
+  await expect(page.locator('.capivara-alca')).toHaveCount(1);
+  await page.goto('/#/configuracoes');
+  const chave = page.getByRole('switch', { name: 'Mostrar a capivara' });
+  await expect(chave).toBeChecked();
+  await page.getByText('Mostrar a capivara').click();
+  await expect(chave).not.toBeChecked();
+  await page.goto('/#/inicio');
+  await expect(page.getByRole('heading', { name: 'Olá, Pessoa' })).toBeVisible();
+  await expect(page.locator('.capivara-alca, .capivara-palco')).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Olá, Pessoa' })).toBeVisible();
+  await expect(page.locator('.capivara-alca, .capivara-palco')).toHaveCount(0);
+});
+
 test('calendário acadêmico: aviso na véspera, tela pelo Menu e chave nas Configurações (issue #16)', async ({ page }) => {
   // Terça, 22/12/2026: amanhã é o último dia do trancamento de 2026-2.
   await page.clock.setFixedTime(new Date('2026-12-22T18:40:00-05:00'));
