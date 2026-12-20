@@ -443,6 +443,19 @@ Arthur e Matheus decidiram coletar métricas mínimas para acompanhar o uso, sem
 - **Sem mudança nos apps nem na privacidade:** a tabela `contagem` do D1 já gravava `curso_periodo` nos eventos `login` e a data de cada novo login desde o início. `GET /metricas/resumo` (`iphone/worker/src/metricas.js`) passou a expor `loginsPor.curso_periodo`, `loginsPor.versao`, `primeiroDia`, `loginsAntes`, `loginsPorDia` e `usoAnteriorTotal` mantendo total compatibilidade com os clientes existentes.
 - **Painel executivo (`/metricas/painel`, `iphone/worker/src/painel.js`):** reorganizado em 4 seções para leitura institucional (Resumo Executivo, Evolução e Ritmo Semanal, Alcance Acadêmico Curso × Período, Utilidade e Comunidade), com gráficos 100% em SVG inline (zero estilos inline, preservando a CSP estrita por nonce), alternância entre logins acumulados e dias de uso, `Modo reunião` e folha `@media print` para exportação em PDF.
 
+## 2026-12-18: Android — "Sugerir uma função" e selo no ícone (paridade com o iPhone)
+- **Sugerir uma função:** item no Menu e em Configurações › Ajuda, na mesma folha do "Relatar um problema" (`abrirRelatar(ideia: true)`). A mensagem leva só a versão do app e do Android; o registro técnico e o modelo do celular ficam de fora, como no iPhone. A pessoa revisa e envia.
+- **Selo no ícone:** o Android não tem selo numérico próprio (o ponto no ícone só aparece com uma notificação ativa, e só alguns celulares mostram o número). Por isso o selo é uma notificação silenciosa (`lib/data/selo_icone.dart`: canal de importância baixa, sem som nem vibração, com o número), que conta as atividades do Classroom por entregar (aluno) ou as aulas sem chamada (professor). O texto traz só o número, nunca nome de atividade. **Desligado por padrão** (chave "Selo no ícone" em Configurações), porque a notificação fica na cortina; ao ligar, pede a permissão do Android 13+. Não faz leitura nova: acompanha o que o app já leu e some no Sair.
+
+## 2026-12-18: site — versão web oferecida também no Android
+- **Decisão do Arthur:** o site oferece duas formas de instalar no Android: o app (.apk, recomendado) e a mesma versão web do iPhone (`ufac-plus-ios.pages.dev`), aberta e instalada pelo Chrome. Objetivo: mais gente no Android, sem o arquivo e os avisos de segurança do .apk.
+- **O que isso muda:** na versão web, a senha passa cifrada pelo Worker do Matheus a caminho da Ufac (o Worker não guarda nada). Em 13/11 esse modelo tinha ficado fora do Android; agora vale como opção, explicada na tabela de comparação do site. O app (.apk) continua com o login na página oficial.
+- **No site:** tabela "App ou versão web" (instalar, senha, só no app, atualizar, espaço), cartão "Android · versão web" com 5 passos pelo Chrome, passo a passo do .apk em 6 passos, sem os cartões que saíam do celular e com o celular de frente.
+- **Pendente com o Matheus:** a versão web ainda fala em iPhone e Safari em vários textos, e o "Relatar" diz iOS. O site avisa disso.
+
+## 2026-12-18: Android 0.1.24 — botão Compartilhar na Início (paridade com o iPhone 1.13)
+- Botão redondo de compartilhar no topo da Início (aluno e professor), antes das notificações e do Menu. Abre a folha de compartilhar do Android com o mesmo texto do iPhone e o link do site (`urlSite`); se ela não abrir, copia o link e avisa. Nenhum dado da pessoa vai junto. Só na Início (no iPhone fica em todas as telas), para não encher os cabeçalhos das abas.
+
 ## 2026-12-20: iPhone 1.14 — capivara mascote
 - **Capivara 8-bit na Início**, inspirada no mascote do Claude Code e desenhada com as cores da logo. Protótipo testado por Matheus e um amigo numa página pública com dados fictícios (`demo-capivara.html`, só gerada com `DEMO_CAPIVARA=1`, fora do build normal); a lista de animações sorteadas veio do Arthur.
 - **Chave "Mostrar a capivara"** nas Configurações, ligada por padrão; desligada, a Início nem monta a capivara.
