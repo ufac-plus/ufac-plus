@@ -3,6 +3,7 @@
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
   X-Frame-Options: DENY
+  Content-Security-Policy: __CSP__
 
 /sw.js
   Cache-Control: no-cache
