@@ -16,16 +16,16 @@ import { compartilharApp } from './lib/compartilhar.js';
 
 const ABAS = {
   aluno: [
-    ['inicio', 'Início', 'inicio'],
-    ['horarios', 'Horários', 'horarios'],
-    ['notas', 'Notas', 'notas'],
+    ['inicio', 'Início', 'abaInicio'],
+    ['horarios', 'Horários', 'abaHorarios'],
+    ['notas', 'Notas', 'abaNotas'],
     ['relatorios', 'Relatórios', 'relatorios'],
-    ['ru', 'RU', 'ru'],
+    ['ru', 'RU', 'abaRu'],
   ],
   professor: [
-    ['inicio', 'Início', 'inicio'],
+    ['inicio', 'Início', 'abaInicio'],
     ['turmas', 'Turmas', 'grupo'],
-    ['horarios', 'Horários', 'horarios'],
+    ['horarios', 'Horários', 'abaHorarios'],
   ],
 };
 

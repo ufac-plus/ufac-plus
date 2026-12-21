@@ -157,10 +157,26 @@ test('login em 2 etapas e telas do aluno', async ({ page }) => {
 
   await page.getByRole('link', { name: 'Horários' }).click();
   // 02/11 é Finados: hoje aparece o feriado (como na Início), não a aula de segunda.
-  await expect(page.getByText('Feriado · Finados')).toBeVisible();
+  await expect(page.getByText('Hoje é feriado · Finados')).toBeVisible();
+  // O cartão Agora já diz que é feriado: a linha do tempo de hoje não repete o cartão vazio.
+  await expect(page.locator('.hr-vazio')).toHaveCount(0);
+  await expect(page.getByText('Toque em outro dia para ver as aulas.')).toBeVisible();
   await expect(page.getByText('Disciplina Segunda')).toHaveCount(0);
+  // O cartão Agora aponta a próxima aula (terça); tocar nela escolhe a terça nas pílulas.
   await expect(page.getByText('Disciplina Terca')).toBeVisible();
+  await expect(page.getByRole('tab', { name: /^Segunda, 2 de novembro, hoje, feriado, Finados$/ })).toHaveAttribute('aria-selected', 'true');
   await print(page, '03-horarios');
+  await page.getByRole('button', { name: /^Próxima aula: Disciplina Terca/ }).click();
+  await expect(page.getByRole('tab', { name: /^Terça, 3 de novembro, 1 aula$/ })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('.hr-aula')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Voltar para hoje' })).toBeVisible();
+  await page.locator('.hr-aula').click();
+  await expect(page.getByRole('dialog').getByRole('heading', { name: 'Disciplina Terca' })).toBeVisible();
+  await expect(page.getByRole('dialog').getByText('toda terça')).toBeVisible();
+  await print(page, '03b-horarios-aula');
+  await page.getByRole('dialog').getByRole('button', { name: 'Fechar' }).click();
+  await page.getByRole('button', { name: 'Voltar para hoje' }).click();
+  await expect(page.getByRole('tab', { name: /hoje/ })).toHaveAttribute('aria-selected', 'true');
 
   await page.getByRole('link', { name: 'Notas' }).click();
   await expect(page.getByText('Disciplina Atual')).toBeVisible();
