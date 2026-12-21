@@ -439,9 +439,13 @@ Widget cabecalhoComFaixas(BuildContext context, DateTime agora, Widget cabecalho
               ? null
               : () async {
                   final mensageiro = ScaffoldMessenger.of(context);
-                  if (!await atualizacoes.baixarEInstalar()) {
-                    mensageiro.showSnackBar(const SnackBar(content: Text('Não consegui baixar a nova versão agora.')));
-                  }
+                  final texto = switch (await atualizacoes.baixarEInstalar()) {
+                    ResultadoInstalacao.abriu => null,
+                    ResultadoInstalacao.falhou => 'Não consegui baixar a nova versão agora.',
+                    ResultadoInstalacao.recusado =>
+                      'O arquivo baixado não é o MaisUfac original. Por segurança, não instalei.',
+                  };
+                  if (texto != null) mensageiro.showSnackBar(SnackBar(content: Text(texto)));
                 },
         ),
       if (Sessao.instancia.portalPedeSenha)

@@ -1,15 +1,24 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <!-- Avisos do Classroom: reagendar depois que o celular reinicia. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <!-- Lembrete de refeição na hora certa (issue #14). Sem ela, o app usa alarme inexato. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
-    <!-- Sem backup: sessão, cache e matrícula não podem sair do celular (regras 3 e 6). -->
+    <!-- O open_filex pede acesso a fotos, vídeos e áudios, mas o app só abre arquivos da própria pasta. -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove"/>
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:node="remove"/>
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" tools:node="remove"/>
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" tools:node="remove"/>
+    <!-- Sem backup: sessão, cache e matrícula não podem sair do celular (regras 3 e 6).
+         No Android 12+, a cópia direta para um celular novo ignora o allowBackup: quem barra é o dataExtractionRules. -->
     <application
         android:label="${rotuloApp}"
         android:name="${applicationName}"
         android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/regras_de_copia"
         android:usesCleartextTraffic="false"
         android:icon="@mipmap/ic_launcher">
         <activity

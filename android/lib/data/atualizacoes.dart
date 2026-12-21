@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -48,6 +49,22 @@ VersaoPublicada? lerVersaoPublicada(Map<String, dynamic> dados) {
 }
 
 enum ResultadoAtualizacao { atualizado, haNova, semConfiguracao, semResposta }
+
+/// [recusado]: o arquivo baixado não é o MaisUfac assinado com a chave de sempre.
+enum ResultadoInstalacao { abriu, falhou, recusado }
+
+const _canal = MethodChannel('maisufac/atualizacao');
+
+/// O APK baixado é este mesmo app, com a mesma assinatura? Na dúvida, não.
+Future<bool> apkConfiavel(String caminhoDoApk) async {
+  try {
+    return await _canal.invokeMethod<bool>('conferirApk', {'caminho': caminhoDoApk}) ?? false;
+  } on PlatformException {
+    return false;
+  } on MissingPluginException {
+    return false;
+  }
+}
 
 /// Pergunta só qual é a última versão publicada. Não envia nenhum dado da pessoa.
 class Atualizacoes extends ChangeNotifier {
@@ -99,10 +116,10 @@ class Atualizacoes extends ChangeNotifier {
     await verificar();
   }
 
-  /// Baixa e abre o instalador do Android. Quem confirma a instalação é a pessoa.
-  Future<bool> baixarEInstalar() async {
+  /// Baixa, confere a assinatura e abre o instalador do Android. Quem confirma a instalação é a pessoa.
+  Future<ResultadoInstalacao> baixarEInstalar() async {
     final versao = nova;
-    if (versao == null || baixando) return false;
+    if (versao == null || baixando) return ResultadoInstalacao.falhou;
     baixando = true;
     notifyListeners();
     final cliente = HttpClient();
@@ -110,12 +127,16 @@ class Atualizacoes extends ChangeNotifier {
       final pasta = await Directory(caminho.join((await getTemporaryDirectory()).path, 'atualizacao')).create();
       final arquivo = File(caminho.join(pasta.path, 'ufac_no_bolso.apk'));
       final resposta = await (await cliente.getUrl(Uri.parse(versao.urlApk))).close();
-      if (resposta.statusCode != HttpStatus.ok) return false;
+      if (resposta.statusCode != HttpStatus.ok) return ResultadoInstalacao.falhou;
       await resposta.pipe(arquivo.openWrite());
+      if (!await apkConfiavel(arquivo.path)) {
+        await arquivo.delete();
+        return ResultadoInstalacao.recusado;
+      }
       final resultado = await OpenFilex.open(arquivo.path, type: 'application/vnd.android.package-archive');
-      return resultado.type == ResultType.done;
+      return resultado.type == ResultType.done ? ResultadoInstalacao.abriu : ResultadoInstalacao.falhou;
     } on IOException {
-      return false;
+      return ResultadoInstalacao.falhou;
     } finally {
       cliente.close();
       baixando = false;

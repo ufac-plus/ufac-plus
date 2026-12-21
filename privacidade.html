@@ -95,19 +95,19 @@ footer{max-width:760px;margin:0 auto;padding:0 20px 48px;color:var(--sec);font-s
     <h2>O que fica salvo no seu celular</h2>
     <p>Para abrir rápido e funcionar sem internet, o app guarda no próprio aparelho o que leu da Ufac, a foto de perfil que você escolher e as suas preferências. No Android, a matrícula e o número do QR ficam no armazenamento seguro do sistema; no iPhone, ficam no armazenamento do app instalado, só neste aparelho.</p>
     <p>As <strong>faltas que você anotar</strong> (em Notas › Anotar falta) também ficam só no aparelho, separadas por semestre e disciplina: no Android, no armazenamento seguro do sistema; no iPhone, no armazenamento do app. Elas não vão para o repassador, para as estatísticas nem para ninguém. <strong>Limpar dados salvos</strong> não as apaga, para você não perder as anotações ao recarregar o que veio da Ufac.</p>
-    <p>No Android, o widget “MaisUfac hoje” e os avisos de próxima aula, refeição, atividades do Classroom e devolução de livro são montados no próprio celular, com o que o app já guardou. O widget mostra a próxima refeição, a próxima aula, os livros para devolver e as atividades do Classroom, nunca saldo, matrícula ou QR. No iPhone, os avisos funcionam como explicado na seção iPhone.</p>
+    <p>No Android, o widget “MaisUfac hoje” e os avisos de próxima aula, refeição, atividades do Classroom e devolução de livro são montados no próprio celular, com o que o app já guardou. O widget mostra a próxima refeição, a próxima aula, os livros para devolver e as atividades do Classroom, nunca saldo, matrícula ou QR. No iPhone, os avisos funcionam como explicado na seção iPhone e versão web.</p>
     <p>Tudo isso é apagado ao tocar em <strong>Sair da conta</strong>. Desinstalar o app (ou, no iPhone, apagá-lo da Tela de Início e limpar os dados do site no Safari) também remove.</p>
   </section>
 
   <section>
     <h2>Senha</h2>
-    <p>No Android, você digita o CPF e a senha na própria página de login da Ufac. No iPhone, você digita numa tela do app (uma senha para o Portal e outra para o eTICKET, que podem ser diferentes), e o login passa pelo repassador, em conexão cifrada, direto para a Ufac, sem ser gravado nem registrado.</p>
-    <p>Com a chave <strong>“Entrar sozinho quando a sessão cair”</strong> ligada, como vem de fábrica, o app guarda esses dados cifrados no seu celular para refazer o login quando a sessão da Ufac expirar. Eles só são enviados para a Ufac, nunca para registros, servidores ou terceiros. Para apagar: <strong>Esquecer senha salva</strong>, nas Configurações, ou <strong>Sair da conta</strong>.</p>
+    <p>No Android, você digita o CPF e a senha na própria página de login da Ufac. Na versão web (iPhone ou Android pelo navegador), você digita numa tela do app (uma senha para o Portal e outra para o eTICKET, que podem ser diferentes), e o login passa pelo repassador, em conexão cifrada, direto para a Ufac, sem ser gravado nem registrado.</p>
+    <p>Com a chave <strong>“Entrar sozinho quando a sessão cair”</strong> ligada, como vem de fábrica, o app guarda esses dados cifrados no seu celular para refazer o login quando a sessão da Ufac expirar. Eles só são enviados para a Ufac (na versão web, passando pelo repassador, que não os guarda), nunca para registros ou terceiros. Para apagar: <strong>Esquecer senha salva</strong>, nas Configurações, ou <strong>Sair da conta</strong>.</p>
   </section>
 
   <section>
     <h2>Android</h2>
-    <p>No Android, o app fala direto com os sites da Ufac, do próprio celular. Não existe servidor do MaisUfac no caminho; o único aviso que sai para o servidor do projeto são as estatísticas anônimas (ver abaixo).</p>
+    <p>No app para Android (o APK), o app fala direto com os sites da Ufac, do próprio celular. Não existe servidor do MaisUfac no caminho; o único aviso que sai para o servidor do projeto são as estatísticas anônimas (ver abaixo).</p>
     <ul>
       <li>Ao abrir (no máximo uma vez por dia) e quando você toca em <strong>Verificar atualizações</strong>, o app consulta a página pública de versões no GitHub. Nenhum dado seu vai nessa consulta.</li>
       <li>Relatar um problema abre o seu e-mail (ou o WhatsApp, quando disponível) com a versão do app, o modelo do celular, a versão do Android e a tela em que você estava. Você revisa e envia, se quiser.</li>
@@ -115,8 +115,8 @@ footer{max-width:760px;margin:0 auto;padding:0 20px 48px;color:var(--sec);font-s
   </section>
 
   <section>
-    <h2>iPhone</h2>
-    <p>O Safari não deixa um app da web ler os sites da Ufac diretamente. Por isso, no iPhone, um pequeno <strong>repassador</strong> (Cloudflare Worker) leva os pedidos até a Ufac e devolve as respostas. O CPF e as senhas passam por ele só no login, em conexão cifrada, e seguem direto para a Ufac. Ele não grava nem registra o que passa (os registros ficam desligados), e a sessão da Ufac volta ao iPhone cifrada. Como ele roda na Cloudflare, ela trata dados técnicos da conexão, como o endereço IP. Para as notificações opcionais, ele guarda só o endereço de entrega e os horários dos avisos, sem notas, disciplinas ou cardápio.</p>
+    <h2>iPhone e versão web</h2>
+    <p>Esta parte vale para o iPhone e também para quem usa a versão web no Android. O navegador não deixa um app da web ler os sites da Ufac diretamente. Por isso, nela, um pequeno <strong>repassador</strong> (Cloudflare Worker) leva os pedidos até a Ufac e devolve as respostas. O CPF e as senhas passam por ele só no login, em conexão cifrada, e seguem direto para a Ufac. Ele não grava nem registra o que passa (os registros ficam desligados), e a sessão da Ufac volta ao iPhone cifrada. Como ele roda na Cloudflare, ela trata dados técnicos da conexão, como o endereço IP. Para as notificações opcionais, ele guarda só o endereço de entrega e os horários dos avisos, sem notas, disciplinas ou cardápio.</p>
     <p>Os detalhes estão na <a href="https://ufac-plus-ios.pages.dev/privacidade/">política completa da versão para iPhone</a>, e o código do repassador fica em <a href="https://github.com/ufac-plus/ufac-plus/tree/main/iphone/worker"><code>iphone/worker</code></a>.</p>
   </section>
 
