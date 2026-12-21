@@ -996,19 +996,7 @@ button.linha {
 
 /* ---------- Linha do tempo (Horários) ---------- */
 
-.dia {
-  padding: 14px var(--esp-4);
-}
-.dia.hoje {
-  box-shadow: var(--sombra-1), inset 0 0 0 2px var(--nav-active);
-}
-.dia .nome {
-  font-weight: 700;
-  margin-bottom: var(--esp-2);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
+/* .aula e .hora ficam para o professor (Turma › Horários). A aba Horários usa só as classes hr-. */
 .aula {
   display: flex;
   gap: var(--esp-3);
@@ -1027,6 +1015,932 @@ button.linha {
   color: var(--muted);
   font-weight: 500;
   font-size: var(--fs-legenda);
+}
+
+/* Botão "Hoje" do cabeçalho: vidro, só quando o dia escolhido não é hoje. */
+.botao-pilula.hr-btn-hoje {
+  background: var(--glass-tint);
+  color: var(--nav-active);
+  font-size: var(--fs-legenda);
+}
+.botao-pilula.hr-btn-hoje[hidden] {
+  display: none;
+}
+
+/* Cartão Agora: sempre sobre hoje, na cor da marca. */
+.hr-agora {
+  overflow: hidden;
+  padding: 18px 18px 16px;
+}
+.hr-agora::after {
+  /* brilho suave no canto, dá profundidade sem cor nova */
+  content: '';
+  position: absolute;
+  right: -60px;
+  top: -80px;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--on-primary) 14%, transparent), transparent);
+  pointer-events: none;
+}
+/* Professor: o texto secundário em #4d3300 não chega a 4,5:1 na base do degradê âmbar; usa o texto principal. */
+:root[data-perfil='professor'] .hr-agora {
+  --on-primary-muted: var(--on-primary);
+}
+.hr-agora-in {
+  position: relative;
+  z-index: 1;
+}
+.hr-agora-in.hr-troca {
+  animation: hr-troca 420ms var(--mola) both;
+}
+@keyframes hr-troca {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+}
+.hr-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--esp-2);
+  flex-wrap: wrap;
+}
+.hr-rot {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--fs-legenda);
+  font-weight: 700;
+  color: var(--on-primary-muted);
+}
+.hr-selo {
+  padding: var(--esp-1) 10px;
+  border-radius: var(--raio-pilula);
+  font-size: var(--fs-rotulo);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--on-primary) 16%, transparent);
+  color: var(--on-primary);
+}
+.hr-selo.acento {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.hr-contagem {
+  margin-top: 10px;
+}
+.hr-pre {
+  display: block;
+  font-size: var(--fs-corpo);
+  font-weight: 600;
+  color: var(--on-primary-muted);
+}
+.hr-num {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 2px;
+  font-family: var(--fonte-titulo);
+  font-size: var(--fs-heroi);
+  font-weight: 700;
+  letter-spacing: -2px;
+  line-height: 1.02;
+}
+.hr-uni {
+  font-size: min(1.412rem, 30px);
+  letter-spacing: 0;
+  color: var(--on-primary-muted);
+}
+.hr-uni:empty {
+  display: none;
+}
+.hr-contagem.respira .hr-odo {
+  animation: hr-respira 1.8s var(--suave) infinite;
+}
+@keyframes hr-respira {
+  50% {
+    opacity: 0.72;
+  }
+}
+.hr-disc {
+  margin-top: 10px;
+  font-size: var(--fs-titulo-folha);
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  line-height: 1.2;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.hr-pe {
+  margin-top: var(--esp-1);
+  font-size: var(--fs-legenda);
+  color: var(--on-primary-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Odômetro: cada dígito é uma coluna 0–9 que rola até o valor. */
+.hr-odo {
+  display: inline-flex;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.hr-odo-d {
+  display: inline-block;
+  height: 1em;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(transparent, #000 10%, #000 90%, transparent);
+  mask-image: linear-gradient(transparent, #000 10%, #000 90%, transparent);
+}
+.hr-odo-col {
+  display: block;
+  transition: transform 560ms var(--mola);
+}
+.hr-odo-col > span,
+.hr-odo-s {
+  display: block;
+  height: 1em;
+  text-align: center;
+}
+.hr-odo-s {
+  display: inline-block;
+}
+
+/* Em andamento: anel de progresso. */
+.hr-anda {
+  display: flex;
+  flex-wrap: wrap; /* texto grande: o nome desce para baixo do anel em vez de espremer */
+  gap: var(--esp-3) var(--esp-4);
+  align-items: center;
+  margin-top: var(--esp-3);
+}
+.hr-anda > .cresce {
+  min-width: 8.5rem;
+}
+.hr-anda .hr-disc {
+  margin-top: 0;
+  font-size: var(--fs-titulo-cartao);
+}
+.hr-anel {
+  position: relative;
+  /* cresce com o texto (Dynamic Type) para a contagem não passar por cima do traço */
+  width: max(120px, 7.06rem);
+  height: max(120px, 7.06rem);
+  flex: none;
+}
+.hr-anel svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.hr-anel circle {
+  fill: none;
+  stroke-width: 10;
+}
+.hr-anel-trilha {
+  stroke: color-mix(in srgb, var(--on-primary) 20%, transparent);
+}
+.hr-anel-prog {
+  stroke: var(--accent);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 700ms var(--suave);
+}
+.hr-anel .hr-anel-ponta {
+  fill: var(--accent);
+  stroke: none;
+}
+.hr-anel-giro {
+  transform-origin: 60px 60px;
+  transition: transform 700ms var(--suave);
+}
+.hr-anel-centro {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.hr-anel-centro small {
+  font-size: var(--fs-rotulo);
+  font-weight: 600;
+  color: var(--on-primary-muted);
+}
+.hr-anel-num {
+  display: flex;
+  align-items: baseline;
+  margin: 3px 0 2px;
+}
+.hr-anel-centro .hr-odo {
+  font-family: var(--fonte-titulo);
+  font-size: min(2.118rem, 40px);
+  font-weight: 700;
+  letter-spacing: -1px;
+}
+.hr-anel-centro .hr-anel-uni {
+  margin: 0 4px 0 2px;
+  font-size: var(--fs-legenda);
+  font-weight: 700;
+  color: var(--on-primary);
+}
+/* Ponto vivo: em andamento. */
+.hr-vivo {
+  position: relative;
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex: none;
+}
+.hr-vivo::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  animation: hr-ping 2s var(--suave) infinite;
+}
+.selo .hr-vivo,
+.selo .hr-vivo::after {
+  background: currentColor;
+  border-color: currentColor;
+}
+.selo .hr-vivo::after {
+  background: none;
+}
+@keyframes hr-ping {
+  from {
+    transform: scale(0.6);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+
+/* Fim do dia e dias sem aula. */
+.hr-calmo {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.hr-icone {
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  corner-shape: squircle;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--on-primary) 16%, transparent);
+}
+.hr-icone svg {
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: var(--on-primary);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.hr-check .hr-check-circ {
+  stroke-dasharray: 76;
+  stroke-dashoffset: 76;
+  animation: hr-traca 420ms var(--empurra) 120ms forwards;
+}
+.hr-check .hr-check-marca {
+  stroke-dasharray: 22;
+  stroke-dashoffset: 22;
+  animation: hr-traca 320ms var(--empurra) 460ms forwards;
+}
+@keyframes hr-traca {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.hr-titulo {
+  font-size: var(--fs-titulo-folha);
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.hr-sub {
+  margin: 3px 0 0;
+  font-size: var(--fs-legenda);
+  color: var(--on-primary-muted);
+}
+.hr-nenhuma {
+  margin-top: 14px;
+}
+.hr-depois {
+  margin-top: var(--esp-4);
+  width: 100%;
+  display: flex;
+  gap: var(--esp-3);
+  align-items: center;
+  min-height: 56px;
+  padding: 10px var(--esp-3);
+  border-radius: var(--raio-md);
+  corner-shape: squircle;
+  text-align: left;
+  background: color-mix(in srgb, var(--on-primary) 12%, transparent);
+}
+.hr-depois small {
+  display: block;
+  font-size: var(--fs-rotulo);
+  font-weight: 600;
+  color: var(--on-primary-muted);
+}
+.hr-depois b {
+  /* até 2 linhas: em Direito o que distingue a disciplina costuma estar no fim do nome */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: var(--fs-corpo);
+  line-height: 1.25;
+}
+.hr-depois .hr-hh {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.hr-depois svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+/* Pílulas dos dias: hoje é o primeiro (a semana começa hoje). */
+.hr-dias {
+  --gap: 4px;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--gap);
+}
+.hr-pilula {
+  position: relative;
+  min-height: 66px;
+  min-width: 0;
+  border-radius: 18px;
+  corner-shape: squircle;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  transition: scale 160ms var(--suave), color 220ms var(--suave);
+  -webkit-tap-highlight-color: transparent;
+}
+.hr-pilula:active {
+  scale: 0.92;
+}
+.hr-sem {
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: var(--muted);
+}
+.hr-dnum {
+  font-size: min(1.118rem, 24px);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.hr-pontos {
+  display: flex;
+  gap: 3px;
+  height: 5px;
+}
+.hr-pontos i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--nav-active);
+}
+.hr-pontos i.hr-traco {
+  width: 12px;
+  border-radius: 3px;
+  background: var(--accent-linha);
+}
+.hr-pilula.hoje {
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--primary) 35%, transparent);
+}
+.hr-pilula.hoje .hr-sem {
+  color: var(--on-primary-muted);
+}
+.hr-pilula.hoje .hr-pontos i {
+  background: var(--on-primary);
+}
+.hr-pilula.hoje .hr-pontos i.hr-traco {
+  background: var(--accent);
+}
+.hr-pilula.hoje::before,
+.hr-pilula.hoje::after {
+  /* ponto vivo: hoje (o pulso é um anel que só muda escala e opacidade, sem repintar a pílula) */
+  content: '';
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.hr-pilula.hoje::before {
+  opacity: 0;
+  animation: hr-pulsa 2.4s var(--suave) infinite;
+}
+@keyframes hr-pulsa {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  70%,
+  100% {
+    transform: scale(3.3);
+    opacity: 0;
+  }
+}
+/* Anel de seleção: desliza com mola até o dia escolhido (some em hoje, que já é preenchido). */
+.hr-selecao {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  width: calc((100% - 6 * var(--gap)) / 7);
+  height: 100%;
+  border-radius: 18px;
+  corner-shape: squircle;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 2px var(--nav-active);
+  transform: translateX(calc(var(--i, 0) * (100% + var(--gap))));
+  transition: transform 420ms var(--mola), opacity 200ms var(--suave);
+}
+.hr-selecao.no-hoje {
+  opacity: 0;
+}
+/* Tela estreita (iPhone SE de 1ª geração, zoom de tela): a faixa usa parte da margem para as pílulas não
+   ficarem estreitas demais. */
+@media (max-width: 359px) {
+  .hr-dias-faixa {
+    margin-inline: -12px;
+  }
+  .hr-dias {
+    --gap: 2px;
+  }
+}
+
+/* Linha do tempo do dia escolhido. */
+.hr-palco {
+  /* rolar e ampliar com pinça continuam; o deslizar de lado é decidido só no fim do toque */
+  touch-action: pan-y pinch-zoom;
+  overflow-x: clip;
+}
+.hr-vazio-hoje {
+  margin: 0 2px;
+}
+.hr-dia-topo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px var(--esp-2);
+  margin: 0 2px var(--esp-3);
+}
+.hr-dia-topo h2 {
+  margin: 0;
+  font-size: var(--fs-titulo-cartao);
+  font-weight: 700;
+}
+.hr-linha {
+  position: relative;
+}
+.hr-trilho {
+  position: absolute;
+  left: 52px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--border);
+}
+.hr-hora {
+  position: absolute;
+  left: 0;
+  width: 42px;
+  text-align: right;
+  translate: 0 -50%;
+  font-size: var(--fs-rotulo);
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  transition: opacity 200ms;
+}
+.hr-hora.some {
+  opacity: 0;
+}
+.hr-vao {
+  position: absolute;
+  left: 66px;
+  right: 0;
+  display: flex;
+  align-items: center;
+}
+.hr-vao::before {
+  /* trecho tracejado no trilho */
+  content: '';
+  position: absolute;
+  left: -14px;
+  top: 3px;
+  bottom: 3px;
+  width: 2px;
+  background: repeating-linear-gradient(to bottom, var(--muted) 0 3px, transparent 3px 7px);
+  opacity: 0.7;
+}
+.hr-vao span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 2px 10px;
+  border-radius: var(--raio-pilula);
+  border: 1px dashed var(--border-forte);
+  background: var(--bg);
+  font-size: var(--fs-rotulo);
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.hr-vao.longo::after {
+  /* corte: trecho comprimido */
+  content: '';
+  position: absolute;
+  left: -24px;
+  top: 50%;
+  width: 22px;
+  height: 10px;
+  translate: 0 -50%;
+  background: linear-gradient(135deg, transparent 40%, var(--muted) 40% 52%, transparent 52%) 0 0 / 7px 10px repeat-x;
+  opacity: 0.6;
+}
+.hr-vao.ativo span {
+  background: var(--chip-bg);
+  color: var(--chip-text);
+  border-color: transparent;
+}
+/* No vão em curso, o rótulo fica na metade longe da linha do agora, para não ser riscado por ela. */
+.hr-vao.embaixo {
+  align-items: flex-end;
+  padding-bottom: 4px;
+}
+.hr-vao.em-cima {
+  align-items: flex-start;
+  padding-top: 4px;
+}
+.hr-vao.ativo::before {
+  background: repeating-linear-gradient(to bottom, var(--agora-linha) 0 3px, transparent 3px 7px);
+  opacity: 1;
+}
+.hr-no {
+  position: absolute;
+  left: 47px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 3px var(--nav-active);
+  transition: box-shadow 240ms, background 240ms;
+}
+.hr-no.passada {
+  box-shadow: inset 0 0 0 3px var(--border-forte);
+}
+.hr-no.agora {
+  background: var(--nav-active);
+}
+.hr-item {
+  position: absolute;
+  left: calc(66px + (100% - 66px) * var(--col, 0) / var(--cols, 1));
+  width: calc((100% - 66px) / var(--cols, 1) - (var(--cols, 1) - 1) * 3px);
+}
+.hr-aula {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 18px;
+  corner-shape: squircle;
+  text-align: left;
+  background: var(--surface);
+  box-shadow: var(--sombra-1);
+  transition: box-shadow 240ms, background 240ms, opacity 240ms, transform 260ms var(--mola);
+}
+:root[data-tema='escuro'] .hr-aula {
+  box-shadow: inset 0 0 0 0.5px var(--border);
+}
+/* Cartão baixo (aula curta ou já passada hoje): uma linha de nome e o horário; o estado segue no aria-label. */
+.hr-aula.compacto .hr-aula-dentro {
+  padding: 7px 12px;
+  gap: 1px;
+  justify-content: center;
+}
+.hr-aula.compacto .selo,
+.hr-aula.compacto .hr-aula-pe {
+  display: none;
+}
+.hr-aula.compacto .hr-aula-nome {
+  -webkit-line-clamp: 1;
+}
+.hr-aula-dentro {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+.hr-aula .selo {
+  padding: 2px 8px;
+  font-variant-numeric: tabular-nums;
+}
+.hr-aula-nome {
+  font-size: var(--fs-corpo);
+  font-weight: 700;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.hr-aula-meta {
+  font-size: var(--fs-legenda);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.hr-aula-pe {
+  margin-top: auto;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+}
+.hr-barra {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  /* não --chrome: no escuro ele é igual ao fundo do cartão e o trilho some */
+  background: color-mix(in srgb, var(--text) 14%, transparent);
+  overflow: hidden;
+}
+.hr-barra i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--nav-active);
+  transform-origin: left;
+  transform: scaleX(var(--p, 0));
+  transition: transform 600ms var(--suave);
+}
+.hr-resta {
+  font-size: var(--fs-rotulo);
+  font-weight: 700;
+  color: var(--nav-active);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.hr-preenche {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--nav-active) 10%, transparent);
+  /* escala em vez de altura: anima no compositor, sem refazer o layout */
+  transform-origin: top;
+  transform: scaleY(var(--p, 0));
+  transition: transform 600ms var(--suave);
+}
+.hr-aula.agora {
+  box-shadow: inset 0 0 0 1.5px var(--nav-active), 0 8px 24px color-mix(in srgb, var(--primary) 18%, transparent);
+}
+:root[data-tema='escuro'] .hr-aula.agora {
+  box-shadow: inset 0 0 0 1.5px var(--nav-active);
+}
+/* Passada: só o cartão se apaga; o texto fica com a cor e o contraste normais (AA). */
+.hr-aula.passada {
+  box-shadow: none;
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+}
+.hr-aula.passada .hr-aula-nome {
+  color: var(--muted);
+}
+:root[data-tema='escuro'] .hr-aula.passada {
+  box-shadow: inset 0 0 0 0.5px var(--border);
+}
+.hr-aula.proxima {
+  box-shadow: inset 3px 0 0 var(--accent-linha), var(--sombra-1);
+}
+:root[data-tema='escuro'] .hr-aula.proxima {
+  box-shadow: inset 3px 0 0 var(--accent-linha), inset 0 0 0 0.5px var(--border);
+}
+.hr-aula.logo .selo {
+  animation: hr-cutuca 1.8s var(--suave) infinite;
+}
+@keyframes hr-cutuca {
+  0%,
+  24%,
+  100% {
+    scale: 1;
+  }
+  12% {
+    scale: 1.08;
+  }
+}
+.selo.hr-selo-agora {
+  background: var(--nav-active-bg);
+  color: var(--nav-active);
+}
+
+/* O "agora": ponto + linha fina + hora, que desce com o tempo. */
+.hr-agora-linha {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 0;
+  pointer-events: none;
+  /* desce por transform (compositor), não por top */
+  transition: transform 700ms var(--suave);
+}
+.hr-agora-hora {
+  position: absolute;
+  /* ancorado à esquerda: com texto grande cresce para a direita em vez de sair da tela */
+  left: 0;
+  min-width: 44px;
+  box-sizing: border-box;
+  text-align: center;
+  top: 0;
+  translate: 0 -50%;
+  padding: 2px 6px;
+  border-radius: var(--raio-pilula);
+  background: var(--chip-bg);
+  color: var(--chip-text);
+  font-size: var(--fs-rotulo);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.hr-agora-ponto {
+  position: absolute;
+  left: 47px;
+  top: 0;
+  width: 12px;
+  height: 12px;
+  translate: 0 -50%;
+  border-radius: 50%;
+  background: var(--agora-linha);
+  box-shadow: 0 0 0 3px var(--bg);
+}
+.hr-agora-ponto::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 2px solid var(--agora-linha);
+  opacity: 0;
+  animation: hr-onda 2.2s var(--suave) infinite;
+}
+@keyframes hr-onda {
+  0% {
+    scale: 0.5;
+    opacity: 0.8;
+  }
+  100% {
+    scale: 1.6;
+    opacity: 0;
+  }
+}
+.hr-agora-fio {
+  position: absolute;
+  left: 59px;
+  right: 0;
+  top: 0;
+  height: 2px;
+  translate: 0 -50%;
+  border-radius: 1px;
+  background: var(--agora-linha);
+}
+/* Fora do horário das aulas, o agora vira uma linha fixa em cima ou embaixo. */
+.hr-fixo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--esp-2);
+  margin: 0 0 var(--esp-3);
+  font-size: var(--fs-legenda);
+  font-weight: 600;
+  color: var(--muted);
+}
+.hr-fixo.base {
+  margin: var(--esp-3) 0 0;
+}
+.hr-fixo-ponto {
+  width: 12px;
+  height: 12px;
+  margin-left: 2px;
+  border-radius: 50%;
+  background: var(--agora-linha);
+  flex: none;
+}
+.hr-fixo-hora {
+  padding: 2px 6px;
+  border-radius: var(--raio-pilula);
+  background: var(--chip-bg);
+  color: var(--chip-text);
+  font-size: var(--fs-rotulo);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Dia sem aula. */
+.hr-vazio {
+  text-align: center;
+  padding: 28px var(--esp-5) 24px;
+  text-wrap: balance;
+}
+.hr-vazio-ic {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto var(--esp-3);
+  border-radius: 18px;
+  corner-shape: squircle;
+  display: grid;
+  place-items: center;
+  background: var(--chrome);
+  color: var(--muted);
+}
+.hr-vazio-ic svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.hr-vazio.feriado .hr-vazio-ic {
+  background: var(--chip-bg);
+  color: var(--chip-text);
+}
+.hr-vazio-titulo {
+  font-size: var(--fs-titulo-cartao);
+  font-weight: 700;
+}
+.hr-vazio.feriado .hr-vazio-titulo {
+  color: var(--chip-text);
+}
+.hr-vazio-prox {
+  margin-top: var(--esp-3);
+  font-size: var(--fs-legenda);
+  color: var(--muted);
+}
+
+/* Folha da aula. */
+.hr-folha {
+  padding: 6px 2px 4px;
+}
+.hr-folha h2 {
+  margin: 0 0 4px;
+  font-size: var(--fs-titulo-folha);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.hr-folha .grade3 > div {
+  flex-basis: 40%;
+}
+
+/* Movimento reduzido: nada de animação infinita (pulso, respira, ping, onda) nem de rolar os números. */
+@media (prefers-reduced-motion: reduce) {
+  .hr-pilula.hoje::before,
+  .hr-vivo::after,
+  .hr-agora-ponto::after {
+    display: none;
+  }
+  .hr-check .hr-check-circ,
+  .hr-check .hr-check-marca {
+    stroke-dashoffset: 0;
+  }
+  .hr-pilula:active {
+    scale: 1;
+  }
 }
 
 /* ---------- Notas ---------- */
