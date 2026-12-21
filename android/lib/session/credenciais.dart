@@ -71,6 +71,11 @@ class Credenciais {
     return _cpf != null && _senhas.isNotEmpty;
   }
 
+  Future<String?> cpfSalvo() async {
+    await _carregar();
+    return _cpf;
+  }
+
   /// (cpf, senha) para o login automático num site. Usa a senha daquele site; sem ela, a antiga ou a do
   /// outro site (quem tem a mesma senha nos dois não precisa entrar duas vezes). Null se não houver, se a
   /// chave estiver desligada ou se aquele site recusou a última tentativa.

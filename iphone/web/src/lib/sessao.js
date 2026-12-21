@@ -12,6 +12,7 @@ import { cpfFormatado, senhaRecusadaNoPortal } from './regras.js';
 import { registrar, semParametros } from './registro.js';
 import { cancelarPush } from './push.js';
 import { desconectarClassroom } from './classroom.js';
+import { metricas } from './metricas.js';
 
 export class ErroLogin extends Error {}
 /** O Portal aceitou a senha, mas exige trocar por uma nova no site antes de abrir qualquer página. */
@@ -98,6 +99,7 @@ export async function entrar(perfil, cpf, senha, { etapa = 'ambos', aoProgredir 
     await apagar('semEticket'); // conectou o eTICKET: some o aviso das abas
   }
   await gravar('perfil', perfil);
+  await metricas.registrarConta(cpf);
   if (concluir) await gravar('loginConcluido', true);
 }
 
@@ -158,6 +160,7 @@ export async function sair() {
   }
   await desconectarClassroom().catch(() => {});
   await apagarTudo(); // inclui CPF, senhas e a chave da cifra
+  metricas.limparConta();
   esquecerDaMemoria();
   esquecerUrlDaCarteira(); // a carteira apagada não fica legível na memória até fechar o app
   navigator.clearAppBadge?.();

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../data/metricas.dart';
 import '../data/registro.dart';
 import 'credenciais.dart';
 import 'regras_sessao.dart';
@@ -159,6 +160,7 @@ class Sessao extends ChangeNotifier {
   Future<void> sair() async {
     await CookieManager.instance().deleteAllCookies();
     await _cofre.deleteAll(); // inclui CPF e senha do login automático
+    await metricasDoApp.limparConta();
     Credenciais.instancia.limparMemoria();
     _expirados.clear();
     _pulados.clear();

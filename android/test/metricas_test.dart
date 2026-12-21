@@ -125,4 +125,83 @@ void main() {
       expect(metricasDoApp.ligado, isFalse);
     });
   });
+
+  group('token de conta única (PBKDF2), migração e concorrência', () {
+    test('derivarTokenConta gera vetor determinístico de 64 hex minúsculos sem expor o CPF', () async {
+      expect(
+        derivarTokenContaSincrono('123.456.789-09'),
+        '8350aa50bbf25ebeface32cd1bdf64dca2f96d228415a809efdef7c8ffed9f54',
+      );
+      expect(
+        await derivarTokenConta('123.456.789-09'),
+        '8350aa50bbf25ebeface32cd1bdf64dca2f96d228415a809efdef7c8ffed9f54',
+      );
+      expect(derivarTokenContaSincrono('123'), isNull);
+      expect(await derivarTokenConta(''), isNull);
+    });
+
+    test('registrarConta inclui o token nos avisos login e dia e nunca o CPF', () async {
+      await metricas.registrarConta('123.456.789-09');
+      await metricas.aoSairDoApp(_dados);
+      expect(enviados, hasLength(2));
+      for (final a in enviados) {
+        expect(a['conta'], '8350aa50bbf25ebeface32cd1bdf64dca2f96d228415a809efdef7c8ffed9f54');
+        expect(a.toString(), isNot(contains('12345678909')));
+      }
+    });
+
+    test('migração de versão antiga: envia loginJaContado: true no primeiro dia e depois omite', () async {
+      final g = _GuardaEmMemoria();
+      g.valores['metricas_aviso_visto'] = '1';
+      g.valores['metricas_login_enviado'] = '1';
+      final migrado = Metricas(
+        guarda: g,
+        enviar: (a) async {
+          enviados.add(a);
+          return true;
+        },
+        agora: () => agora,
+        lerCpfSalvo: () async => '12345678909',
+      );
+      await migrado.aoSairDoApp(_dados);
+      expect(enviados, hasLength(1));
+      expect(enviados.single['tipo'], 'dia');
+      expect(enviados.single['conta'], '8350aa50bbf25ebeface32cd1bdf64dca2f96d228415a809efdef7c8ffed9f54');
+      expect(enviados.single['loginJaContado'], isTrue);
+
+      agora = DateTime(2026, 12, 4, 9);
+      await migrado.aoSairDoApp(_dados);
+      expect(enviados, hasLength(2));
+      expect(enviados.last.containsKey('loginJaContado'), isFalse);
+    });
+
+    test('limparConta apaga o token da conta mas preserva a escolha de privacidade', () async {
+      await metricas.escolher(false);
+      await metricas.registrarConta('12345678909');
+      await metricas.limparConta();
+      expect(guarda.valores.containsKey('metricas_conta_token'), isFalse);
+      expect(metricas.ligado, isFalse);
+      expect(metricas.avisoVisto, isTrue);
+    });
+
+    test('chamadas concorrentes a aoSairDoApp não disparam envios duplicados', () async {
+      var disparos = 0;
+      final g = _GuardaEmMemoria();
+      g.valores['metricas_aviso_visto'] = '1';
+      final conc = Metricas(
+        guarda: g,
+        enviar: (a) async {
+          disparos++;
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+          enviados.add(a);
+          return true;
+        },
+        agora: () => agora,
+      );
+      await conc.registrarConta('12345678909');
+      await Future.wait([conc.aoSairDoApp(_dados), conc.aoSairDoApp(_dados)]);
+      expect(disparos, 2);
+      expect(enviados.map((a) => a['tipo']), ['login', 'dia']);
+    });
+  });
 }

@@ -71,6 +71,11 @@ export async function marcarFalha(conta) {
 
 export const temSalvas = async () => Object.keys(await decifrarTudo()).length > 0;
 
+export async function cpfSalvo() {
+  const contas = await decifrarTudo();
+  return contas.portal?.cpf ?? contas.eticket?.cpf ?? null;
+}
+
 /** "Esquecer senha salva": apaga CPF, senhas e a chave da cifra. A chave "Entrar sozinho" fica como está. */
 export async function esquecer() {
   await apagar(CHAVE_COFRE);

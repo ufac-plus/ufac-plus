@@ -1,7 +1,7 @@
 // Métricas anônimas de uso (issue #25): um aviso por dia, um aviso de login por instalação, nada pessoal.
 // Mesmas regras do Android (android/test/metricas_test.dart).
 import { beforeEach, describe, expect, test } from 'vitest';
-import { criarMetricas, montarAviso } from '../src/lib/metricas.js';
+import { criarMetricas, derivarTokenConta, montarAviso } from '../src/lib/metricas.js';
 
 const DADOS = { versao: '1.9', perfil: 'aluno', curso: 'Bacharelado em Direito', periodo: '8' };
 
@@ -152,5 +152,77 @@ describe('aviso da Início e escolha que sobrevive ao Sair', () => {
     n.escolher(true);
     n.trazerEscolhaAntiga(false);
     expect(n.ligado).toBe(true);
+  });
+});
+
+describe('token de conta única (PBKDF2), migração e concorrência', () => {
+  test('derivarTokenConta gera vetor determinístico de 64 hex minúsculos sem expor o CPF', async () => {
+    const token = await derivarTokenConta('123.456.789-09');
+    expect(token).toBe('8350aa50bbf25ebeface32cd1bdf64dca2f96d228415a809efdef7c8ffed9f54');
+    expect(await derivarTokenConta('123')).toBeNull();
+    expect(await derivarTokenConta('')).toBeNull();
+  });
+
+  test('registrarConta inclui o token nos avisos login e dia e nunca o CPF', async () => {
+    await m.registrarConta('123.456.789-09');
+    await m.aoSairDoApp(DADOS);
+    expect(enviados).toHaveLength(2);
+    for (const a of enviados) {
+      expect(a.conta).toBe('8350aa50bbf25ebeface32cd1bdf64dca2f96d228415a809efdef7c8ffed9f54');
+      expect(JSON.stringify(a)).not.toContain('12345678909');
+    }
+  });
+
+  test('migração de versão antiga: envia loginJaContado: true no primeiro dia e depois omite', async () => {
+    const g = guardaEmMemoria();
+    g.gravar('metricas_aviso_visto', '1');
+    g.gravar('metricas_login_enviado', '1'); // já havia enviado login na versão antiga
+    const migrado = criarMetricas({
+      guarda: g,
+      enviar: async (a) => (enviados.push(a), true),
+      agora: () => agora,
+      lerCpfSalvo: async () => '12345678909',
+    });
+    enviados = [];
+    await migrado.aoSairDoApp(DADOS);
+    expect(enviados).toHaveLength(1);
+    expect(enviados[0].tipo).toBe('dia');
+    expect(enviados[0].conta).toBe('8350aa50bbf25ebeface32cd1bdf64dca2f96d228415a809efdef7c8ffed9f54');
+    expect(enviados[0].loginJaContado).toBe(true);
+
+    agora = new Date(2026, 11, 4, 9);
+    await migrado.aoSairDoApp(DADOS);
+    expect(enviados).toHaveLength(2);
+    expect(enviados[1].loginJaContado).toBeUndefined();
+  });
+
+  test('limparConta apaga o token da conta mas preserva a escolha de privacidade', async () => {
+    m.escolher(false);
+    await m.registrarConta('12345678909');
+    m.limparConta();
+    expect(guarda.valores.has('metricas_conta_token')).toBe(false);
+    expect(m.ligado).toBe(false);
+    expect(m.avisoPendente).toBe(false);
+  });
+
+  test('chamadas concorrentes a aoSairDoApp não disparam envios duplicados', async () => {
+    let lentoEnviar = 0;
+    const g = guardaEmMemoria();
+    g.gravar('metricas_aviso_visto', '1');
+    const conc = criarMetricas({
+      guarda: g,
+      enviar: async (a) => {
+        lentoEnviar++;
+        await new Promise((r) => setTimeout(r, 20));
+        enviados.push(a);
+        return true;
+      },
+      agora: () => agora,
+    });
+    enviados = [];
+    await conc.registrarConta('12345678909');
+    await Promise.all([conc.aoSairDoApp(DADOS), conc.aoSairDoApp(DADOS)]);
+    expect(lentoEnviar).toBe(2); // 1 login + 1 dia
+    expect(enviados.map((a) => a.tipo)).toEqual(['login', 'dia']);
   });
 });

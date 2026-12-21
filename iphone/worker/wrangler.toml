@@ -29,10 +29,12 @@ name = "LIMITE_METRICAS"
 namespace_id = "1202"
 simple = { limit = 30, period = 60 }
 
-# Métricas anônimas de uso (issue #25, src/metricas.js): só contadores por dia, sem ID nem IP.
-# Banco criado em 03/12/2026. Mudou o esquema? Nova migração em migrations/ e:
+# Métricas anônimas de uso (issue #25, src/metricas.js): contadores por usuário único (1 por conta),
+# sem cruzar dimensões, sem IP nem horário exato. Banco criado em 03/12/2026. Mudou o esquema?
+# Nova migração em migrations/ e:
 #   npx wrangler d1 migrations apply ufac-plus-metricas --remote
 # A senha do resumo é o segredo METRICAS_SENHA (npx wrangler secret put METRICAS_SENHA).
+# O segredo HMAC dos pseudônimos é METRICAS_SEGREDO (npx wrangler secret put METRICAS_SEGREDO).
 [[d1_databases]]
 binding = "METRICAS"
 database_name = "ufac-plus-metricas"
@@ -55,4 +57,5 @@ GOOGLE_CLIENT_ID = "335109047542-3u84roj234m86f4vjnsl0vat6g1tg9e7.apps.googleuse
 #   VAPID_PRIVADA  chave privada do push
 #   GOOGLE_CLIENT_SECRET  segredo do cliente OAuth do Classroom (o ID fica em [vars])
 #   METRICAS_SENHA  senha do resumo das métricas (GET /metricas/resumo, Authorization: Bearer ...)
+#   METRICAS_SEGREDO segredo HMAC-SHA256 para pseudônimos por dimensão nas métricas (nunca no git)
 # Para desenvolver, o script scripts/gerar-chaves.mjs cria o arquivo .dev.vars.

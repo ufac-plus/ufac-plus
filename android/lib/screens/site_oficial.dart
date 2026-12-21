@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
+import '../data/metricas.dart';
 import '../pdf/servico_pdf.dart';
 import '../session/credenciais.dart';
 import '../session/regras_sessao.dart';
@@ -159,6 +160,7 @@ class _TelaSiteOficialState extends State<TelaSiteOficial> {
                           // Saiu do login: a Ufac aceitou o que a pessoa digitou.
                           final d = _digitado!;
                           _digitado = null;
+                          await metricasDoApp.registrarConta(d.$1);
                           if (await Credenciais.instancia.ligado()) {
                             await Credenciais.instancia.guardar(d.$1, d.$2, eticket: _digitadoNoEticket);
                           }

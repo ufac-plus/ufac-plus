@@ -13,6 +13,7 @@ const SENHA = 'senha-de-teste-das-metricas';
 function d1EmMemoria() {
   const db = new DatabaseSync(':memory:');
   db.exec(readFileSync(new URL('../migrations/0001_metricas.sql', import.meta.url), 'utf8'));
+  db.exec(readFileSync(new URL('../migrations/0002_usuarios_unicos.sql', import.meta.url), 'utf8'));
   const preparar = (sql, args = []) => ({
     bind: (...novos) => preparar(sql, novos),
     run: async () => (db.prepare(sql).run(...args), { success: true }),
@@ -25,7 +26,12 @@ function d1EmMemoria() {
   };
 }
 
-const ambiente = () => ({ ORIGENS: PROD, METRICAS: d1EmMemoria(), METRICAS_SENHA: SENHA });
+const ambiente = () => ({
+  ORIGENS: PROD,
+  METRICAS: d1EmMemoria(),
+  METRICAS_SENHA: SENHA,
+  METRICAS_SEGREDO: 'segredo-hmac-de-teste',
+});
 
 const enviar = (env, corpo, { origem, ip = '1.1.1.1' } = {}) =>
   worker.fetch(
@@ -85,6 +91,14 @@ describe('validarEvento', () => {
 
   test('o aviso de login não leva áreas', () => {
     expect(validarEvento({ ...DIA, tipo: 'login' }).areas).toBeUndefined();
+  });
+
+  test('rejeita conta fora do formato hex de 64 caracteres (ex.: CPF cru)', () => {
+    expect(validarEvento({ ...DIA, conta: '12345678909' })).toBeNull();
+    expect(validarEvento({ ...DIA, conta: 'A'.repeat(64) })).toBeNull();
+    const ok = validarEvento({ ...DIA, conta: 'a'.repeat(64), loginJaContado: true });
+    expect(ok.conta).toBe('a'.repeat(64));
+    expect(ok.loginJaContado).toBe(true);
   });
 });
 
@@ -221,6 +235,93 @@ describe('GET /metricas/resumo', () => {
     expect(j.loginsPorDia).toEqual([{ dia: hoje, n: 2 }]);
     expect(j.loginsAntes + j.loginsPorDia.reduce((s, l) => s + l.n, 0)).toBe(j.totalLogins);
     expect(j.usoAnteriorTotal).toBe(5);
+    expect(j.ativosAnterior).toBe(5);
+    expect(j.ativosNoPeriodo).toBe(4);
     expect(j.ativosPorDia).toEqual([{ dia: ontem, n: 4 }]);
+  });
+});
+
+const CONTA_A = '1'.repeat(64);
+const CONTA_B = '2'.repeat(64);
+
+describe('usuários únicos por conta e isolamento criptográfico', () => {
+  test('reinstalação ou segundo dispositivo com a mesma conta não duplica o login e atualiza dimensões', async () => {
+    const env = ambiente();
+    await enviar(env, { ...DIA, tipo: 'login', conta: CONTA_A, plataforma: 'android', versao: '0.1.24' });
+    await enviar(env, { ...DIA, tipo: 'login', conta: CONTA_A, plataforma: 'iphone', versao: '1.17', periodo: '9' });
+    await enviar(env, { ...DIA, tipo: 'login', conta: CONTA_B, plataforma: 'android', versao: '0.1.24', curso: 'Medicina', periodo: '2' });
+
+    const j = await (await resumo(env)).json();
+    expect(j.totalLogins).toBe(2);
+    expect(j.loginsPor.plataforma).toEqual({ iphone: 1, android: 1 });
+    expect(j.loginsPor.versao).toEqual({ 'iphone 1.17': 1, 'android 0.1.24': 1 });
+    expect(j.loginsPor.curso_periodo).toEqual({ 'Bacharelado em Direito · 9º': 1, 'Medicina · 2º': 1 });
+  });
+
+  test('mesmo usuário em vários dias ou dispositivos conta 1 ativo no período e 1 por área', async () => {
+    const env = ambiente();
+    const ontem = diaEmRioBranco(new Date(Date.now() - 86_400_000));
+    const hoje = diaEmRioBranco(new Date());
+
+    // Simula presença ontem da CONTA_A em android abrindo RU
+    await enviar(env, { ...DIA, conta: CONTA_A, areas: ['ru'] });
+    env.METRICAS.sqlite.prepare('UPDATE presenca_dimensao SET dia = ?').run(ontem);
+
+    // Hoje CONTA_A entra pelo iPhone abrindo RU e Notas
+    await enviar(env, { ...DIA, conta: CONTA_A, plataforma: 'iphone', versao: '1.17', areas: ['ru', 'notas'] });
+
+    const j = await (await resumo(env)).json();
+    expect(j.ativosPorDia).toEqual([
+      { dia: ontem, n: 1 },
+      { dia: hoje, n: 1 },
+    ]);
+    expect(j.ativosNoPeriodo).toBe(1);
+    expect(j.usoPor.plataforma).toEqual({ iphone: 1 });
+    expect(j.usoPor.curso).toEqual({ 'Bacharelado em Direito': 1 });
+    expect(j.usoPor.area).toEqual({ ru: 1, notas: 1 });
+  });
+
+  test('migração com loginJaContado: true não duplica usuário já contado na tabela legada', async () => {
+    const env = ambiente();
+    const antigo = diaEmRioBranco(new Date(Date.now() - 10 * 86_400_000));
+    // Usuário já havia enviado login na versão antiga
+    for (const [d, v] of [
+      ['total', ''],
+      ['plataforma', 'iphone'],
+      ['versao', 'iphone 1.16'],
+      ['perfil', 'aluno'],
+      ['curso', 'Bacharelado em Direito'],
+      ['curso_periodo', 'Bacharelado em Direito · 8º'],
+    ]) {
+      env.METRICAS.sqlite
+        .prepare("INSERT INTO contagem (dia, tipo, dimensao, valor, n) VALUES (?, 'login', ?, ?, 1)")
+        .run(antigo, d, v);
+    }
+
+    // Atualiza para 1.17 e envia 'dia' com loginJaContado: true
+    await enviar(env, { ...DIA, conta: CONTA_A, plataforma: 'iphone', versao: '1.17', loginJaContado: true });
+    // Depois reinstala e envia 'login'
+    await enviar(env, { ...DIA, tipo: 'login', conta: CONTA_A, plataforma: 'iphone', versao: '1.17' });
+
+    const j = await (await resumo(env)).json();
+    expect(j.totalLogins).toBe(1);
+    expect(j.loginsPor.versao).toEqual({ 'iphone 1.17': 1 });
+    expect(j.loginsPor.curso).toEqual({ 'Bacharelado em Direito': 1 });
+  });
+
+  test('pseudônimos HMAC no D1 são isolados por dimensão e por área, e nunca guardam o token bruto', async () => {
+    const env = ambiente();
+    await enviar(env, { ...DIA, conta: CONTA_A, areas: ['ru', 'notas'] });
+
+    const uRows = env.METRICAS.sqlite.prepare('SELECT dimensao, selo FROM usuario_dimensao').all();
+    const pRows = env.METRICAS.sqlite.prepare('SELECT dimensao, valor, selo FROM presenca_dimensao').all();
+
+    const selosU = uRows.map((r) => r.selo);
+    expect(new Set(selosU).size).toBe(uRows.length);
+    const selosP = pRows.map((r) => r.selo);
+    expect(new Set(selosP).size).toBe(pRows.length);
+
+    const dump = JSON.stringify({ uRows, pRows });
+    expect(dump).not.toContain(CONTA_A);
   });
 });

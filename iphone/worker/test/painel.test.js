@@ -167,7 +167,8 @@ describe('numerosDoPainel', () => {
     expect(n.novosLoginsPorDia.at(-1)).toEqual({ dia: '2026-12-07', n: 0, acumulado: 15 });
     expect(n.mediaMovel7[1]).toBeCloseTo(2);
     expect(n.mediaMovel7[6]).toBeCloseTo(13 / 7);
-    expect(n.variacaoUsoPct).toBeCloseTo(30);
+    expect(n.ativosPeriodo).toBe(6);
+    expect(n.variacaoUsoPct).toBeCloseTo(-40);
     expect(n.porDiaSemana.map((s) => s.rotulo)).toEqual(['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']);
     expect(n.mediaDiasLetivos).toBeCloseTo(7 / 5);
     expect(n.mediaFimDeSemana).toBeCloseTo(6 / 2);
@@ -181,6 +182,18 @@ describe('numerosDoPainel', () => {
     });
     expect(parcial.variacaoUsoPct).toBeNull();
     expect(parcial.historicoAnteriorParcial).toBe(true);
+
+    const comUnicos = numerosDoPainel({
+      periodo: { de: '2026-12-01', ate: '2026-12-07', deAnterior: '2026-11-24', ateAnterior: '2026-11-30' },
+      primeiroDia: '2026-11-20',
+      totalLogins: 20,
+      ativosNoPeriodo: 12,
+      ativosAnterior: 10,
+      ativosPorDia: [{ dia: '2026-12-07', n: 8 }],
+    });
+    expect(comUnicos.ativosPeriodo).toBe(12);
+    expect(comUnicos.ativosAnterior).toBe(10);
+    expect(comUnicos.variacaoUsoPct).toBeCloseTo(20);
   });
 });
 

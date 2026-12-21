@@ -45,16 +45,19 @@ export function numerosDoPainel(resumo) {
 
   const taxaRecorrencia7Pct = totalLogins > 0 ? Math.min(100, (media7 / totalLogins) * 100) : 0;
 
-  const usoAnteriorTotal = resumo.usoAnteriorTotal || 0;
+  const picoDiaPeriodo = dias.reduce((m, l) => Math.max(m, l.n), 0);
+  const ativosPeriodo = typeof resumo.ativosNoPeriodo === 'number' ? resumo.ativosNoPeriodo : picoDiaPeriodo;
+  const ativosAnterior =
+    typeof resumo.ativosAnterior === 'number' ? resumo.ativosAnterior : (resumo.usoAnteriorTotal || 0);
   const deAnterior = resumo.periodo?.deAnterior;
   const primeiroDia = resumo.primeiroDia || null;
   const janelaAnteriorCompleta = !primeiroDia || !deAnterior || primeiroDia <= deAnterior;
   const historicoAnteriorParcial = Boolean(
-    usoAnteriorTotal > 0 && primeiroDia && deAnterior && primeiroDia > deAnterior,
+    ativosAnterior > 0 && primeiroDia && deAnterior && primeiroDia > deAnterior,
   );
   const variacaoUsoPct =
-    usoAnteriorTotal > 0 && janelaAnteriorCompleta
-      ? ((pessoasDia - usoAnteriorTotal) / usoAnteriorTotal) * 100
+    ativosAnterior > 0 && janelaAnteriorCompleta
+      ? ((ativosPeriodo - ativosAnterior) / ativosAnterior) * 100
       : null;
 
   const ordemSemana = [
@@ -101,6 +104,8 @@ export function numerosDoPainel(resumo) {
     media7,
     mediaPeriodo,
     pessoasDia,
+    ativosPeriodo,
+    ativosAnterior,
     diasAtivos,
     pico,
     totalLogins,
@@ -614,7 +619,7 @@ function graficoDiario(n) {
     const l = lista[i];
     const logins = loginsMapa.get(l.dia) || 0;
     const mm = n.mediaMovel7[i] || 0;
-    return dataCurta(l.dia) + ' · ' + num(l.n) + (l.n === 1 ? ' pessoa ativa' : ' pessoas ativas') + (logins ? ' · +' + num(logins) + ' novos logins' : '') + ' · média 7d: ' + num(mm, 1);
+    return dataCurta(l.dia) + ' · ' + num(l.n) + (l.n === 1 ? ' usuário ativo' : ' usuários ativos') + (logins ? ' · +' + num(logins) + ' novos usuários' : '') + ' · média 7d: ' + num(mm, 1);
   };
 
   lista.forEach((l, i) => {
@@ -664,7 +669,7 @@ function graficoDiario(n) {
 
 function graficoCrescimento(serie) {
   const L = 380, A = 126, M = { e: 32, d: 14, t: 16, b: 22 };
-  const svg = svgEl('svg', { viewBox: '0 0 ' + L + ' ' + A, role: 'img', 'aria-label': 'Crescimento acumulado de instalações com login' });
+  const svg = svgEl('svg', { viewBox: '0 0 ' + L + ' ' + A, role: 'img', 'aria-label': 'Crescimento acumulado de usuários únicos' });
   const alt = A - M.t - M.b;
   const min = Math.min(...serie.map((s) => s.acumulado));
   const max = Math.max(min + 1, ...serie.map((s) => s.acumulado));
@@ -747,12 +752,12 @@ function renderizarSecaoAcademica(resumo) {
   const ehLogin = modoAcademico === 'login';
   const mapaCurso = ehLogin ? (resumo.loginsPor?.curso || {}) : (resumo.usoPor?.curso || {});
   const mapaCP = ehLogin ? (resumo.loginsPor?.curso_periodo || {}) : (resumo.usoPor?.curso_periodo || {});
-  const refTotal = ehLogin ? (resumo.totalLogins || 0) : (resumo.ativosPorDia || []).reduce((s, l) => s + l.n, 0);
+  const refTotal = ehLogin ? (resumo.totalLogins || 0) : numerosDoPainel(resumo).ativosPeriodo;
   const acad = agruparCursosEPeriodos(mapaCurso, mapaCP, refTotal);
 
   const esq = el('section', 'cartao grafico');
   esq.append(el('h3', null, 'Distribuição por semestre na UFAC'));
-  esq.append(el('div', 'nota', ehLogin ? 'Soma de instalações com login por período informado.' : 'Dias de uso somados por período na janela selecionada.'));
+  esq.append(el('div', 'nota', ehLogin ? 'Contas únicas por período informado (1 usuário por conta).' : 'Usuários únicos ativos na janela selecionada por período.'));
 
   if (!acad.porPeriodo.length) {
     esq.append(el('p', 'vazio', 'Ainda sem registros com período informado.'));
@@ -780,7 +785,7 @@ function renderizarSecaoAcademica(resumo) {
   const titulos = el('div');
   titulos.append(
     el('h3', null, 'Divisão por semestre dentro de cada curso'),
-    el('div', 'nota', acad.totalCursos + (acad.totalCursos === 1 ? ' curso registrado · ' : ' cursos registrados · ') + (ehLogin ? 'logins acumulados desde o início.' : 'dias de uso no período.')),
+    el('div', 'nota', acad.totalCursos + (acad.totalCursos === 1 ? ' curso registrado · ' : ' cursos registrados · ') + (ehLogin ? 'usuários únicos desde o início.' : 'usuários ativos nos últimos ' + dias + ' dias.')),
   );
   topoDir.append(titulos);
 
@@ -919,11 +924,11 @@ function desenhar(resumo) {
     new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }).replace(':', 'h');
 
   const notaLogins =
-    (n.novosLoginsPeriodo > 0 ? '+' + num(n.novosLoginsPeriodo) + ' nos últimos ' + dias + ' dias' : 'Base acumulada') +
+    (n.novosLoginsPeriodo > 0 ? '+' + num(n.novosLoginsPeriodo) + ' novas contas nos últimos ' + dias + ' dias' : 'Contas únicas acumuladas') +
     (resumo.primeiroDia ? ' · desde ' + dataSemDiaSemana(resumo.primeiroDia) : '');
 
   const notaMedia7 =
-    num(n.taxaRecorrencia7Pct, 1) + '% da base ativa/dia' +
+    num(n.taxaRecorrencia7Pct, 1) + '% dos usuários ativos/dia' +
     (n.pico ? ' · pico: ' + num(n.pico.n) + ' em ' + dataSemDiaSemana(n.pico.dia) : '');
 
   const notaAlcance =
@@ -931,14 +936,14 @@ function desenhar(resumo) {
     ' · Alunos: ' + num(alunos) + (profs ? ' · Prof.: ' + num(profs) : '');
 
   const notaUso =
-    'Ontem: ' + num(n.ontem) + ' · Hoje: ' + num(n.hoje) + ' (em andamento)' +
+    'Contas únicas em ' + dias + ' dias · Ontem: ' + num(n.ontem) + ' · Hoje: ' + num(n.hoje) +
     (n.historicoAnteriorParcial ? ' · período anterior parcial' : '');
 
   $('cartoes').replaceChildren(
-    cartaoKpi('Instalações com login', num(n.totalLogins), notaLogins, { destaque: true }),
+    cartaoKpi('Usuários únicos', num(n.totalLogins), notaLogins, { destaque: true }),
     cartaoKpi('Média diária · 7 dias', num(n.media7, 1), notaMedia7),
     cartaoKpi('Alcance na UFAC', num(acadLogins.totalCursos) + (acadLogins.totalCursos === 1 ? ' curso' : ' cursos'), notaAlcance),
-    cartaoKpi('Acessos no período', num(n.pessoasDia), notaUso, { delta: n.variacaoUsoPct }),
+    cartaoKpi('Ativos no período', num(n.ativosPeriodo), notaUso, { delta: n.variacaoUsoPct }),
   );
 
   // Seção 2: Evolução
@@ -963,8 +968,8 @@ function desenhar(resumo) {
   const lateral = el('div', 'pilha-lateral');
   const cardCresc = el('section', 'cartao grafico');
   cardCresc.append(
-    el('h3', null, 'Crescimento da base instalada'),
-    el('div', 'nota', '+' + num(n.novosLoginsPeriodo) + (n.novosLoginsPeriodo === 1 ? ' nova instalação' : ' novas instalações') + ' nos últimos ' + dias + ' dias.'),
+    el('h3', null, 'Crescimento de usuários'),
+    el('div', 'nota', '+' + num(n.novosLoginsPeriodo) + (n.novosLoginsPeriodo === 1 ? ' novo usuário' : ' novos usuários') + ' nos últimos ' + dias + ' dias.'),
     graficoCrescimento(n.novosLoginsPorDia),
   );
 
@@ -982,11 +987,11 @@ function desenhar(resumo) {
 
   // Seção 4: Funcionalidades e comunidade
   const u = resumo.usoPor || {}, l = resumo.loginsPor || {};
-  const areasAgr = agruparAreasPorEixo(u.area || {}, n.pessoasDia);
+  const areasAgr = agruparAreasPorEixo(u.area || {}, n.ativosPeriodo);
   const cardAreas = el('section', 'cartao');
   cardAreas.append(
     el('h3', null, 'Funcionalidades mais abertas'),
-    el('div', 'nota', 'Participação sobre o total de ' + num(n.pessoasDia) + ' dias de uso na janela.'),
+    el('div', 'nota', 'Usuários únicos que abriram cada área sobre os ' + num(n.ativosPeriodo) + ' ativos nos últimos ' + dias + ' dias.'),
   );
   const pilulas = el('div', 'pilulas');
   const pRu = el('span', 'pilula', 'Alcance do RU'); pRu.append(el('strong', null, num(areasAgr.alcanceRuPct, 0) + '%'));
@@ -1020,7 +1025,7 @@ function desenhar(resumo) {
   const cardCom = el('section', 'cartao');
   cardCom.append(
     el('h3', null, 'Composição da comunidade'),
-    el('div', 'nota', 'Base instalada desde o início (' + num(n.totalLogins) + ' logins).'),
+    el('div', 'nota', 'Contas únicas identificadas (' + num(n.totalLogins) + ' usuários).'),
     blocoSegmento('Plataforma (Android vs. iPhone)', l.plataforma, PLATAFORMAS, ['svg-seg-1', 'svg-seg-4']),
     blocoSegmento('Vínculo com a UFAC', l.perfil, PERFIS, ['svg-seg-1', 'svg-seg-4']),
   );
@@ -1173,8 +1178,8 @@ const HTML = (nonce) => `<!DOCTYPE html>
             <p class="secao-desc">Divisão por semestre de cada curso e distribuição geral dos períodos na UFAC.</p>
           </div>
           <div class="seletor" role="group" aria-label="Métrica acadêmica">
-            <button type="button" data-acad="login" aria-pressed="true">Logins ao todo</button>
-            <button type="button" data-acad="dia" aria-pressed="false">Dias de uso</button>
+            <button type="button" data-acad="login" aria-pressed="true">Todos os usuários</button>
+            <button type="button" data-acad="dia" aria-pressed="false">Ativos no período</button>
           </div>
         </div>
         <div class="grade-academica" id="secaoAcademica"></div>
@@ -1191,7 +1196,7 @@ const HTML = (nonce) => `<!DOCTYPE html>
       </section>
 
       <footer class="rodape">
-        <strong>Governança e privacidade (LGPD):</strong> cada instalação envia no máximo um aviso único de login e um aviso resumido por dia no fuso de Rio Branco (UTC-5), contendo apenas plataforma, perfil, curso, período e áreas abertas. Nenhum nome, CPF, matrícula, nota, saldo ou endereço IP é coletado ou armazenado.
+        <strong>Governança e privacidade (LGPD):</strong> cada pessoa conta uma única vez por conta (mesmo reinstalando ou trocando de aparelho) graças a um código anônimo irreversível derivado localmente no celular (PBKDF2-SHA256) e assinado com chave secreta separada por dimensão no servidor (HMAC-SHA256), no fuso de Rio Branco (UTC-5). O servidor não cruza curso/período com áreas abertas, plataforma ou dias de uso, e nenhum nome, CPF, matrícula, nota, saldo ou endereço IP é coletado ou armazenado.
         <br><button class="botao pequeno esquecer so-operacional" id="esquecer" type="button">Esquecer senha neste navegador</button>
       </footer>
     </div>
