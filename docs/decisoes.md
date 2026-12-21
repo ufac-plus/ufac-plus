@@ -461,3 +461,7 @@ Arthur e Matheus decidiram coletar métricas mínimas para acompanhar o uso, sem
 - **Chave "Mostrar a capivara"** nas Configurações, ligada por padrão; desligada, a Início nem monta a capivara.
 - Lógica pura e testada (`web/src/lib/capivara.js`), desenho num canvas que não recebe toques (`web/src/ui/capivara.js`) e um botão transparente que segue a capivara para os gestos. Respeita "Reduzir movimento". O sensor de movimento só é pedido no primeiro toque nela.
 - Só no iPhone; o Android fica com o Arthur.
+
+## 2026-12-20: site — tabela "App ou versão web" no estilo dos planos de streaming
+- **Decisão do Arthur:** o site deve levar quem usa Android a preferir o app. A tabela passou a ter ✓ e ✗, com o app em destaque ("Indicado", "Completo").
+- **Regra:** só entra diferença que existe no código. O que só a web tem (capivara, carteira de estudante, planejador de faltas) e o tamanho do app ficam ditos embaixo da tabela.

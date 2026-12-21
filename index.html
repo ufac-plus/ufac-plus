@@ -163,25 +163,39 @@ h1 em{font-style:normal;color:var(--navAtiva)}
 @media (min-width:1100px){.plataformas{grid-template-columns:repeat(3,minmax(0,1fr))}}
 /* No Android, as duas formas ficam uma embaixo da outra. */
 .plataformas.so-android{grid-template-columns:minmax(0,1fr);max-width:540px}
-.comparar{margin-top:40px;background:var(--cartao);border:1px solid var(--borda);border-radius:22px;padding:24px 28px}
-.comparar h3{font-size:18px;font-weight:700;letter-spacing:-.01em;margin:0}
-.comparar p{color:var(--sec);font-size:14px;margin:14px 0 0}
-.tabela-rolar{overflow-x:auto;margin-top:14px}
-.comparar table{width:100%;border-collapse:collapse;font-size:14px;min-width:460px}
-.comparar th,.comparar td{text-align:left;vertical-align:top;padding:10px 12px;border-top:1px solid var(--borda)}
-.comparar thead th{border-top:0;font-weight:700;color:var(--texto)}
-.comparar tbody th{font-weight:700;color:var(--texto);white-space:nowrap;width:1%}
-.comparar td{color:var(--sec)}
-/* Celular: o nome da linha fica em cima e as duas colunas cabem lado a lado. */
+.comparar{margin-top:40px;background:var(--cartao);border:1px solid var(--borda);border-radius:22px;padding:28px}
+.comparar h3{font-size:22px;font-weight:800;letter-spacing:-.02em;margin:0}
+.comparar p{color:var(--sec);font-size:14px;margin:8px 0 0}
+/* Como a comparação de planos dos streamings: o app é a coluna em destaque. */
+.comparar table{width:100%;border-collapse:separate;border-spacing:0;font-size:15px;margin-top:22px;table-layout:fixed}
+.comparar th,.comparar td{padding:13px 12px;border-top:1px solid var(--borda);vertical-align:middle}
+.comparar thead th,.comparar thead td{border-top:0;vertical-align:bottom;text-align:center;font-weight:800;line-height:1.25}
+.comparar thead small{display:block;font-size:12px;font-weight:600;color:var(--sec);margin-top:2px}
+.comparar tbody th{text-align:left;font-weight:700;padding-left:0}
+.comparar tbody th small{display:block;font-weight:500;font-size:13px;color:var(--sec);line-height:1.45}
+.comparar td{text-align:center;color:var(--sec)}
+.comparar .col-nome{width:auto}
+.comparar .col-plano{width:150px}
+.comparar .do-app{background:var(--navAtivaFundo);border-left:2px solid var(--prim);border-right:2px solid var(--prim)}
+.comparar thead .do-app{border-top:2px solid var(--prim);border-radius:18px 18px 0 0;color:var(--navAtiva);padding-top:14px}
+.comparar tbody tr:last-child .do-app{border-bottom:2px solid var(--prim);border-radius:0 0 18px 18px}
+.comparar .fita{display:inline-block;background:var(--acento);color:var(--sobreAcento);font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;margin-bottom:6px}
+.comparar .tem,.comparar .nao-tem{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%}
+.comparar .tem{background:var(--verdeFundo);color:var(--verde)}
+.comparar .nao-tem{color:var(--sec);opacity:.6}
+.comparar .tem .icone,.comparar .nao-tem .icone{width:16px;height:16px;stroke-width:3}
+.comparar .so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.comparar .escolher{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;margin-top:22px}
+.comparar .escolher .link-seta{min-height:44px;display:inline-flex;align-items:center}
 @media (max-width:640px){
-  .comparar{padding:22px}
-  .comparar table{min-width:0;font-size:13px}
-  .comparar tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:14px;border-top:1px solid var(--borda)}
-  .comparar thead tr{border-top:0}
-  .comparar thead th:first-child{display:none}
-  .comparar th,.comparar td{border-top:0;padding:8px 0}
-  .comparar tbody th{grid-column:1/-1;padding-bottom:0;width:auto}
-  .comparar tbody td{padding-top:4px}
+  .comparar{padding:22px 16px}
+  .comparar table{font-size:14px}
+  .comparar .col-plano{width:78px}
+  .comparar th,.comparar td{padding:11px 6px}
+  .comparar thead th{font-size:13px}
+  .comparar thead small{font-size:11px}
+  .comparar .fita{font-size:9px;padding:3px 5px}
+  .comparar .escolher .botao{width:100%}
 }
 .plataforma{display:flex;flex-direction:column}
 .plataforma .topo-cartao{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
@@ -603,21 +617,29 @@ details p{color:var(--sec);font-size:15px;margin:0 0 20px}
         <h2 id="t-baixar">Instale em um minuto</h2>
         <p>Entre com o seu ID Ufac: o CPF e a senha que você já usa no Portal e no eTICKET. As novas versões chegam pelo próprio app.</p>
       </div>
+      <!-- Cada linha foi conferida no código das duas versões. Ao mudar uma delas, confira esta tabela. -->
       <div class="comparar" id="comparar-android">
-        <h3>No Android, você escolhe: app ou versão web</h3>
-        <div class="tabela-rolar">
+        <h3>No Android, fique com o completo</h3>
+        <p>As duas versões são de graça. O app faz mais.</p>
           <table>
-            <thead><tr><th scope="col"></th><th scope="col">App (.apk)</th><th scope="col">Versão web</th></tr></thead>
+            <colgroup><col class="col-nome"><col class="col-plano"><col class="col-plano"></colgroup>
+            <thead><tr><td></td><th scope="col" class="do-app"><span class="fita">Indicado</span><br>App<small>Completo</small></th><th scope="col">Versão web<small>Básica</small></th></tr></thead>
             <tbody>
-              <tr><th scope="row">Instalar</th><td>Baixa um arquivo e pede para permitir “desta fonte”</td><td>Pelo Chrome, sem arquivo e sem avisos</td></tr>
-              <tr><th scope="row">Sua senha</th><td>Você digita na página oficial da Ufac</td><td>Vai cifrada pelo servidor do projeto até a Ufac; ele não guarda nada</td></tr>
-              <tr><th scope="row">Só no app</th><td>Widget na tela inicial, brilho no máximo no QR, mapa do campus com busca</td><td>—</td></tr>
-              <tr><th scope="row">Atualizar</th><td>O app avisa e você toca em Atualizar</td><td>Sozinha</td></tr>
-              <tr><th scope="row">Espaço</th><td>Cerca de 42 MB</td><td>Poucos MB</td></tr>
+              <tr><th scope="row">Horários, notas e faltas</th><td class="do-app"><span class="tem"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span class="so-leitor">Tem</span></span></td><td><span class="tem"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span class="so-leitor">Tem</span></span></td></tr>
+              <tr><th scope="row">Saldo, QR e cardápio do RU</th><td class="do-app"><span class="tem"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span class="so-leitor">Tem</span></span></td><td><span class="tem"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span class="so-leitor">Tem</span></span></td></tr>
+              <tr><th scope="row">Biblioteca, Classroom e editais</th><td class="do-app"><span class="tem"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span class="so-leitor">Tem</span></span></td><td><span class="tem"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span class="so-leitor">Tem</span></span></td></tr>
+              <tr><th scope="row">Widget na tela inicial<small>Próxima refeição e próxima aula sem abrir o app</small></th><td class="do-app"><span class="tem"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span class="so-leitor">Tem</span></span></td><td><span class="nao-tem"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span class="so-leitor">Não tem</span></span></td></tr>
+              <tr><th scope="row">Brilho no máximo ao abrir o QR<small>Na web, você aumenta na mão</small></th><td class="do-app"><span class="tem"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span class="so-leitor">Tem</span></span></td><td><span class="nao-tem"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span class="so-leitor">Não tem</span></span></td></tr>
+              <tr><th scope="row">Senha digitada na página oficial da Ufac<small>Na web, ela passa cifrada pelo servidor do projeto, que não guarda nada</small></th><td class="do-app"><span class="tem"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span class="so-leitor">Tem</span></span></td><td><span class="nao-tem"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span class="so-leitor">Não tem</span></span></td></tr>
+              <tr><th scope="row">Recarga do RU sem sair do app<small>Na web, abre no navegador</small></th><td class="do-app"><span class="tem"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span class="so-leitor">Tem</span></span></td><td><span class="nao-tem"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span class="so-leitor">Não tem</span></span></td></tr>
+              <tr><th scope="row">PDFs abertos dentro do app<small>Na web, você baixa e abre em outro app</small></th><td class="do-app"><span class="tem"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span class="so-leitor">Tem</span></span></td><td><span class="nao-tem"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span class="so-leitor">Não tem</span></span></td></tr>
+              <tr><th scope="row">Mapa do campus com busca<small>Na web, abre o site da Ufac</small></th><td class="do-app"><span class="tem"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span class="so-leitor">Tem</span></span></td><td><span class="nao-tem"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span class="so-leitor">Não tem</span></span></td></tr>
+              <tr><th scope="row">Lembrete para devolver livro<small>Dois dias antes do prazo</small></th><td class="do-app"><span class="tem"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span class="so-leitor">Tem</span></span></td><td><span class="nao-tem"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span class="so-leitor">Não tem</span></span></td></tr>
+              <tr><th scope="row">Avisos de aula mesmo sem internet<small>Na web, o aviso precisa de conexão</small></th><td class="do-app"><span class="tem"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span class="so-leitor">Tem</span></span></td><td><span class="nao-tem"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span class="so-leitor">Não tem</span></span></td></tr>
             </tbody>
           </table>
-        </div>
-        <p>O resto é igual: horários, notas, faltas, saldo e QR do RU, cardápio, Classroom e Biblioteca. Na dúvida, fique com o app.</p>
+        <div class="escolher"><a class="botao principal" href="#android">Quero o app completo</a><a class="link-seta" href="#android-web">Prefiro a versão web</a></div>
+        <p>A versão web instala sem baixar arquivo e ocupa menos espaço (o app tem cerca de 42 MB). Por enquanto, só ela tem a capivara na Início, a carteira de estudante e o planejador de faltas.</p>
       </div>
       <div class="grade plataformas">
         <article class="cartao plataforma" id="android">
