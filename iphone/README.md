@@ -36,6 +36,14 @@ Versão do MaisUfac para iPhone, como app da web instalável (PWA). Fica na past
 | Cartões de vidro | Cartões sólidos; vidro só nos controles que flutuam (abas, botões do topo, folhas, avisos) | O HIG do Liquid Glass pede vidro só na camada de controles; no conteúdo ele custa desempenho e atrapalha a leitura. |
 | Tamanhos fixos | Texto em `rem` sobre `-apple-system-body`: acompanha Ajustes › Tamanho do Texto, com teto nos tamanhos extremos | Dynamic Type do iPhone. |
 
+## O mesmo app no Android (issue #40)
+O endereço e o código são um só. O app detecta o sistema em `web/src/lib/plataforma.js`, o único lugar que olha o userAgent: não espalhe `if` pelas telas. O nome do sistema só aparece onde o passo a passo muda.
+- **Voltar:** `web/src/ui/voltar.js` liga o botão e o gesto de voltar do Android (CloseWatcher) ao QR, aos PDFs, às folhas e à etapa 2 do login. O que abrir por cima da tela usa `ligarVoltar`. O deslizar da borda do próprio app fica desligado no Android, porque o gesto já é do sistema.
+- **PDF:** o Chrome do Android não mostra PDF dentro da página; o app oferece baixar ou compartilhar.
+- **Notificações:** no Android funcionam sem instalar, e o app recomenda instalar.
+- **Métricas:** `android-web` (o APK é `android`). Publicar o Worker **antes** do app: o Worker antigo recusa o valor novo.
+- **Testes:** `npx playwright test --project android-chrome` (precisa do Chromium do Playwright).
+
 ## Novidades da 1.15 (20/12/2026)
 - **Início personalizável:** botão "Personalizar Início" no fim da Início abre uma tela para subir, descer, tirar e pôr cartões, e restaurar o padrão. O padrão é o de antes (Saldo do RU, Próxima aula, Próxima refeição, Classroom) mais a carteira de estudante. Biblioteca, Editais, Calendário acadêmico e Mapa do campus podem virar cartão (continuam no Menu). O cartão de identificação, com a capivara, é fixo. A ordem fica no IndexedDB (`inicioCartoes`); lógica pura em `web/src/lib/dominio/inicioCartoes.js`. Com o Classroom indisponível no build, subir e descer pulam o cartão escondido.
 - **Carteira de estudante (sugestão por e-mail):** "Escanear com a câmera" (`capture="environment"`), "Escolher foto" e "Escolher arquivo" (imagem ou PDF). A foto é reduzida a 2000 px pelo lado maior, sem cortar; PDF até 15 MB vai como veio (`web/src/lib/carteira.js`). Tela cheia com fundo branco, tela acesa (Wake Lock) e Compartilhar só por toque. Um app da web não abre o scanner de documentos do iPhone (VisionKit): a tela ensina o caminho pelo app Arquivos (⋯ › Digitalizar Documentos). Fica só no iPhone; "Sair da conta" apaga e solta o endereço `blob:` da memória.

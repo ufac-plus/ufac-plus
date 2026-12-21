@@ -33,7 +33,7 @@ function atalhoInicio(id, acao, href = '') {
 function cartaoCarteira(carteira) {
   if (!carteira) {
     return html`<section class="cartao" aria-labelledby="rotulo-carteira">
-      <div class="item" style="padding:0;min-height:0;margin-bottom:12px"><span class="icone">${ic('carteira')}</span><span class="cresce"><h2 class="titulo" id="rotulo-carteira" style="margin:0">Carteira de estudante</h2><span class="apoio sub">Escaneie ou escolha uma foto ou PDF. Fica só neste iPhone.</span></span></div>
+      <div class="item" style="padding:0;min-height:0;margin-bottom:12px"><span class="icone">${ic('carteira')}</span><span class="cresce"><h2 class="titulo" id="rotulo-carteira" style="margin:0">Carteira de estudante</h2><span class="apoio sub">Escaneie ou escolha uma foto ou PDF. Fica só neste celular.</span></span></div>
       <button class="botao largo claro tocavel" data-acao="carteira-adicionar">${ic('mais')} Adicionar carteira de estudante</button>
     </section>`;
   }
@@ -42,7 +42,7 @@ function cartaoCarteira(carteira) {
       ${carteira.pdf
         ? html`<span class="carteira-mini pdf" aria-hidden="true">PDF</span>`
         : html`<span class="carteira-mini" aria-hidden="true"><img src="${carteira.url}" alt=""></span>`}
-      <div class="cresce"><h2 class="titulo-item" id="rotulo-carteira" style="margin:0">Carteira de estudante</h2><div class="apoio">Fica só neste iPhone</div></div>
+      <div class="cresce"><h2 class="titulo-item" id="rotulo-carteira" style="margin:0">Carteira de estudante</h2><div class="apoio">Fica só neste celular</div></div>
       <button class="botao-redondo claro tocavel" data-acao="carteira-adicionar" aria-label="Trocar ou apagar a carteira">${ic('engrenagem')}</button>
     </div>
     <button class="botao largo tocavel" style="margin-top:12px" data-acao="carteira-mostrar">${ic('olho')} Mostrar carteira</button>

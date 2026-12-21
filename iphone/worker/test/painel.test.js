@@ -45,6 +45,12 @@ describe('GET /metricas/painel', () => {
     expect(html).not.toMatch(/<link[^>]+href="https?:/);
   });
 
+  test('a versão web no Android aparece com nome próprio, separada do APK', async () => {
+    const html = await (await abrir()).text();
+    expect(html).toContain("'android-web': 'Android (Web App)'");
+    expect(html).toContain("android: 'Android (APK)'");
+  });
+
   test('pedido vindo de outro site é recusado', async () => {
     expect((await abrir(ambiente(), { Origin: 'https://evil.com' })).status).toBe(403);
   });

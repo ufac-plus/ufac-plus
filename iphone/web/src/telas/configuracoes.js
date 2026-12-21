@@ -1,13 +1,14 @@
 import { apagar, gravar, ler } from '../lib/armazenamento.js';
 import { VERSAO } from '../lib/config.js';
 import { classroomDisponivel, conectado as classroomConectado, desconectarClassroom } from '../lib/classroom.js';
-import { ANTECEDENCIA_MIN, aplicarAviso, ativarPush, instalado, lerPrefs, suportaPush } from '../lib/push.js';
+import { ANTECEDENCIA_MIN, aplicarAviso, ativarPush, lerPrefs, podeNotificar } from '../lib/push.js';
+import { ehIphone, instalado } from '../lib/plataforma.js';
 import { REFEICOES } from '../lib/dominio/refeicoes.js';
 import { formatarHoraMin } from '../lib/dominio/formatos.js';
 import { definirLigado, esquecer as esquecerSenha, ligado as loginAutomaticoLigado, temSalvas } from '../lib/credenciais.js';
 import { aplicarAparencia } from '../main.js';
 import { avisar, botaoRedondo, cabecalho, cabecalhoSecao, confirmar, faixa, html, ic, item, marcarSegmento, montar, segmentos } from '../ui/componentes.js';
-import { confirmarSaida, escolherFoto, fotoOuIniciais } from './comum.js';
+import { confirmarSaida, escolherFoto, fotoOuIniciais, textoSemPush } from './comum.js';
 import { iniciais } from '../lib/dominio/academico.js';
 import { apagarEditaisGuardados } from '../lib/editais.js';
 import { metricas } from '../lib/metricas.js';
@@ -24,7 +25,7 @@ export default async function configuracoes(tela, { voltar, ir, perfil, acoes, p
     const prefs = await lerPrefs();
     const temFoto = !!(await ler('foto'));
     const ident = await ler('identificacao');
-    const pushOk = suportaPush() && instalado();
+    const pushOk = podeNotificar();
     const permitido = pushOk && Notification.permission === 'granted';
     const sozinho = await loginAutomaticoLigado();
     const senhaSalva = await temSalvas();
@@ -34,7 +35,7 @@ export default async function configuracoes(tela, { voltar, ir, perfil, acoes, p
 
       ${perfil !== 'professor' ? html`<section class="cartao"><div class="linha">
         <div class="avatar">${await fotoOuIniciais(ident ? iniciais(ident.nome) : '')}</div>
-        <div class="cresce"><div class="forte">Foto de perfil</div><div class="apoio">Fica só neste iPhone</div></div>
+        <div class="cresce"><div class="forte">Foto de perfil</div><div class="apoio">Fica só neste celular</div></div>
         <button class="botao claro tocavel" data-acao="foto">Trocar</button>
       </div>${temFoto ? html`<button class="botao perigo largo pequeno tocavel" style="margin-top:12px" data-acao="remover-foto">Remover foto</button>` : ''}</section>` : ''}
 
@@ -48,20 +49,21 @@ export default async function configuracoes(tela, { voltar, ir, perfil, acoes, p
 
       <section class="cartao lista">
         ${cabecalhoSecao('Login')}
-        ${interruptor('loginAutomatico', sozinho, 'Entrar sozinho quando a sessão cair', senhaSalva ? 'CPF e senha cifrados só neste iPhone; só vão para a Ufac' : 'Vale depois de entrar uma vez com a chave ligada')}
+        ${interruptor('loginAutomatico', sozinho, 'Entrar sozinho quando a sessão cair', senhaSalva ? 'CPF e senha cifrados só neste celular; só vão para a Ufac' : 'Vale depois de entrar uma vez com a chave ligada')}
         ${semEticket ? item({ icone: 'ru', titulo: 'Conectar o eTICKET do RU', sub: 'Você entrou só com o Portal. Conecte para ver saldo, QR e histórico.', acao: 'conectar-eticket' }) : ''}
-        ${senhaSalva ? item({ icone: 'cadeado', titulo: 'Esquecer senha salva', sub: 'Apaga o CPF e as senhas deste iPhone', acao: 'esquecer-senha' }) : ''}
+        ${senhaSalva ? item({ icone: 'cadeado', titulo: 'Esquecer senha salva', sub: 'Apaga o CPF e as senhas deste celular', acao: 'esquecer-senha' }) : ''}
       </section>
 
       <section class="cartao lista" id="avisos">
-        ${cabecalhoSecao('Avisos e notificações', 'Lembretes no iPhone antes das aulas e das refeições.')}
+        ${cabecalhoSecao('Avisos e notificações', 'Lembretes no celular antes das aulas e das refeições.')}
         ${interruptor('feriados', prefs.feriados, 'Avisar sobre feriados', 'Na véspera, na tela Início')}
         ${perfil !== 'professor' ? interruptor('calendario', prefs.calendario, 'Avisar sobre o calendário acadêmico', 'Na véspera de matrícula, trancamento, aulas e exames, na tela Início') : ''}
         ${perfil !== 'professor' ? interruptor('saldoBaixo', prefs.saldoBaixo !== false, 'Avisar sobre saldo baixo no RU', 'No cartão do RU, com R$ 2,00 ou menos') : ''}
         ${perfil !== 'professor' ? interruptor('novidadesNotas', prefs.novidadesNotas !== false, 'Avisar sobre notas novas', 'Na tela Início, quando o app lê uma nota que não estava lá') : ''}
         ${!pushOk
-          ? html`<div style="padding:12px 16px">${instalado() ? faixa({ icone: 'celular', titulo: 'Notificações indisponíveis neste iPhone', texto: 'O iPhone só manda notificações para apps da web no iOS 16.4 ou mais novo.' }) : faixa({ icone: 'celular', titulo: 'Instale o app na Tela de Início', texto: 'O iPhone só manda notificações para apps instalados (iOS 16.4 ou mais novo).' })}${!instalado() ? html`<a class="botao claro largo tocavel" style="margin-top:10px" href="/instalar/">Como instalar</a>` : ''}</div>`
+          ? html`<div style="padding:12px 16px">${instalado() ? faixa({ icone: 'celular', titulo: 'Notificações indisponíveis neste celular', texto: textoSemPush() }) : faixa({ icone: 'celular', titulo: ehIphone() ? 'Instale o app na Tela de Início' : 'Notificações indisponíveis neste navegador', texto: textoSemPush() })}${!instalado() ? html`<a class="botao claro largo tocavel" style="margin-top:10px" href="/instalar/">Como instalar</a>` : ''}</div>`
           : html`
+            ${!instalado() ? html`<div style="padding:12px 16px">${faixa({ icone: 'celular', titulo: 'Instale o app na tela inicial', texto: 'Os avisos funcionam aqui também, mas com o app instalado eles chegam com o nome e o ícone do MaisUfac.' })}<a class="botao claro largo tocavel" style="margin-top:10px" href="/instalar/">Como instalar</a></div>` : ''}
             ${!permitido ? html`<div style="padding:12px 16px"><button class="botao largo tocavel" data-acao="permitir">${ic('sino')} Permitir notificações</button></div>` : ''}
             ${interruptor('aulas', prefs.avisos.aulas, 'Próxima aula', `${ANTECEDENCIA_MIN} min antes de cada aula`)}
             ${perfil !== 'professor' ? REFEICOES.map((r) => interruptor(`refeicao:${r.id}`, prefs.avisos.refeicoes.includes(r.id), r.nome, `${ANTECEDENCIA_MIN} min antes das ${formatarHoraMin(r.inicioMin)}, de segunda a sexta`)) : ''}
@@ -79,7 +81,7 @@ export default async function configuracoes(tela, { voltar, ir, perfil, acoes, p
         ${item({ icone: 'info', titulo: 'Relatar um problema', sub: 'Manda os últimos erros do app, sem seus dados', acao: 'relatar' })}
         ${item({ icone: 'atualizar', titulo: 'Limpar dados salvos', sub: 'Lê tudo de novo da Ufac; não sai da conta', acao: 'limpar' })}
         ${item({ icone: 'cadeado', titulo: 'Privacidade', href: '/privacidade/#app' })}
-        ${!instalado() ? item({ icone: 'celular', titulo: 'Como instalar no iPhone', href: '/instalar/' }) : ''}
+        ${!instalado() ? item({ icone: 'celular', titulo: 'Como instalar no celular', href: '/instalar/' }) : ''}
         ${item({ icone: 'grupo', titulo: 'Créditos', sub: 'Quem faz o MaisUfac e o que cada um fez', acao: 'creditos' })}
         ${item({ icone: 'escola', titulo: 'Sobre o MaisUfac', sub: `Versão ${VERSAO} · App independente, feito por alunos. Não é um aplicativo oficial da Ufac.` })}
       </section>
@@ -163,24 +165,24 @@ export default async function configuracoes(tela, { voltar, ir, perfil, acoes, p
   acoes.relatar = () => ir('relatar/Configurações');
   acoes.creditos = () => ir('creditos');
   acoes.limpar = async () => {
-    const ok = await confirmar({ titulo: 'Limpar dados salvos?', texto: 'Apaga notas, horários, saldo e cardápio deste iPhone. Você continua na conta e tudo é lido de novo da Ufac.', sim: 'Limpar' });
+    const ok = await confirmar({ titulo: 'Limpar dados salvos?', texto: 'Apaga notas, horários, saldo e cardápio deste celular. Você continua na conta e tudo é lido de novo da Ufac.', sim: 'Limpar' });
     if (!ok) return;
     for (const k of ['ru', 'cardapio', 'identificacao', 'horarios', 'notas', 'novidadesNotas', 'historico', 'classroom', 'professor', 'idInterno', 'urlMaisRelatorios', 'urlComunicacoes', 'diagnosticoPortal', 'registro', 'bibliotecaBuscas', 'bibliotecaExemplares', 'bibliotecaHistorico']) await apagar(k);
     await apagarEditaisGuardados();
     avisar('Dados apagados. Tudo será lido de novo.');
   };
   acoes['esquecer-senha'] = async () => {
-    const ok = await confirmar({ titulo: 'Esquecer a senha salva?', texto: 'O app apaga o CPF e as senhas deste iPhone e para de entrar sozinho até você entrar de novo.', sim: 'Esquecer', perigo: true });
+    const ok = await confirmar({ titulo: 'Esquecer a senha salva?', texto: 'O app apaga o CPF e as senhas deste celular e para de entrar sozinho até você entrar de novo.', sim: 'Esquecer', perigo: true });
     if (!ok) return;
     await esquecerSenha();
     avisar('Senha salva apagada.');
     desenhar();
   };
   acoes['desconectar-classroom'] = async () => {
-    const ok = await confirmar({ titulo: 'Desconectar o Classroom?', texto: 'O app perde o acesso à sua conta do Google e apaga as atividades deste iPhone.', sim: 'Desconectar', perigo: true });
+    const ok = await confirmar({ titulo: 'Desconectar o Classroom?', texto: 'O app perde o acesso à sua conta do Google e apaga as atividades deste celular.', sim: 'Desconectar', perigo: true });
     if (!ok) return;
     const revogado = await desconectarClassroom();
-    avisar(revogado ? 'Classroom desconectado.' : 'Apaguei o acesso deste iPhone, mas o Google não respondeu. Para garantir: myaccount.google.com › Segurança › Apps de terceiros.');
+    avisar(revogado ? 'Classroom desconectado.' : 'Apaguei o acesso deste celular, mas o Google não respondeu. Para garantir: myaccount.google.com › Segurança › Apps de terceiros.');
     desenhar();
   };
   acoes.sair = () => confirmarSaida(ir);

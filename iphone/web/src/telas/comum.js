@@ -7,6 +7,7 @@ import { formatarHora, formatarMoeda, rotuloAtualizado } from '../lib/dominio/fo
 import { fraseRefeicoesNoSaldo, refeicoesNoSaldo, saldoBaixo } from '../lib/dominio/saldo.js';
 import { URL_RECARGA } from '../lib/config.js';
 import { sair } from '../lib/sessao.js';
+import { ehAndroid, ehIphone, instalado, noNavegador } from '../lib/plataforma.js';
 import { abrirImagem } from '../lib/imagem.js';
 
 export const SEM_INTERNET = 'Sem internet agora.';
@@ -114,7 +115,7 @@ export function cartaoSaldo({ ru, semRu, carregando, agora, largo = false, rotul
       ${baixo ? html`<div class="aviso-saldo" role="status">${ic('alerta')}<span>Saldo baixo · recarregue antes da próxima refeição</span></div>` : ''}
       ${largo
         ? html`<div class="pilha" style="gap:10px;margin-top:16px">${semRu ? conectar : html`${qr}${recarga}`}</div>
-          <div class="apoio nota-rodape" style="margin-top:10px;padding:0">${semRu ? 'O cardápio abaixo funciona sem o eTICKET.' : 'A recarga abre o site oficial do eTICKET no Safari.'}</div>`
+          <div class="apoio nota-rodape" style="margin-top:10px;padding:0">${semRu ? 'O cardápio abaixo funciona sem o eTICKET.' : `A recarga abre o site oficial do eTICKET ${noNavegador()}.`}</div>`
         : html`<div class="par-botoes">${semRu ? conectar : html`${qr}${recarga}`}</div>`}
     </section>`;
 }
@@ -122,11 +123,29 @@ export function cartaoSaldo({ ru, semRu, carregando, agora, largo = false, rotul
 /** Número lido dígito a dígito pelo leitor de tela (senão vira "doze bilhões…"). */
 export const soletrar = (n) => String(n ?? '').split('').join(' ');
 
+/** Por que este navegador não recebe notificações, e o que fazer (Configurações e Editais). */
+export function textoSemPush() {
+  if (!ehIphone()) return 'Abra o MaisUfac no Chrome atualizado para receber os avisos.';
+  return instalado() ? 'O iPhone só manda notificações para apps da web no iOS 16.4 ou mais novo.' : 'O iPhone só manda notificações para apps instalados na Tela de Início (iOS 16.4 ou mais novo).';
+}
+
+/**
+ * PDF dentro do app. O Chrome do Android não mostra PDF numa página (o iframe fica vazio): lá a pessoa baixa e o
+ * Android abre no leitor dela.
+ */
+export const quadroDoPdf = (url, nome, arquivo) =>
+  ehAndroid() && navigator.pdfViewerEnabled !== true
+    ? html`<div class="pdf-sem-visor pilha">${ic('relatorios')}
+        <div class="forte">PDF pronto</div>
+        <div class="apoio">O Android abre o PDF em outro app. Baixe e toque em Abrir no aviso do navegador, ou use o botão de compartilhar.</div>
+        <a class="botao largo tocavel" href="${url}" download="${arquivo}">Baixar o PDF</a></div>`
+    : html`<iframe src="${url}" title="${nome}"></iframe>`;
+
 /** Sair da conta: a mesma pergunta no Menu e nas Configurações, dizendo tudo o que é apagado. */
 export async function confirmarSaida(ir) {
   const ok = await confirmar({
     titulo: 'Sair da conta?',
-    texto: 'Apaga deste iPhone a sessão, a senha salva, o QR do RU, a foto, a carteira de estudante e os dados salvos. O Classroom e as notificações também são desligados.',
+    texto: 'Apaga deste celular a sessão, a senha salva, o QR do RU, a foto, a carteira de estudante e os dados salvos. O Classroom e as notificações também são desligados.',
     sim: 'Sair da conta',
     perigo: true,
   });
@@ -135,7 +154,7 @@ export async function confirmarSaida(ir) {
   ir('boas-vindas', { substituir: true });
 }
 
-export const FALHA_FOTO = 'Não consegui abrir essa foto. Tente outra ou salve-a no iPhone antes.';
+export const FALHA_FOTO = 'Não consegui abrir essa foto. Tente outra ou salve-a no celular antes.';
 const PRAZO_FOTO_MS = 20000; // foto do iCloud ainda baixando pode nunca terminar: não deixar o toque pendurado
 
 const comPrazo = (promessa, ms) => Promise.race([promessa, new Promise((_, nao) => setTimeout(() => nao(new Error('prazo')), ms))]);

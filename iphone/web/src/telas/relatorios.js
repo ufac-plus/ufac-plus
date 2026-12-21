@@ -3,9 +3,11 @@ import { baixarRelatorio } from '../lib/dados.js';
 import { RELATORIOS } from '../lib/config.js';
 import { semestreParaMostrar } from '../lib/dominio/academico.js';
 import { abreFora, avisar, barraCompacta, botaoRedondo, cabecalho, html, ic, montar, notaRodape } from '../ui/componentes.js';
-import { avisoSemEticket, fraseDeFalha } from './comum.js';
+import { noNavegador } from '../lib/plataforma.js';
+import { ligarVoltar } from '../ui/voltar.js';
+import { avisoSemEticket, fraseDeFalha, quadroDoPdf } from './comum.js';
 
-/** Visualizador em tela cheia (sobe de baixo), com o botão de compartilhar/salvar do iPhone. */
+/** Visualizador em tela cheia (sobe de baixo), com o botão de compartilhar/salvar do celular. */
 function mostrarPdf(blob, arquivo, nome) {
   const url = URL.createObjectURL(blob);
   const antes = document.activeElement;
@@ -20,10 +22,11 @@ function mostrarPdf(blob, arquivo, nome) {
       <div class="cresce forte" style="text-align:center">${nome}</div>
       <button class="botao-redondo vidro tocavel" data-p="compartilhar" aria-label="Compartilhar ou salvar">${ic('compartilhar')}</button>
     </div>
-    <iframe src="${url}" title="${nome}"></iframe>`);
+    ${quadroDoPdf(url, nome, arquivo)}`);
   const fundo = [...document.body.children];
   fundo.forEach((el) => (el.inert = true));
   const fechar = () => {
+    soltar();
     fundo.forEach((el) => (el.inert = false));
     tela.classList.add('saindo');
     setTimeout(() => {
@@ -32,6 +35,7 @@ function mostrarPdf(blob, arquivo, nome) {
     }, 260);
     if (antes?.isConnected) antes.focus({ preventScroll: true });
   };
+  const soltar = ligarVoltar(fechar, { aoNavegar: fechar });
   tela.addEventListener('click', (e) => {
     const p = e.target.closest('[data-p]')?.dataset.p;
     if (p === 'fechar') fechar();
@@ -81,7 +85,7 @@ export default async function relatorios(tela, { ir, acoes }) {
           <button class="acao-icone tocavel" data-acao="baixar" data-valor="${r.acao}" aria-label="Salvar ou compartilhar ${r.nome}">${ic('compartilhar')}</button>
         </div>`)}
     </section>
-    ${mais ? html`<a class="cartao item tocavel" href="${mais}" target="_blank" rel="noopener"><span class="icone">${ic('relatorios')}</span><span class="cresce"><span class="titulo">Mais relatórios</span><span class="apoio sub">Abre no Safari; entre com o ID Ufac lá.</span></span><span class="seta">${ic('abrir')}</span>${abreFora}</a>` : ''}
+    ${mais ? html`<a class="cartao item tocavel" href="${mais}" target="_blank" rel="noopener"><span class="icone">${ic('relatorios')}</span><span class="cresce"><span class="titulo">Mais relatórios</span><span class="apoio sub">Abre ${noNavegador()}; entre com o ID Ufac lá.</span></span><span class="seta">${ic('abrir')}</span>${abreFora}</a>` : ''}
     ${notaRodape('Os PDFs são gerados pelo Portal do Aluno na hora do pedido.')}
   </div>`);
   barraCompacta(tela, 'Relatórios');

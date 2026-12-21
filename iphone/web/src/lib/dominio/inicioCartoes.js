@@ -7,7 +7,7 @@ export const CARTOES = {
   aula: { nome: 'Próxima aula', apoio: 'Disciplina e horário', icone: 'horarios' },
   refeicao: { nome: 'Próxima refeição', apoio: 'Horário e cardápio', icone: 'ru' },
   classroom: { nome: 'Classroom', apoio: 'Atividades da semana', icone: 'quadro' },
-  carteira: { nome: 'Carteira de estudante', apoio: 'Sua carteira guardada no iPhone', icone: 'carteira' },
+  carteira: { nome: 'Carteira de estudante', apoio: 'Sua carteira guardada no celular', icone: 'carteira' },
   biblioteca: { nome: 'Biblioteca', apoio: 'Acervo e meus empréstimos', icone: 'livro' },
   editais: { nome: 'Editais', apoio: 'Proaes, Prograd e Proex', icone: 'megafone' },
   mapa: { nome: 'Mapa do campus', apoio: 'Blocos e setores · site da Ufac', icone: 'globo' },

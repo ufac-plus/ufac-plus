@@ -7,6 +7,8 @@ import { SessaoEncerrada } from './lib/geracao.js';
 import { atualizarSelo, lerPrefs, sincronizarAgenda } from './lib/push.js';
 import { loginConcluido } from './lib/sessao.js';
 import { avisar, html, ic, montar } from './ui/componentes.js';
+import { ehAndroid } from './lib/plataforma.js';
+import { soltarVoltar } from './ui/voltar.js';
 import { calcularInsetsBase } from './ui/insets.js';
 import { concluirRetornoDoGoogle } from './lib/classroom.js';
 import { registrar } from './lib/registro.js';
@@ -52,6 +54,7 @@ const TELAS = {
 };
 
 const app = document.getElementById('app');
+if (ehAndroid()) document.documentElement.dataset.so = 'android'; // ajustes de CSS (barra de navegação)
 let ultimaAtualizacao = 0;
 let telaAtual = null;
 
@@ -147,6 +150,7 @@ const fimDaAnimacao = (el, ms) => new Promise((ok) => {
 
 async function renderizar() {
   const minha = ++geracao;
+  soltarVoltar(); // o QR, um PDF ou uma folha aberta não ficam por cima da tela nova
   let { nome, parametro } = rotaAtual();
   const logado = await loginConcluido();
   const perfil = (await ler('perfil')) ?? 'aluno';
@@ -249,9 +253,10 @@ async function renderizar() {
 /**
  * Deslizar da borda esquerda volta, nas telas empilhadas (o app instalado não tem o gesto do Safari).
  * A tela acompanha o dedo; soltando depois de 35% da largura, volta.
+ * No Android o gesto da borda já é do sistema: os dois juntos voltariam duas telas.
  */
 function ligarGestoDeVoltar(tela, nome) {
-  if (!nivelDe(nome) || MODAIS.has(nome)) return;
+  if (ehAndroid() || !nivelDe(nome) || MODAIS.has(nome)) return;
   let x0 = null;
   let dx = 0;
   tela.addEventListener('touchstart', (e) => {
@@ -299,7 +304,7 @@ document.addEventListener('visibilitychange', async () => {
 });
 // A recarga abre o eTICKET no Safari: conta só que a área foi usada.
 document.addEventListener('click', (e) => e.target.closest?.(`a[href="${URL_RECARGA}"]`) && metricas.usouArea('recarga'));
-// Toque nas abas (<a href="#/...">) e o voltar do iPhone mudam o hash.
+// Toque nas abas (<a href="#/...">) e o voltar do sistema mudam o hash.
 window.addEventListener('hashchange', renderizar);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', aplicarAparencia);
 aoMudarSessao(() => telaAtual?.dispatchEvent(new CustomEvent('sessao')));

@@ -60,6 +60,8 @@ describe('validarEvento', () => {
   test('recusa tipo, plataforma ou perfil fora da lista', () => {
     expect(validarEvento({ ...DIA, tipo: 'abrir' })).toBeNull();
     expect(validarEvento({ ...DIA, plataforma: 'windows' })).toBeNull();
+    // A versão web no Android entra com nome próprio, separada do APK.
+    expect(contadoresDe(validarEvento({ ...DIA, plataforma: 'android-web', versao: '1.15' }))).toContainEqual(['versao', 'android-web 1.15']);
     expect(validarEvento({ ...DIA, perfil: 'admin' })).toBeNull();
     expect(validarEvento(null)).toBeNull();
     expect(validarEvento('texto')).toBeNull();

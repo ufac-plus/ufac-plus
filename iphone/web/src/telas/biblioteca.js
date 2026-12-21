@@ -6,6 +6,7 @@ import { oficial } from '../lib/config.js';
 import { atrasado, comVoce, prazo } from '../lib/dominio/biblioteca.js';
 import { formatarDataCurta, rotuloAtualizado } from '../lib/dominio/formatos.js';
 import { tituloCompleto } from '../lib/extratores/biblioteca.js';
+import { noNavegador } from '../lib/plataforma.js';
 import { abrirFolha, anunciar, avisar, botaoRedondo, cabecalho, cabecalhoSecao, esqueleto, faixa, html, ic, item, montar, notaRodape, vazio } from '../ui/componentes.js';
 import { faixaFalha, fraseDeFalha } from './comum.js';
 
@@ -105,7 +106,7 @@ export default async function biblioteca(tela, { voltar, ir, acoes }) {
     <div class="resultado-acervo pilha"></div>
     <div class="emprestimos pilha"></div>
     ${id ? html`<section class="cartao lista">
-      ${item({ icone: 'globo', titulo: 'Meu Espaço', sub: 'Entra pelo site oficial, no Safari', href: oficial.biblioteca(id) })}
+      ${item({ icone: 'globo', titulo: 'Meu Espaço', sub: `Entra pelo site oficial, ${noNavegador()}`, href: oficial.biblioteca(id) })}
       ${item({ icone: 'atualizar', titulo: 'Renovar empréstimos', sub: 'Se der erro, entre antes por "Meu Espaço"', href: oficial.bibliotecaRenovacao })}
       ${item({ icone: 'livro', titulo: 'Reservas', sub: 'Se der erro, entre antes por "Meu Espaço"', href: oficial.bibliotecaReservas })}
     </section>` : ''}

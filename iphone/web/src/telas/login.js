@@ -5,6 +5,8 @@ import { definirLigado, ligado as loginAutomaticoLigado } from '../lib/credencia
 import { registrar } from '../lib/registro.js';
 import { cpfFormatado } from '../lib/regras.js';
 import { URL_RECUPERAR_SENHA_ALUNO, URL_RECUPERAR_SENHA_PROFESSOR } from '../lib/config.js';
+import { cofreDeSenhas } from '../lib/plataforma.js';
+import { ligarVoltar } from '../ui/voltar.js';
 import { aplicarAparencia } from '../main.js';
 import { botaoRedondo, cabecalho, confirmar, faixa, html, ic, montar, notaRodape } from '../ui/componentes.js';
 
@@ -55,6 +57,8 @@ export default async function login(tela, { parametro, ir, voltar, acoes }) {
     ? (perfil === 'professor' ? ['professor'] : ['portal', 'eticket'])
     : relogin ? [parametro === 'portal' ? portal : 'eticket'] : perfil === 'professor' ? ['professor'] : ['portal', 'eticket'];
   let indice = 0;
+  let soltarVoltar; // voltar do Android na etapa 2: vai para a etapa 1, como o botão ‹
+  const cofre = cofreDeSenhas();
   let cpf = ''; // só dígitos, só na memória durante o login
   let lembrar = await loginAutomaticoLigado(); // chave Entrar sozinho quando a sessão cair
   // Senha recusada: "Esqueci minha senha" do Portal, no Safari (a senha nova nunca passa pelo app).
@@ -123,8 +127,8 @@ export default async function login(tela, { parametro, ir, voltar, acoes }) {
               <input id="cpf" name="cpf" inputmode="numeric" enterkeyhint="next" autocomplete="off" placeholder="000.000.000-00" maxlength="14" value="${mascararCpf(cpf)}">
             </div>
             <div class="conta-chaves" ${cpf ? '' : html`data-vazio`}>
-              <span class="apoio">Salvo no Chaves como</span>
-              <input id="conta" class="selo-conta" name="username" type="text" autocomplete="username" tabindex="-1" aria-label="Conta salva no Chaves do iCloud" value="${cpf ? `${cpfFormatado(cpf)} · ${s.rotuloChaves}` : ''}">
+              <span class="apoio">Salvo no ${cofre.curto} como</span>
+              <input id="conta" class="selo-conta" name="username" type="text" autocomplete="username" tabindex="-1" aria-label="Conta salva no ${cofre.nome}" value="${cpf ? `${cpfFormatado(cpf)} · ${s.rotuloChaves}` : ''}">
             </div>
             <div class="campo">
               <label for="senha">${s.campo}</label>
@@ -132,7 +136,7 @@ export default async function login(tela, { parametro, ir, voltar, acoes }) {
             </div>
             <label class="item lembrar" style="cursor:pointer;padding:4px 0">
               <span class="cresce"><span class="titulo">Entrar sozinho quando a sessão cair</span>
-                <span class="apoio sub">Guarda o CPF e a senha cifrados só neste iPhone, para o app entrar de novo sem pedir login.</span></span>
+                <span class="apoio sub">Guarda o CPF e a senha cifrados só neste celular, para o app entrar de novo sem pedir login.</span></span>
               <input type="checkbox" class="interruptor" role="switch" id="lembrar" aria-label="Entrar sozinho quando a sessão cair" ${lembrar ? html`checked` : ''}>
             </label>
             <div id="erro" aria-live="polite"></div>
@@ -140,8 +144,8 @@ export default async function login(tela, { parametro, ir, voltar, acoes }) {
           </form>
         </section>
         ${notaRodape(etapas.length > 1
-          ? 'O Chaves do iCloud guarda cada senha com o nome do sistema. Com "Entrar sozinho" ligado, o MaisUfac também guarda, cifradas e só neste iPhone.'
-          : 'O Chaves do iCloud guarda a senha com o nome do sistema. Com "Entrar sozinho" ligado, o MaisUfac também guarda, cifrada e só neste iPhone.')}
+          ? `O ${cofre.nome} guarda cada senha com o nome do sistema. Com "Entrar sozinho" ligado, o MaisUfac também guarda, cifradas e só neste celular.`
+          : `O ${cofre.nome} guarda a senha com o nome do sistema. Com "Entrar sozinho" ligado, o MaisUfac também guarda, cifrada e só neste celular.`)}
         ${podePular() ? html`<section class="cartao pular-eticket">
           <div class="forte">Ainda não tem acesso ao eTICKET?</div>
           <div class="apoio">Entre só com o Portal e conecte o eTICKET depois.</div>
@@ -150,7 +154,14 @@ export default async function login(tela, { parametro, ir, voltar, acoes }) {
         <button class="botao largo claro tocavel" data-acao="relatar">${ic('info')} Problemas para entrar? Relatar</button>
       </div>`);
     ligar(sistema);
+    soltarVoltar?.();
+    if (segunda) ligarVoltarNaEtapa2();
     if (segunda) tela.querySelector('#senha').focus();
+  }
+
+  /** Com o login em andamento, o voltar não faz nada (e continua ligado). */
+  function ligarVoltarNaEtapa2() {
+    soltarVoltar = ligarVoltar(() => (enviando ? ligarVoltarNaEtapa2() : acoes.voltar()));
   }
 
   function ligar(sistema) {
@@ -185,14 +196,14 @@ export default async function login(tela, { parametro, ir, voltar, acoes }) {
       const outroSistema = conta.value.includes('·') && !conta.value.trim().endsWith(`· ${s.rotuloChaves}`);
       if (d.length === 11 && indice > 0 && d !== cpf) {
         // Etapa 2: o eTICKET tem de ser da mesma pessoa do Portal. Item do Chaves de outro CPF não troca nada.
-        montar(tela.querySelector('#erro'), faixa({ icone: 'alerta', titulo: 'Esse item do Chaves é de outro CPF.', texto: 'Escolha o item com o seu CPF e "eTICKET".', tipo: 'perigo' }));
+        montar(tela.querySelector('#erro'), faixa({ icone: 'alerta', titulo: `Esse item do ${cofre.curto} é de outro CPF.`, texto: 'Escolha o item com o seu CPF e "eTICKET".', tipo: 'perigo' }));
         tela.querySelector('#senha').value = '';
       } else if (d.length === 11) {
         cpf = d;
         campoCpf.value = mascararCpf(cpf);
         if (outroSistema) {
           tela.querySelector('#senha').value = '';
-          montar(tela.querySelector('#erro'), faixa({ icone: 'alerta', titulo: 'O Chaves preencheu a senha de outro sistema.', texto: `Escolha o item "${cpfFormatado(cpf)} · ${s.rotuloChaves}" ou digite a ${s.campo[0].toLowerCase()}${s.campo.slice(1)}.`, tipo: 'perigo' }));
+          montar(tela.querySelector('#erro'), faixa({ icone: 'alerta', titulo: `O ${cofre.curto} preencheu a senha de outro sistema.`, texto: `Escolha o item "${cpfFormatado(cpf)} · ${s.rotuloChaves}" ou digite a ${s.campo[0].toLowerCase()}${s.campo.slice(1)}.`, tipo: 'perigo' }));
         }
       }
       rotular();

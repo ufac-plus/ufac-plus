@@ -48,7 +48,7 @@ export async function guardarCarteira(arquivo) {
   if (!pdf && arquivo.size > LIMITE_FOTO) throw new ErroCarteira('Essa imagem é grande demais. Tente uma foto comum ou um print.');
   // Ler os bytes antes garante que o arquivo já chegou (do iCloud).
   const bytes = await arquivo.arrayBuffer();
-  if (!bytes.byteLength) throw new ErroCarteira('O arquivo veio vazio. Se ele está no iCloud, espere baixar e tente de novo.');
+  if (!bytes.byteLength) throw new ErroCarteira('O arquivo veio vazio. Se ele está na nuvem, espere baixar e tente de novo.');
   // Bytes, não Blob: o WebKit às vezes recusa gravar um Blob no IndexedDB.
   const guardar = pdf ? { bytes, tipo: PDF } : await reduzir(bytes, arquivo.type).then(async (b) => ({ bytes: await b.arrayBuffer(), tipo: 'image/jpeg' }));
   await gravar('carteira', { ...guardar, guardadaEm: Date.now() });

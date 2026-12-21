@@ -1,5 +1,7 @@
 // Componentes reutilizáveis. O HTML é montado com `html` (escapa tudo por padrão).
+import { noNavegador } from '../lib/plataforma.js';
 import { icone } from './icones.js';
+import { ligarVoltar } from './voltar.js';
 
 const ESCAPE = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ESCAPE[c]);
@@ -128,7 +130,7 @@ export const faixa = ({ icone: nome = 'info', titulo, texto = '', tipo = '', aca
   </div>`;
 
 /** Aviso de link que sai do app, só para o leitor de tela. */
-export const abreFora = cru('<span class="oculto-leitor"> (abre no Safari)</span>');
+export const abreFora = cru(`<span class="oculto-leitor"> (abre ${noNavegador()})</span>`);
 
 export const item = ({ icone: nome, titulo, sub = '', acao = '', href = '', tipoIcone = '', direita = '', extra = null }) => {
   const dentro = html`
@@ -223,6 +225,7 @@ export function abrirFolha(conteudo, { aoFechar } = {}) {
   const fechar = () => {
     if (fechada) return;
     fechada = true;
+    soltar();
     document.removeEventListener('keydown', aoTeclar);
     fundo.forEach((el) => (el.inert = false));
     veu.classList.remove('aberto');
@@ -235,6 +238,7 @@ export function abrirFolha(conteudo, { aoFechar } = {}) {
     aoFechar?.();
   };
   const aoTeclar = (e) => e.key === 'Escape' && fechar();
+  const soltar = ligarVoltar(fechar, { aoNavegar: fechar });
   document.addEventListener('keydown', aoTeclar);
   veu.addEventListener('click', fechar);
   // Arrastar a folha para baixo fecha.

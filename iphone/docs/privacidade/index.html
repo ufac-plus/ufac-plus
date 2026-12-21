@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Privacidade do MaisUfac no iPhone</title>
-  <meta name="description" content="O que o MaisUfac para iPhone guarda, o que passa pelo repassador e como as notificações funcionam.">
+  <title>Privacidade do MaisUfac na web</title>
+  <meta name="description" content="O que o app da web do MaisUfac guarda, o que passa pelo repassador e como as notificações funcionam.">
   <link rel="icon" type="image/png" sizes="32x32" href="/icones/icone-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/icones/icone-192.png">
   <!-- O manifest faz o "Adicionar à Tela de Início" feito AQUI abrir o app (start_url), não este tutorial. -->
@@ -45,15 +45,15 @@
 <body>
 <main>
   <a class="voltar" id="voltar" href="/" hidden>‹ Voltar</a>
-  <h1>Privacidade do MaisUfac no iPhone</h1>
-  <div class="sub">Versão para iPhone (app da web). Atualizada em 15 de dezembro de 2026.</div>
+  <h1>Privacidade do MaisUfac na web</h1>
+  <div class="sub">App da web, para iPhone e Android. Atualizada em 20 de dezembro de 2026.</div>
 
   <section class="resumo">
     <h2>Em resumo</h2>
     <ul>
-      <li>Sua senha só fica guardada se você deixar ligada a chave “Entrar sozinho quando a sessão cair”: aí o CPF e a senha ficam cifrados só no seu iPhone e só são enviados para a Ufac, para entrar de novo quando a sessão cair. Para apagar: Configurações › Esquecer senha salva, ou Sair da conta.</li>
-      <li>Seus dados acadêmicos e do RU ficam salvos só no seu iPhone.</li>
-      <li>Um repassador na internet leva os pedidos até a Ufac, porque o Safari não deixa o app ler os sites da Ufac direto. Ele não guarda nem registra o que passa.</li>
+      <li>Sua senha só fica guardada se você deixar ligada a chave “Entrar sozinho quando a sessão cair”: aí o CPF e a senha ficam cifrados só no seu celular e só são enviados para a Ufac, para entrar de novo quando a sessão cair. Para apagar: Configurações › Esquecer senha salva, ou Sair da conta.</li>
+      <li>Seus dados acadêmicos e do RU ficam salvos só no seu celular.</li>
+      <li>Um repassador na internet leva os pedidos até a Ufac, porque o navegador não deixa o app ler os sites da Ufac direto. Ele não guarda nem registra o que passa.</li>
       <li>Para as notificações, o repassador guarda só o endereço de entrega do aviso e os horários, sem nomes de disciplinas, notas ou cardápio.</li>
       <li>Sem anúncios e sem venda de dados. Só estatísticas anônimas de uso (curso, período, versão e áreas abertas, uma vez por dia), que dá para desligar nas Configurações.</li>
     </ul>
@@ -65,8 +65,8 @@
   </section>
 
   <section>
-    <h2>O que fica salvo no seu iPhone</h2>
-    <p>Para abrir rápido e funcionar sem internet, o app guarda no armazenamento do próprio navegador, só neste iPhone:</p>
+    <h2>O que fica salvo no seu celular</h2>
+    <p>Para abrir rápido e funcionar sem internet, o app guarda no armazenamento do próprio navegador, só neste celular:</p>
     <ul>
       <li>nome, curso, período, semestre e matrícula;</li>
       <li>horários, notas e faltas do semestre atual;</li>
@@ -76,20 +76,20 @@
       <li>no perfil de professor: turmas, horários e situação das chamadas (sem nomes de alunos);</li>
       <li>atividades do Classroom, se você conectar;</li>
       <li>a foto de perfil que você escolher e suas preferências, inclusive quais cartões aparecem na Início e em que ordem;</li>
-      <li>a carteira de estudante que você guardar (foto, PDF ou escaneada na hora). Ela fica só no iPhone: o app não a envia para a Ufac, para o repassador nem para ninguém. Só sai se você mesmo tocar em Compartilhar;</li>
+      <li>a carteira de estudante que você guardar (foto, PDF ou escaneada na hora). Ela fica só no celular: o app não a envia para a Ufac, para o repassador nem para ninguém. Só sai se você mesmo tocar em Compartilhar;</li>
       <li>a sessão da Ufac, <strong>cifrada</strong>: só o repassador consegue abri-la, e ele não guarda a chave junto com ela.</li>
     </ul>
-    <p>A capivara da Início usa o sensor de movimento do iPhone só para perceber quando você sacode o celular. O iPhone pergunta antes, no primeiro toque nela; a leitura fica no aparelho e não é guardada nem enviada. Dá para tirar a capivara em Configurações › Mostrar a capivara.</p>
-    <p>Tudo isso é apagado ao tocar em <strong>Sair da conta</strong>. Apagar o app da Tela de Início ou limpar os dados de sites no Safari também remove.</p>
+    <p>A capivara da Início usa o sensor de movimento do celular só para perceber quando você sacode o celular. O iPhone pergunta antes, no primeiro toque nela; o Android não pergunta. A leitura fica no aparelho e não é guardada nem enviada. Dá para tirar a capivara em Configurações › Mostrar a capivara.</p>
+    <p>Tudo isso é apagado ao tocar em <strong>Sair da conta</strong>. Limpar os dados do site no navegador também remove. No iPhone, apagar o app da Tela de Início remove; no Android, ao desinstalar, marque a opção de apagar também os dados do site.</p>
   </section>
 
   <section>
     <h2>O repassador (Cloudflare Worker)</h2>
-    <p>O Safari bloqueia a leitura das páginas da Ufac por outro site (regra de segurança chamada CORS). Por isso o app usa um pequeno programa na Cloudflare que apenas repassa os pedidos para <code>portal.ufac.br</code> e <code>sistemas.ufac.br/eticket</code> e devolve as respostas.</p>
+    <p>O navegador bloqueia a leitura das páginas da Ufac por outro site (regra de segurança chamada CORS). Por isso o app usa um pequeno programa na Cloudflare que apenas repassa os pedidos para <code>portal.ufac.br</code> e <code>sistemas.ufac.br/eticket</code> e devolve as respostas.</p>
     <ul>
       <li><strong>CPF e senha</strong> passam por ele só no momento do login, em conexão cifrada (HTTPS), e seguem direto para a Ufac. Não são gravados nem registrados.</li>
-      <li><strong>As páginas da Ufac</strong> (notas, horários, saldo, PDFs) passam por ele e chegam ao seu iPhone. Nada é copiado ou guardado no caminho.</li>
-      <li><strong>Os cookies de sessão da Ufac</strong> voltam ao iPhone cifrados (AES-256-GCM). O repassador decifra a cada pedido, usa e esquece.</li>
+      <li><strong>As páginas da Ufac</strong> (notas, horários, saldo, PDFs) passam por ele e chegam ao seu celular. Nada é copiado ou guardado no caminho.</li>
+      <li><strong>Os cookies de sessão da Ufac</strong> voltam ao celular cifrados (AES-256-GCM). O repassador decifra a cada pedido, usa e esquece.</li>
       <li>Os registros (logs) do repassador ficam <strong>desligados</strong>. Ele só aceita pedidos vindos do próprio app e só fala com os sites da Ufac.</li>
       <li>Como o repassador roda na infraestrutura da Cloudflare, ela trata dados técnicos da conexão (como o endereço IP) segundo a <a href="https://www.cloudflare.com/pt-br/privacypolicy/" rel="noopener">política dela</a>.</li>
     </ul>
@@ -100,9 +100,9 @@
     <h2>Notificações</h2>
     <p>Apps da web não têm Live Activities. No lugar delas, o MaisUfac manda notificações que você liga em Configurações › Notificações: próxima aula, refeição do RU e atividades do Classroom.</p>
     <ul>
-      <li>Para isso, o repassador guarda: o endereço de entrega criado pelo iPhone para o serviço de notificações da Apple, as chaves públicas dessa entrega e os <strong>horários</strong> dos avisos (dia da semana e hora, tipo do aviso e uma referência curta, como “1-1140” ou “almoco”).</li>
-      <li>Ele <strong>não</strong> guarda nome de disciplina, nota, cardápio, matrícula ou título de atividade. A notificação chega só com o tipo e a referência, e é o seu iPhone que escreve o texto com os dados que já tem.</li>
-      <li>A entrega é feita pelo serviço de notificações da Apple.</li>
+      <li>Para isso, o repassador guarda: o endereço de entrega criado pelo celular para o serviço de notificações do navegador, as chaves públicas dessa entrega e os <strong>horários</strong> dos avisos (dia da semana e hora, tipo do aviso e uma referência curta, como “1-1140” ou “almoco”).</li>
+      <li>Ele <strong>não</strong> guarda nome de disciplina, nota, cardápio, matrícula ou título de atividade. A notificação chega só com o tipo e a referência, e é o seu celular que escreve o texto com os dados que já tem.</li>
+      <li>A entrega é feita pelo serviço de notificações da Apple, no iPhone, ou do navegador, no Android (no Chrome, o do Google).</li>
       <li>Se você ligar o aviso de <strong>bolsa de monitoria</strong>, o repassador guarda só esse “sim” junto da inscrição. Para saber se saiu edital novo, ele consulta a lista pública da Prograd (<code>www3.ufac.br/prograd</code>, sem login e sem dado seu) no máximo a cada 6 horas e guarda apenas os endereços públicos dos editais já vistos. A notificação leva o título do edital, que é público.</li>
       <li>Ao desligar todos os avisos ou sair da conta, a inscrição é apagada. Sem uso, ela some sozinha em 60 dias.</li>
     </ul>
@@ -112,8 +112,8 @@
     <h2>Google Classroom (opcional)</h2>
     <ul>
       <li>Ao conectar, você entra na tela oficial do Google e autoriza só <strong>leitura</strong> das suas turmas e das suas atividades e prazos.</li>
-      <li>As turmas e atividades vão do Google <strong>direto</strong> para o seu iPhone, sem passar pelo repassador.</li>
-      <li>Você autoriza uma vez. Para não pedir login do Google toda hora, o repassador troca essa autorização com o Google e a devolve <strong>cifrada</strong>: ela fica só no seu iPhone, e o repassador não guarda nem registra nada.</li>
+      <li>As turmas e atividades vão do Google <strong>direto</strong> para o seu celular, sem passar pelo repassador.</li>
+      <li>Você autoriza uma vez. Para não pedir login do Google toda hora, o repassador troca essa autorização com o Google e a devolve <strong>cifrada</strong>: ela fica só no seu celular, e o repassador não guarda nem registra nada.</li>
       <li>O app não entrega, altera ou apaga nada no Classroom. Para tirar o acesso: Configurações › Desconectar o Classroom (ou em <a href="https://myaccount.google.com/permissions" rel="noopener">myaccount.google.com/permissions</a>). Sair da conta também desconecta.</li>
       <li>O uso da conta Google segue a <a href="https://policies.google.com/privacy?hl=pt-BR" rel="noopener">política do Google</a>.</li>
     </ul>
@@ -121,9 +121,9 @@
 
   <section>
     <h2>Estatísticas anônimas de uso</h2>
-    <p>Para sabermos quantas pessoas usam o MaisUfac e de quais cursos, o app manda ao servidor do projeto (o mesmo Cloudflare Worker do iPhone) no máximo <strong>um aviso por dia</strong>, quando você sai do app, e <strong>um aviso único</strong> depois do primeiro login. O aviso leva só:</p>
+    <p>Para sabermos quantas pessoas usam o MaisUfac e de quais cursos, o app manda ao servidor do projeto (o mesmo Cloudflare Worker do app da web) no máximo <strong>um aviso por dia</strong>, quando você sai do app, e <strong>um aviso único</strong> depois do primeiro login. O aviso leva só:</p>
     <ul>
-      <li>a plataforma (Android ou iPhone), a versão do app e o perfil (aluno ou professor);</li>
+      <li>a plataforma (Android, iPhone ou web no Android), a versão do app e o perfil (aluno ou professor);</li>
       <li>o curso e o período, como aparecem no Portal;</li>
       <li>quais áreas do app foram abertas no dia (por exemplo RU, QR, Notas), só sim ou não, sem o que havia nelas.</li>
     </ul>
@@ -134,9 +134,9 @@
   <section>
     <h2>O que o app nunca faz</h2>
     <ul>
-      <li>Não guarda sua senha fora do seu iPhone. Nele, só com a chave “Entrar sozinho” ligada, e cifrada (o Chaves do iCloud também pode guardar, se você quiser).</li>
+      <li>Não guarda sua senha fora do seu celular. Nele, só com a chave “Entrar sozinho” ligada, e cifrada (o gerenciador de senhas do celular, como o Chaves do iCloud ou o do Google, também pode guardar, se você quiser).</li>
       <li>Não envia CPF, matrícula, número do QR, notas ou cookies para terceiros.</li>
-      <li>Não faz pagamentos: a recarga do RU abre o site oficial do eTICKET no Safari.</li>
+      <li>Não faz pagamentos: a recarga do RU abre o site oficial do eTICKET no navegador.</li>
       <li>Não lança notas nem chamadas: no perfil de professor, isso abre o site oficial.</li>
       <li>Não usa anúncios nem ferramentas de métricas de terceiros.</li>
     </ul>
@@ -144,13 +144,13 @@
 
   <section>
     <h2>Seus direitos (LGPD)</h2>
-    <p>Como quase tudo fica no seu iPhone, você controla os dados: <strong>Sair da conta</strong> apaga tudo do aparelho e a inscrição de notificações no repassador. Para dúvidas, use <strong>Relatar um problema</strong>, em Configurações, ou escreva para <a href="mailto:MaisUfacApp@gmail.com">MaisUfacApp@gmail.com</a>.</p>
+    <p>Como quase tudo fica no seu celular, você controla os dados: <strong>Sair da conta</strong> apaga tudo do aparelho e a inscrição de notificações no repassador. Para dúvidas, use <strong>Relatar um problema</strong>, em Configurações, ou escreva para <a href="mailto:MaisUfacApp@gmail.com">MaisUfacApp@gmail.com</a>.</p>
   </section>
 
   <footer>App independente, feito por alunos. Não é um aplicativo oficial da Ufac.<br><a href="/" class="volta-app">Voltar ao MaisUfac</a></footer>
 </main>
 <script>
-  // Dentro do app instalado não há botão de voltar do Safari: o "Voltar" devolve à tela de onde veio.
+  // Dentro do app instalado não há botão de voltar do navegador: o "Voltar" devolve à tela de onde veio.
   if (doApp) {
     document.getElementById('voltar').hidden = false;
     document.querySelectorAll('#voltar, .volta-app').forEach(function (a) {

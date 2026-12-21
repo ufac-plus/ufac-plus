@@ -9,14 +9,14 @@ const TEXTOS = {
     pergunta: 'O que aconteceu?',
     exemplo: 'Ex.: toquei em Entrar no Portal, a senha está certa e voltou para a mesma tela.',
     dica: 'Não escreva sua senha aqui. Se puder, diga o que você tocou e o que apareceu.',
-    junto: 'Versão do app, do iOS e os últimos erros. Sem nome, CPF, matrícula, notas, saldo ou senha: números longos viram #.',
+    junto: 'Versão do app, do sistema e os últimos erros. Sem nome, CPF, matrícula, notas, saldo ou senha: números longos viram #.',
   },
   ideia: {
     titulo: 'Sugerir uma função',
     pergunta: 'Que função você quer no app?',
     exemplo: 'Ex.: avisar quando sair uma nota nova.',
     dica: 'Conte como você usaria. Não escreva senha, CPF nem matrícula.',
-    junto: 'Só a versão do app e do iOS.',
+    junto: 'Só a versão do app e do sistema.',
   },
 };
 
@@ -47,7 +47,7 @@ export default async function relatar(tela, { voltar, parametro, acoes }) {
           <pre class="registro-tecnico">${junto}</pre>
         </details>
       </section>
-      ${!email && !whatsapp && !podeCompartilhar ? faixa({ icone: 'alerta', titulo: 'Este iPhone não oferece um jeito de enviar daqui.', texto: 'Use "Copiar" e cole numa conversa com quem te passou o app.' }) : ''}
+      ${!email && !whatsapp && !podeCompartilhar ? faixa({ icone: 'alerta', titulo: 'Este celular não oferece um jeito de enviar daqui.', texto: 'Use "Copiar" e cole numa conversa com quem te passou o app.' }) : ''}
       ${whatsapp ? html`<button class="botao largo tocavel" data-acao="whatsapp">${ic('celular')} Enviar pelo WhatsApp</button>` : ''}
       ${email ? html`<button class="botao largo ${whatsapp ? 'claro' : ''} tocavel" data-acao="email">${ic('envelope')} Enviar por e-mail</button>` : ''}
       ${podeCompartilhar ? html`<button class="botao largo claro tocavel" data-acao="compartilhar">${ic('compartilhar')} Enviar por outro app</button>` : ''}

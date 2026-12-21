@@ -1,6 +1,7 @@
 // Monta o texto do "Relatar um problema": aparelho, estado do app e o registro de eventos, sem dados da pessoa.
 import { ler } from './armazenamento.js';
 import { CONTATO_EMAIL, CONTATO_WHATSAPP, VERSAO } from './config.js';
+import { descreverAparelho, ehAndroid } from './plataforma.js';
 import { lerRegistro } from './registro.js';
 
 const LIMITE = 5500; // o link de e-mail/WhatsApp fica longo demais acima disso
@@ -19,7 +20,7 @@ function linhaDoEvento({ em, tipo, ...resto }) {
 }
 
 export async function textoTecnico(tela = '') {
-  const ios = /OS (\d+[._]\d+)/.exec(navigator.userAgent)?.[1]?.replace('_', '.') ?? 'desconhecido';
+  const aparelho = await descreverAparelho();
   const [perfil, expirados, idInterno, registro, ...caches] = await Promise.all([
     ler('perfil'), ler('expirados'), ler('idInterno'), lerRegistro(),
     ...['identificacao', 'ru', 'cardapio', 'horarios', 'notas', 'historico'].map((k) => ler(k)),
@@ -27,7 +28,7 @@ export async function textoTecnico(tela = '') {
   const nomes = ['identificação', 'saldo', 'cardápio', 'horários', 'notas', 'histórico'];
   const salvos = nomes.map((n, i) => `${n} ${caches[i]?.lidoEm ? hora(caches[i].lidoEm) : 'não'}`).join(', ');
   const cabeca = [
-    `MaisUfac ${VERSAO} (iPhone/PWA) · iOS ${ios} · ${navigator.standalone ? 'instalado' : 'no Safari'} · ${navigator.onLine ? 'online' : 'offline'}`,
+    `MaisUfac ${VERSAO} ${aparelho} · ${navigator.onLine ? 'online' : 'offline'}`,
     `Perfil: ${perfil ?? 'nenhum'} · Tela: ${tela || '-'} · Sessão vencida: ${(expirados ?? []).join(', ') || 'nenhuma'} · Número interno lido: ${idInterno ? 'sim' : 'não'}`,
     `Dados salvos: ${salvos}`,
     'Eventos (mais recentes no fim):',
@@ -54,7 +55,7 @@ export const montarRelato = (descricao, tecnico, tipo = 'problema') =>
 export const canais = () => ({ email: !!CONTATO_EMAIL, whatsapp: !!CONTATO_WHATSAPP, compartilhar: typeof navigator.share === 'function' });
 
 export const linkEmail = (texto, tipo = 'problema') =>
-  `mailto:${CONTATO_EMAIL}?subject=${encodeURIComponent(`MaisUfac iPhone ${VERSAO}: ${tipo === 'ideia' ? 'sugestão de função' : 'problema'}`)}&body=${encodeURIComponent(texto)}`;
+  `mailto:${CONTATO_EMAIL}?subject=${encodeURIComponent(`MaisUfac ${ehAndroid() ? 'Web Android' : 'iPhone'} ${VERSAO}: ${tipo === 'ideia' ? 'sugestão de função' : 'problema'}`)}&body=${encodeURIComponent(texto)}`;
 
 export function abrirEmail(texto, tipo) {
   location.href = linkEmail(texto, tipo);
@@ -64,7 +65,7 @@ export function abrirWhatsapp(texto) {
   location.href = `https://wa.me/${CONTATO_WHATSAPP.replace(/\D/g, '')}?text=${encodeURIComponent(texto)}`;
 }
 
-/** Folha de compartilhar do iPhone (WhatsApp, Mensagens, Telegram...). Devolve false se a pessoa cancelou. */
+/** Folha de compartilhar do celular (WhatsApp, Mensagens, Telegram...). Devolve false se a pessoa cancelou. */
 export async function compartilhar(texto) {
   try {
     await navigator.share({ title: 'MaisUfac: problema', text: texto });

@@ -71,7 +71,7 @@ function folhaAnotar(d, semestre, aulas, aoMudar) {
         <span class="cresce">${formatarDataCurta(deDataISO(a.data))}</span><span class="apoio">${rotuloFaltas(a.quantidade)}</span>
         <button class="botao-redondo claro tocavel" data-f="remover" data-data="${a.data}" aria-label="Apagar a falta de ${formatarDataCurta(deDataISO(a.data))}">${ic('fechar')}</button>
       </div>`)}</div>`
-    : html`<p class="apoio" style="margin-top:16px">Use quando o professor faz a chamada no papel e só lança no portal no fim do semestre. Fica só neste iPhone.</p>`);
+    : html`<p class="apoio" style="margin-top:16px">Use quando o professor faz a chamada no papel e só lança no portal no fim do semestre. Fica só neste celular.</p>`);
 
   const { folha, fechar } = abrirFolha(html`
     <h2>Anotar falta</h2>

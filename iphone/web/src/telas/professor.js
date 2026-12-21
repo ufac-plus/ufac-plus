@@ -3,6 +3,7 @@
 import { ler } from '../lib/armazenamento.js';
 import { atualizarProfessor } from '../lib/dados.js';
 import { oficial } from '../lib/config.js';
+import { noNavegador } from '../lib/plataforma.js';
 import { primeiroNome, proximaAula } from '../lib/dominio/academico.js';
 import { avisoFeriado } from '../lib/dominio/feriados.js';
 import { DIAS, deDataISO, formatarData, formatarHoraMin, formatarPercentual, rotuloAtualizado } from '../lib/dominio/formatos.js';
@@ -137,6 +138,6 @@ export async function turma(tela, { parametro, voltar, acoes }) {
     </section>
     ${d?.modeloNotas.length ? html`<section class="cartao"><h2>Avaliações</h2>${d.modeloNotas.map((g) => html`<div style="margin-bottom:8px"><div class="forte">${g.rotulo}${g.peso ? ` · peso ${formatarPercentual(g.peso)}` : ''}</div>${g.avaliacoes.map((a) => html`<div class="apoio">${a.nome} (${a.codigo})${a.peso ? ` · ${formatarPercentual(a.peso)}` : ''}</div>`)}</div>`)}</section>` : ''}
     ${d?.docentes.length ? html`<section class="cartao"><h2>Docentes</h2>${d.docentes.map(([nome, papel]) => html`<div class="linha" style="padding:4px 0"><span class="cresce">${nome}</span><span class="apoio">${papel}</span></div>`)}</section>` : ''}
-    ${notaRodape('Agenda, chamada e notas abrem no site oficial (Safari), onde o portal pede login.')}
+    ${notaRodape(`Agenda, chamada e notas abrem no site oficial, ${noNavegador()}, onde o portal pede login.`)}
   </div>`);
 }

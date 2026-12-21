@@ -1,7 +1,8 @@
 // Notificações (no lugar das Live Activities). O Worker recebe só a inscrição e os horários;
-// o texto de cada aviso é montado no próprio iPhone pelo service worker.
+// o texto de cada aviso é montado no próprio celular pelo service worker.
 import { ler } from './armazenamento.js';
 import { WORKER_URL } from './config.js';
+import { ehAndroid, ehIphone, instalado } from './plataforma.js';
 import { aulaValeNoDia } from './dominio/academico.js';
 import { atividadesDaSemana, planejarAvisos } from './dominio/classroom.js';
 import { dataISO } from './dominio/formatos.js';
@@ -14,7 +15,13 @@ const SEMANA = 7 * 1440;
 export const ANTECEDENCIA_MIN = 15;
 
 export const suportaPush = () => typeof window !== 'undefined' && 'PushManager' in window && 'serviceWorker' in navigator && 'Notification' in window;
-export const instalado = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+/** O iPhone só manda push para o app instalado; no Android, o Chrome manda também sem instalar. */
+export const podeNotificar = () => suportaPush() && (instalado() || ehAndroid());
+
+function comoLiberar() {
+  if (!ehAndroid()) return 'Libere em Ajustes › Notificações › MaisUfac.';
+  return instalado() ? 'Libere em Configurações do Android › Apps › MaisUfac › Notificações.' : 'Libere no navegador, em Configurações do site › Notificações.';
+}
 
 export const PREFS_PADRAO = { tema: 'sistema', feriados: true, calendario: true, saldoBaixo: true, novidadesNotas: true, capivara: true, avisos: { aulas: false, refeicoes: [], classroom: false, monitoria: false } };
 export async function lerPrefs() {
@@ -112,9 +119,9 @@ async function inscricaoAtual(criar) {
 
 /** Pede a permissão (precisa de um toque da pessoa) e inscreve. */
 export async function ativarPush() {
-  if (!suportaPush()) throw new Error('Este navegador não recebe notificações. No iPhone, instale o app na Tela de Início.');
+  if (!suportaPush()) throw new Error(`Este navegador não recebe notificações. ${ehIphone() ? 'Instale o app na Tela de Início.' : 'Abra o MaisUfac no Chrome.'}`);
   const permissao = await Notification.requestPermission();
-  if (permissao !== 'granted') throw new Error('As notificações estão bloqueadas. Libere em Ajustes › Notificações › MaisUfac.');
+  if (permissao !== 'granted') throw new Error(`As notificações estão bloqueadas. ${comoLiberar()}`);
   // Sem rede, o Safari diz só "Load failed": a pessoa lê a frase do app.
   const ok = await inscricaoAtual(true).then(() => sincronizarAgenda(), () => false);
   if (!ok) throw new Error('Não consegui ligar o aviso agora. Tente de novo.');

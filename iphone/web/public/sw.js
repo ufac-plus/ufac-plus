@@ -1,5 +1,5 @@
 // Service worker do MaisUfac: abre offline (inclusive o QR do RU) e monta as notificações.
-// O push chega só com { t: tipo, r: referência }; o texto sai dos dados já salvos neste iPhone.
+// O push chega só com { t: tipo, r: referência }; o texto sai dos dados já salvos neste celular.
 const CACHE = 'ufacplus-app';
 
 self.addEventListener('install', (e) => {
@@ -24,17 +24,20 @@ self.addEventListener('activate', (e) => {
   );
 });
 
+// ignoreVary: o Chrome descarta o arquivo guardado se o servidor mandar "Vary: Origin" (o Safari não liga).
+const doCache = (pedido) => caches.match(pedido, { ignoreVary: true });
+
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return; // Worker e Google passam direto
   if (e.request.mode === 'navigate') {
     // Página: tenta a rede (versão nova) e cai no cache sem internet.
     e.respondWith(
-      fetch(e.request).catch(async () => (await caches.match(e.request)) ?? (await caches.match('/'))),
+      fetch(e.request).catch(async () => (await doCache(e.request)) ?? (await doCache('/'))),
     );
     return;
   }
-  e.respondWith((async () => (await caches.match(e.request)) ?? fetch(e.request))());
+  e.respondWith((async () => (await doCache(e.request)) ?? fetch(e.request))());
 });
 
 // ---------- Notificações ----------

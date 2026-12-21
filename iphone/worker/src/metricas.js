@@ -1,11 +1,12 @@
-// Métricas anônimas de uso (issue #25), do Android e do iPhone.
+// Métricas anônimas de uso (issue #25), do Android (APK e web) e do iPhone.
 // O app manda no máximo um aviso 'dia' por dia e um aviso 'login' por instalação. Aqui cada aviso
 // vira só +1 em contadores do dia (tabela contagem, banco D1 METRICAS). Nada identifica a pessoa:
 // sem ID, sem IP, sem horário. Curso e período só são cruzados entre si, nunca com outro campo.
 import { dentroDoLimite, respostaMuitosPedidos } from './limite.js';
 
 const TIPOS = ['dia', 'login'];
-const PLATAFORMAS = ['android', 'iphone'];
+// 'android' é o APK; 'android-web' é o app da web aberto num Android.
+const PLATAFORMAS = ['android', 'iphone', 'android-web'];
 const PERFIS = ['aluno', 'professor'];
 export const AREAS = ['inicio', 'horarios', 'notas', 'biblioteca', 'ru', 'qr', 'recarga', 'historico', 'relatorios', 'classroom', 'editais', 'mapa', 'turmas'];
 const DIMENSOES = ['total', 'plataforma', 'versao', 'perfil', 'curso', 'curso_periodo', 'area'];

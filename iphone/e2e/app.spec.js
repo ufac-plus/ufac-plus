@@ -494,7 +494,7 @@ test('páginas de instalação e privacidade', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Adicionar à Tela de Início' })).toBeVisible();
   await print(page, '11-instalar', { fullPage: true });
   await page.goto('/privacidade/');
-  await expect(page.getByRole('heading', { name: 'Privacidade do MaisUfac no iPhone' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Privacidade do MaisUfac na web' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'O repassador (Cloudflare Worker)' })).toBeVisible();
 });
 
@@ -928,7 +928,7 @@ test('carteira de estudante: escolher foto, ver em tela cheia, trocar por PDF e 
   await entrar(page);
   await page.getByRole('button', { name: 'Adicionar carteira de estudante' }).click();
   await expect(page.getByRole('heading', { name: 'Carteira de estudante' })).toBeVisible();
-  await expect(page.getByText('Fica só neste iPhone').first()).toBeVisible();
+  await expect(page.getByText('Fica só neste celular').first()).toBeVisible();
   // Escanear abre a câmera direto; "Escolher arquivo" aceita PDF (o scanner do app Arquivos salva em PDF).
   await expect(page.locator('input[data-origem="camera"]')).toHaveAttribute('capture', 'environment');
   await expect(page.locator('input[data-origem="arquivo"]')).toHaveAttribute('accept', /application\/pdf/);

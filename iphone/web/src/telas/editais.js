@@ -3,9 +3,10 @@
 import { editaisGuardados, ehEditalMonitoria, enderecoPasta, FONTES, infoHorasComplementares, lerEditaisDe, rotuloDatas, semEditaisNoFiltro } from '../lib/editais.js';
 import { rotuloAtualizado } from '../lib/dominio/formatos.js';
 import { gravar } from '../lib/armazenamento.js';
-import { aplicarAviso, instalado, lerPrefs, suportaPush } from '../lib/push.js';
+import { instalado, noNavegador } from '../lib/plataforma.js';
+import { aplicarAviso, lerPrefs, podeNotificar } from '../lib/push.js';
 import { avisar, botaoRedondo, cabecalho, esqueleto, faixa, html, ic, item, marcarSegmento, montar, notaRodape, puxarParaAtualizar, remontar, segmentos, vazio } from '../ui/componentes.js';
-import { faixaFalha, fraseDeFalha } from './comum.js';
+import { faixaFalha, fraseDeFalha, textoSemPush } from './comum.js';
 
 const contagem = (n, ano) => `${n === 1 ? '1 edital' : `${n} editais`} de ${ano}`;
 const NOTA_HORAS = 'Estimativa pela categoria do edital. Confira a carga no PDF e quanto o seu curso aproveita, no PPC.';
@@ -30,7 +31,7 @@ export default async function editais(tela, { voltar, parametro, acoes }) {
     ${segmentos(Object.entries(FONTES).map(([id, f]) => ({ id, nome: f.nome })), fonte, 'fonte', 'Pró-reitoria')}
     <div class="filtros-editais" role="group" aria-label="Filtros"></div>
     <div class="lista-editais pilha"></div>
-    ${notaRodape('Lista pública do site da Ufac: não usa seu login. Os editais e resultados abrem no Safari.')}
+    ${notaRodape(`Lista pública do site da Ufac: não usa seu login. Os editais e resultados abrem ${noNavegador()}.`)}
   </div>`);
   const area = tela.querySelector('.lista-editais');
   const filtros = tela.querySelector('.filtros-editais');
@@ -44,13 +45,13 @@ export default async function editais(tela, { voltar, parametro, acoes }) {
   /** Aviso de bolsa de monitoria (só na Prograd): interruptor, ou o convite para instalar o app. */
   function cartaoAvisoMonitoria() {
     if (fonte !== 'prograd') return '';
-    const pushOk = suportaPush() && instalado();
+    const pushOk = podeNotificar();
     if (!pushOk) {
-      return html`<section class="cartao">${faixa({ icone: 'sino', titulo: 'Avise-me quando abrir bolsa de monitoria', texto: 'O iPhone só manda notificações para apps instalados na Tela de Início (iOS 16.4 ou mais novo).' })}
+      return html`<section class="cartao">${faixa({ icone: 'sino', titulo: 'Avise-me quando abrir bolsa de monitoria', texto: textoSemPush() })}
         ${!instalado() ? html`<a class="botao claro largo tocavel" style="margin-top:10px" href="/instalar/">Como instalar</a>` : ''}</section>`;
     }
     return html`<section class="cartao lista"><label class="item" style="cursor:pointer">
-      <span class="cresce"><span class="titulo">Avisar quando abrir bolsa de monitoria</span><span class="apoio sub">Uma notificação neste iPhone quando sair edital novo de monitoria na Prograd.</span></span>
+      <span class="cresce"><span class="titulo">Avisar quando abrir bolsa de monitoria</span><span class="apoio sub">Uma notificação neste celular quando sair edital novo de monitoria na Prograd.</span></span>
       <input type="checkbox" class="interruptor" role="switch" aria-label="Avisar quando abrir bolsa de monitoria" data-chave="monitoria" ${avisoMonitoria ? html`checked` : ''}>
     </label></section>`;
   }

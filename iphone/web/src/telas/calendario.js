@@ -1,6 +1,7 @@
 // Calendário acadêmico da graduação (issue #16), da lista local conferida no PDF oficial.
 // Porte de android/lib/screens/calendario.dart: só os semestres que ainda não acabaram.
 import { CONFERIDO_CALENDARIO, FONTE_CALENDARIO, periodoCurto, semestreAtual, semestresVisiveis, URL_CALENDARIO } from '../lib/dominio/calendario.js';
+import { noNavegador } from '../lib/plataforma.js';
 import { botaoRedondo, cabecalho, html, ic, item, montar, notaRodape } from '../ui/componentes.js';
 
 function linhaEtapa(e, hoje) {
@@ -23,7 +24,7 @@ export default async function calendario(tela, { voltar, acoes }, agora = new Da
       ${s.etapas.map((e) => linhaEtapa(e, hoje))}
     </section>`)}
     ${notaRodape(`Fonte: ${FONTE_CALENDARIO}. Conferido em ${CONFERIDO_CALENDARIO}. Se a Ufac mudar alguma data, vale o calendário oficial.`)}
-    <section class="cartao lista">${item({ icone: 'relatorios', titulo: 'Abrir o PDF oficial', sub: 'Site da Ufac · abre no Safari', href: URL_CALENDARIO })}</section>
+    <section class="cartao lista">${item({ icone: 'relatorios', titulo: 'Abrir o PDF oficial', sub: `Site da Ufac · abre ${noNavegador()}`, href: URL_CALENDARIO })}</section>
   </div>`);
   acoes.voltar = voltar;
 }

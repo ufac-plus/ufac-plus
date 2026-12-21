@@ -4,6 +4,7 @@
 // Nunca: nome, CPF, matrícula, QR, senha, cookies, notas, faltas, saldo, foto ou qualquer ID.
 // O Worker só soma contadores por dia (worker/src/metricas.js).
 import { WORKER_URL } from './config.js';
+import { plataformaDasMetricas } from './plataforma.js';
 
 /** Mesma lista do Worker; outra área é ignorada. */
 export const AREAS = new Set(['inicio', 'horarios', 'notas', 'biblioteca', 'ru', 'qr', 'recarga', 'historico', 'relatorios', 'classroom', 'editais', 'mapa', 'turmas']);
@@ -18,7 +19,7 @@ const AVISO_VISTO = 'metricas_aviso_visto';
 const texto = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 
 export function montarAviso(tipo, { versao, perfil, curso, periodo } = {}, areas = new Set()) {
-  const aviso = { tipo, plataforma: 'iphone', versao, perfil };
+  const aviso = { tipo, plataforma: plataformaDasMetricas(), versao, perfil };
   if (texto(curso)) aviso.curso = texto(curso);
   if (texto(String(periodo ?? ''))) aviso.periodo = texto(String(periodo));
   if (tipo === 'dia') aviso.areas = [...areas].sort();

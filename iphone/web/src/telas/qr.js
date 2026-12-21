@@ -4,6 +4,7 @@ import { ler } from '../lib/armazenamento.js';
 import { metricas } from '../lib/metricas.js';
 import { formatarMoeda, mascararNumero } from '../lib/dominio/formatos.js';
 import { html, ic, montar, cru, vibrarLeve } from '../ui/componentes.js';
+import { ligarVoltar } from '../ui/voltar.js';
 import { soletrar } from './comum.js';
 
 export function svgDoQr(numero) {
@@ -44,7 +45,7 @@ export async function abrirQr() {
             <div class="numero" aria-hidden="true">${mostrar ? ru.numeroQr : mascararNumero(ru.numeroQr)}</div>
           </div>
           <div class="oculto-leitor" aria-live="polite">${mostrar ? `Número: ${soletrar(ru.numeroQr)}` : ''}</div>`
-        : html`<div class="cartao vazio"><div class="titulo">Ainda não li seu QR</div><div>Abra a aba RU com internet uma vez para salvar o QR neste iPhone.</div></div>`}
+        : html`<div class="cartao vazio"><div class="titulo">Ainda não li seu QR</div><div>Abra a aba RU com internet uma vez para salvar o QR neste celular.</div></div>`}
       <div class="linha" style="margin-top:18px;flex-wrap:wrap;justify-content:center">
         ${ru ? html`<span class="selo neutro">${ic('dinheiro')} Saldo ${formatarMoeda(ru.saldo)}</span>` : ''}
         <span class="selo verde">${ic('check')} Funciona offline</span>
@@ -54,6 +55,7 @@ export async function abrirQr() {
 
   const fundo = [...document.body.children];
   const fechar = () => {
+    soltar();
     document.removeEventListener('keydown', aoTeclar);
     trava?.release().catch(() => {});
     fundo.forEach((el) => (el.inert = false));
@@ -64,6 +66,8 @@ export async function abrirQr() {
     if (antes?.isConnected) antes.focus({ preventScroll: true });
   };
   const aoTeclar = (e) => e.key === 'Escape' && fechar();
+
+  const soltar = ligarVoltar(fechar, { aoNavegar: fechar });
 
   desenhar();
   tela.addEventListener('click', (e) => {

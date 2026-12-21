@@ -378,6 +378,7 @@ h1{font-size:24px;font-weight:800;letter-spacing:-.02em;margin:0}
 .amostra{width:10px;height:10px;border-radius:3px;display:inline-block}
 .amostra.azul{background:var(--barra)}
 .amostra.ambar{background:var(--accent)}
+.amostra.verde{background:var(--verde)}
 .amostra.sec{background:var(--barraSec)}
 .amostra.linha-mm{width:14px;height:3px;border-radius:2px;background:var(--accent)}
 
@@ -491,7 +492,7 @@ const numerosDoPainel = ${numerosDoPainel.toString()};
 const agruparCursosEPeriodos = ${agruparCursosEPeriodos.toString()};
 const agruparAreasPorEixo = ${agruparAreasPorEixo.toString()};
 const CHAVE = 'ufacplus_metricas_senha';
-const PLATAFORMAS = { android: 'Android', iphone: 'iPhone (Web App)' };
+const PLATAFORMAS = { android: 'Android (APK)', iphone: 'iPhone (Web App)', 'android-web': 'Android (Web App)' };
 const PERFIS = { aluno: 'Alunos', professor: 'Professores' };
 let dias = 30;
 let modoAcademico = 'login';
@@ -898,7 +899,7 @@ function blocoSegmento(titulo, mapa, rotulos, classesCores) {
   const leg = el('div', 'comp-legenda');
   segs.forEach((s) => {
     const item = el('span', 'leg-item');
-    const dot = el('i', 'amostra ' + (s.classe === 'svg-seg-1' ? 'azul' : s.classe === 'svg-seg-4' ? 'ambar' : 'sec'));
+    const dot = el('i', 'amostra ' + (s.classe === 'svg-seg-1' ? 'azul' : s.classe === 'svg-seg-4' ? 'ambar' : s.classe === 'svg-seg-5' ? 'verde' : 'sec'));
     item.append(dot, document.createTextNode(s.nome + ': ' + num(s.valor) + ' (' + num((s.valor / total) * 100, 1) + '%)'));
     leg.append(item);
   });
@@ -1021,7 +1022,7 @@ function desenhar(resumo) {
   cardCom.append(
     el('h3', null, 'Composição da comunidade'),
     el('div', 'nota', 'Base instalada desde o início (' + num(n.totalLogins) + ' logins).'),
-    blocoSegmento('Plataforma (Android vs. iPhone)', l.plataforma, PLATAFORMAS, ['svg-seg-1', 'svg-seg-4']),
+    blocoSegmento('Plataforma (APK, iPhone e Android web)', l.plataforma, PLATAFORMAS, ['svg-seg-1', 'svg-seg-4', 'svg-seg-5']),
     blocoSegmento('Vínculo com a UFAC', l.perfil, PERFIS, ['svg-seg-1', 'svg-seg-4']),
   );
 

@@ -2,15 +2,18 @@
 import { apagarCarteira, ErroCarteira, guardarCarteira, urlDaCarteira } from '../lib/carteira.js';
 
 export { urlDaCarteira };
+import { ehAndroid } from '../lib/plataforma.js';
+import { ligarVoltar } from '../ui/voltar.js';
+import { quadroDoPdf } from './comum.js';
 import { avisar, botaoRedondo, cabecalho, confirmar, html, ic, montar, notaRodape, remontar, vibrarLeve } from '../ui/componentes.js';
 
 const NOME = 'Carteira de estudante';
 const ALT = 'Sua carteira de estudante';
 
-/** Folha de compartilhar do iPhone (a pessoa decide para onde vai). */
+/** Folha de compartilhar do celular (a pessoa decide para onde vai). */
 async function compartilhar(blob, pdf) {
   const arquivo = new File([blob], pdf ? 'carteira-de-estudante.pdf' : 'carteira-de-estudante.jpg', { type: blob.type });
-  if (!navigator.canShare?.({ files: [arquivo] })) return avisar('O iPhone não deixou compartilhar agora.');
+  if (!navigator.canShare?.({ files: [arquivo] })) return avisar('O celular não deixou compartilhar agora.');
   try {
     await navigator.share({ files: [arquivo] });
   } catch {
@@ -38,7 +41,7 @@ export async function mostrarCarteira() {
       <button class="botao-redondo vidro tocavel" data-c="compartilhar" aria-label="Compartilhar ou salvar">${ic('compartilhar')}</button>
     </div>
     ${c.pdf
-      ? html`<iframe src="${c.url}" title="${ALT}"></iframe>`
+      ? quadroDoPdf(c.url, ALT, 'carteira-de-estudante.pdf')
       : html`<div class="carteira-imagem"><img src="${c.url}" alt="${ALT}"></div>`}`);
   let trava;
   let fechada = false;
@@ -49,12 +52,14 @@ export async function mostrarCarteira() {
   const fechar = () => {
     if (fechada) return;
     fechada = true;
+    soltar();
     fundo.forEach((el) => (el.inert = false));
     soltarTrava();
     tela.classList.add('saindo');
     setTimeout(() => tela.remove(), 260);
     if (antes?.isConnected) antes.focus({ preventScroll: true });
   };
+  const soltar = ligarVoltar(fechar, { aoNavegar: fechar });
   tela.addEventListener('click', (e) => {
     const acao = e.target.closest('[data-c]')?.dataset.c;
     if (acao === 'fechar') fechar();
@@ -86,13 +91,13 @@ export default async function carteira(tela, { voltar, acoes }) {
   async function desenhar() {
     const c = await urlDaCarteira();
     return html`
-      ${cabecalho({ titulo: NOME, sub: 'Fica só neste iPhone', acoes: botaoRedondo('voltar', 'Voltar', 'voltar') })}
+      ${cabecalho({ titulo: NOME, sub: 'Fica só neste celular', acoes: botaoRedondo('voltar', 'Voltar', 'voltar') })}
       ${c
         ? html`<section class="cartao" aria-label="Carteira guardada">
             <div class="linha" style="margin-bottom:12px"><span class="selo verde">${ic('check')} ${c.pdf ? 'PDF guardado' : 'Carteira guardada'}</span></div>
             ${c.pdf
               ? html`<div class="carteira-pdf">${ic('relatorios')}<span>PDF da carteira</span></div>
-                <div class="apoio" style="margin-top:8px">Frente e verso em PDF? Se só a primeira página aparecer, toque em Compartilhar e abra no Arquivos. Uma foto de cada lado mostra direto.</div>`
+                <div class="apoio" style="margin-top:8px">${ehAndroid() ? 'O Android abre o PDF em outro app. Uma foto da carteira aparece direto aqui.' : 'Frente e verso em PDF? Se só a primeira página aparecer, toque em Compartilhar e abra no Arquivos. Uma foto de cada lado mostra direto.'}</div>`
               : html`<button class="carteira-miniatura tocavel" data-acao="mostrar" aria-label="Mostrar em tela cheia"><img src="${c.url}" alt="${ALT}"></button>`}
             <div class="pilha" style="gap:10px;margin-top:14px">
               <button class="botao largo tocavel" data-acao="mostrar">${ic('olho')} Mostrar em tela cheia</button>
@@ -109,8 +114,10 @@ export default async function carteira(tela, { voltar, acoes }) {
             <span class="icone">${ic(o.icone)}</span><span class="cresce titulo">${o.rotulo}</span><span class="seta">${ic('seta')}</span>
           </button>`)}
       </section>
-      ${notaRodape('Para o scanner do iPhone, que recorta e endireita sozinho: no app Arquivos, toque em ⋯ › Digitalizar Documentos, salve e use “Escolher arquivo”.')}
-      ${notaRodape('A carteira não sai do iPhone: o app não envia para a Ufac, para o Worker nem para ninguém. “Sair da conta” apaga.')}`;
+      ${notaRodape(ehAndroid()
+        ? 'Para recortar e endireitar sozinho: no app Google Drive, use a opção Digitalizar, salve e use “Escolher arquivo”.'
+        : 'Para o scanner do iPhone, que recorta e endireita sozinho: no app Arquivos, toque em ⋯ › Digitalizar Documentos, salve e use “Escolher arquivo”.')}
+      ${notaRodape('A carteira não sai do celular: o app não envia para a Ufac, para o Worker nem para ninguém. “Sair da conta” apaga.')}`;
   }
 
   montar(tela, html`<div class="pilha entra">${await desenhar()}</div>
@@ -129,7 +136,7 @@ export default async function carteira(tela, { voltar, acoes }) {
       try {
         await guardarCarteira(arquivo);
         vibrarLeve();
-        avisar('Carteira guardada neste iPhone', { ok: true });
+        avisar('Carteira guardada neste celular', { ok: true });
       } catch (e) {
         avisar(e instanceof ErroCarteira ? e.message : 'Não consegui guardar a carteira agora. Tente de novo.');
       } finally {
@@ -146,7 +153,7 @@ export default async function carteira(tela, { voltar, acoes }) {
   acoes.escolher = (el) => tela.querySelector(`.entradas-carteira input[data-origem="${el.dataset.origem}"]`)?.click();
   acoes.mostrar = () => mostrarCarteira();
   acoes.apagar = async () => {
-    const ok = await confirmar({ titulo: 'Apagar a carteira?', texto: 'Ela sai deste iPhone. Dá para guardar de novo quando quiser.', sim: 'Apagar', perigo: true });
+    const ok = await confirmar({ titulo: 'Apagar a carteira?', texto: 'Ela sai deste celular. Dá para guardar de novo quando quiser.', sim: 'Apagar', perigo: true });
     if (!ok) return;
     await apagarCarteira();
     avisar('Carteira apagada', { ok: true });

@@ -49,7 +49,7 @@ export default async function personalizar(tela, { voltar, acoes }) {
           </section>`
         : ''}
       <button class="botao largo claro tocavel" data-acao="restaurar" ${igualAoPadrao ? 'disabled' : ''}>${ic('atualizar')} Restaurar o padrão</button>
-      ${notaRodape('Fica só neste iPhone. O que sair da Início continua no Menu.')}`;
+      ${notaRodape('Fica só neste celular. O que sair da Início continua no Menu.')}`;
   }
 
   montar(tela, html`<div class="pilha entra">${desenhar()}</div>`);

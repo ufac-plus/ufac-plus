@@ -92,6 +92,10 @@ h2[tabindex='-1']:focus {
   --inset-baixo: max(var(--inset-piso, 0px), calc(env(safe-area-inset-bottom) - var(--falta, 0px)));
   --abas-baixo: max(12px, calc(var(--inset-baixo) - 14px));
 }
+/* Android: a faixa de baixo tem os três botões (ou a barrinha de gestos). A barra do app fica inteira acima dela. */
+:root[data-so='android'] {
+  --abas-baixo: calc(var(--inset-baixo) + 12px);
+}
 #app {
   position: fixed;
   inset: 0;
@@ -1236,6 +1240,21 @@ button.linha {
   border: 0;
   background: #fff;
   padding-bottom: var(--inset-baixo);
+}
+
+/* Android: o navegador não mostra PDF dentro da página; no lugar do quadro, o botão de baixar. */
+.pdf-sem-visor {
+  margin: auto var(--margem);
+  padding: var(--esp-6);
+  border-radius: 24px;
+  background: var(--surface);
+  color: var(--text);
+  text-align: center;
+}
+.pdf-sem-visor > svg {
+  width: 40px;
+  height: 40px;
+  margin: 0 auto;
 }
 
 /* ---------- Boas-vindas ---------- */
