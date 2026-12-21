@@ -121,18 +121,18 @@ Se a conta da Ufac mostrar "Acesso bloqueado" pela instituição, a Ufac bloquei
 
 ## Bugs e features: GitHub Issues
 
-A lista única de bugs e features do MaisUfac (Android e iPhone) fica nas Issues de `ufac-plus/ufac-plus` (o mesmo repositório do código e das Releases). Etiquetas: `tipo:bug`/`tipo:feature`, `plataforma:android`/`plataforma:iphone`, `resolvido:android`/`resolvido:iphone` (feito numa plataforma só) e `prioridade:alta`.
+A lista única de bugs e features do MaisUfac (app Android e web app) fica nas Issues de `ufac-plus/ufac-plus` (o mesmo repositório do código e das Releases). Etiquetas: `tipo:bug`/`tipo:feature`, `plataforma:android`/`plataforma:web`, `resolvido:android`/`resolvido:web` (feito numa plataforma só) e `prioridade:alta`. `plataforma:web` é este PWA, no iPhone e no Android; `plataforma:android` é o app nativo (APK).
 
 **Ao começar a mexer no PWA, a IA roda:**
 ```bash
-gh issue list --repo ufac-plus/ufac-plus --label plataforma:iphone
+gh issue list --repo ufac-plus/ufac-plus --label plataforma:web
 ```
 e lê a issue antes de mexer no assunto (`gh issue view <n> --repo ufac-plus/ufac-plus`).
 
-**Ao resolver algo no iPhone:**
-1. Comentar com o commit: `gh issue comment <n> --repo ufac-plus/ufac-plus --body "Resolvido no iPhone em <commit>: <resumo>"`.
-2. Se a issue também tem `plataforma:android`, só pôr a etiqueta e deixar aberta: `gh issue edit <n> --repo ufac-plus/ufac-plus --add-label resolvido:iphone`. Fecha quando as duas plataformas estiverem resolvidas.
-3. Se é só do iPhone (ou o Android já tem `resolvido:android`): `gh issue close <n> --repo ufac-plus/ufac-plus`.
+**Ao resolver algo no web app:**
+1. Comentar com o commit: `gh issue comment <n> --repo ufac-plus/ufac-plus --body "Resolvido no web app em <commit>: <resumo>"`.
+2. Se a issue também tem `plataforma:android`, só pôr a etiqueta e deixar aberta: `gh issue edit <n> --repo ufac-plus/ufac-plus --add-label resolvido:web`. Fecha quando as duas plataformas estiverem resolvidas.
+3. Se é só do web app (ou o Android já tem `resolvido:android`): `gh issue close <n> --repo ufac-plus/ufac-plus`.
 
 Bug ou ideia nova: `gh issue create` com as etiquetas certas. Criar, comentar ou fechar issue só com o ok do Matheus. Nunca pôr CPF, matrícula, número do QR, cookies ou prints com dados reais numa issue.
 
