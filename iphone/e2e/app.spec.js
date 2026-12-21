@@ -875,7 +875,7 @@ const ordemDosCartoes = (page) => page.locator('[data-cartao]').evaluateAll((els
 // PNG 40x25 azul, gerado aqui para não depender de arquivo de foto.
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAACgAAAAZCAIAAADMuvsyAAAAKUlEQVR4nO3NIREAAAgEsPeEoyYxCYHA7G5+qZ4XEYvFYrFYLBaLxWcLX8Dv/ix2S5UAAAAASUVORK5CYII=', 'base64');
 
-test('Início personalizável: padrão com a carteira, tirar, pôr, reordenar e restaurar; identificação fixa', async ({ page }) => {
+test('Início personalizável: modo edição estilo iPhone (tremer, tirar, pôr, reordenar e restaurar); identificação fixa', async ({ page }) => {
   await workerFalso(page);
   await entrar(page);
   await expect.poll(() => ordemDosCartoes(page)).toEqual(['saldo', 'aula', 'refeicao', 'classroom', 'carteira']);
@@ -884,22 +884,36 @@ test('Início personalizável: padrão com a carteira, tirar, pôr, reordenar e 
   await print(page, '63-inicio-carteira-e-personalizar');
 
   await page.getByRole('button', { name: 'Personalizar Início' }).click();
-  await expect(page.getByRole('heading', { name: 'Personalizar Início' })).toBeVisible();
-  // O cartão de identificação aparece como fixo, sem tirar nem mover.
-  await expect(page.getByText('Identificação', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Identificação/ })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Subir Saldo do RU' })).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Descer Carteira de estudante' })).toBeDisabled();
+  await expect(page.locator('.editando-inicio')).toBeVisible();
+  await expect(page.locator('.vaga.editavel')).toHaveCount(5);
+  // O cartão de identificação continua fixo, sem botão de tirar nem classe editável.
+  await expect(page.locator('.cartao-identificacao.editavel')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Tirar Identificação/ })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Tirar Próxima aula da Início' }).click();
-  await page.getByRole('button', { name: 'Pôr Mapa do campus na Início' }).click();
-  await page.getByRole('button', { name: 'Subir Carteira de estudante' }).click();
   await expect(page.getByRole('button', { name: 'Pôr Próxima aula na Início' })).toBeVisible();
+  await page.getByRole('button', { name: 'Pôr Mapa do campus na Início' }).click();
+  await expect(page.locator('.vaga[data-cartao="mapa"]')).toBeVisible();
+  await page.locator('.vaga[data-cartao="carteira"]').focus();
+  await page.locator('.vaga[data-cartao="carteira"]').press('ArrowUp');
+  // Arrastar por ponteiro usando a alça (⋮⋮): move o cartão "mapa" acima de "carteira".
+  const alcaMapa = page.locator('.vaga[data-cartao="mapa"] .cartao-alca');
+  const alvoCarteira = page.locator('.vaga[data-cartao="carteira"]');
+  await alvoCarteira.scrollIntoViewIfNeeded();
+  await alcaMapa.scrollIntoViewIfNeeded();
+  const boxMapa = await alcaMapa.boundingBox();
+  const boxCarteira = await alvoCarteira.boundingBox();
+  await page.mouse.move(boxMapa.x + boxMapa.width / 2, boxMapa.y + boxMapa.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(boxMapa.x + boxMapa.width / 2, boxCarteira.y + 4, { steps: 10 });
+  await page.mouse.up();
+  await expect.poll(() => ordemDosCartoes(page)).toEqual(['saldo', 'refeicao', 'mapa', 'carteira', 'classroom']);
   await print(page, '60-personalizar-inicio', { fullPage: true });
 
-  await page.getByRole('button', { name: 'Voltar' }).click();
+  await page.getByRole('button', { name: 'Concluir' }).first().click();
+  await expect(page.locator('.editando-inicio')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Olá, Pessoa' })).toBeVisible();
-  await expect.poll(() => ordemDosCartoes(page)).toEqual(['saldo', 'refeicao', 'carteira', 'classroom', 'mapa']);
+  await expect.poll(() => ordemDosCartoes(page)).toEqual(['saldo', 'refeicao', 'mapa', 'carteira', 'classroom']);
   await expect(page.locator('.cartao-identificacao')).toBeVisible();
   await expect(page.locator('.capivara-alca')).toHaveCount(1);
   await expect(page.getByText('Próxima aula')).toHaveCount(0);
@@ -907,19 +921,21 @@ test('Início personalizável: padrão com a carteira, tirar, pôr, reordenar e 
 
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Olá, Pessoa' })).toBeVisible();
-  await expect.poll(() => ordemDosCartoes(page)).toEqual(['saldo', 'refeicao', 'carteira', 'classroom', 'mapa']);
+  await expect.poll(() => ordemDosCartoes(page)).toEqual(['saldo', 'refeicao', 'mapa', 'carteira', 'classroom']);
 
-  // Atalhos novos levam à tela certa.
+  // Atalhos novos levam à tela certa (e #/personalizar também abre o modo edição, voltando a #/inicio ao concluir).
   await page.goto('/#/personalizar');
+  await expect(page.locator('.editando-inicio')).toBeVisible();
   await page.getByRole('button', { name: 'Pôr Biblioteca na Início' }).click();
-  await page.getByRole('button', { name: 'Voltar' }).click();
+  await page.getByRole('button', { name: 'Concluir' }).first().click();
+  await expect(page).toHaveURL(/#\/inicio$/);
   await page.locator('[data-cartao="biblioteca"]').click();
   await expect(page).toHaveURL(/#\/biblioteca/);
 
   await page.goto('/#/personalizar');
   await page.getByRole('button', { name: 'Restaurar o padrão' }).click();
   await expect(page.getByRole('button', { name: 'Restaurar o padrão' })).toBeDisabled();
-  await page.goto('/#/inicio');
+  await page.getByRole('button', { name: 'Concluir' }).first().click();
   await expect.poll(() => ordemDosCartoes(page)).toEqual(['saldo', 'aula', 'refeicao', 'classroom', 'carteira']);
 });
 
@@ -927,7 +943,7 @@ test('carteira de estudante: escolher foto, ver em tela cheia, trocar por PDF e 
   await workerFalso(page);
   await entrar(page);
   await page.getByRole('button', { name: 'Adicionar carteira de estudante' }).click();
-  await expect(page.getByRole('heading', { name: 'Carteira de estudante' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Carteira de estudante', level: 1 })).toBeVisible();
   await expect(page.getByText('Fica só neste iPhone').first()).toBeVisible();
   // Escanear abre a câmera direto; "Escolher arquivo" aceita PDF (o scanner do app Arquivos salva em PDF).
   await expect(page.locator('input[data-origem="camera"]')).toHaveAttribute('capture', 'environment');
@@ -960,10 +976,30 @@ test('carteira de estudante: escolher foto, ver em tela cheia, trocar por PDF e 
   await expect(page.getByRole('dialog', { name: 'Carteira de estudante' })).toBeVisible();
   await page.getByRole('button', { name: 'Fechar' }).click();
 
-  // Trocar por um PDF (digitalizado no app Arquivos).
+  // Trocar por um PDF de 2 páginas (frente e verso digitalizados no app Arquivos).
+  const objs = [
+    '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n',
+    '2 0 obj << /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >> endobj\n',
+    '3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 200 120] >> endobj\n',
+    '4 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 200 120] >> endobj\n',
+  ];
+  let pdf = '%PDF-1.4\n';
+  const offsets = [0];
+  for (const o of objs) { offsets.push(pdf.length); pdf += o; }
+  const xref = pdf.length;
+  pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+  for (let i = 1; i <= objs.length; i++) pdf += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+  pdf += `trailer << /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+
   await page.goto('/#/carteira');
-  await escolher('Escolher arquivo', { name: 'Digitalizado.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n%%EOF\n') });
+  await escolher('Escolher arquivo', { name: 'Digitalizado.pdf', mimeType: 'application/pdf', buffer: Buffer.from(pdf, 'utf8') });
   await expect(page.locator('.selo', { hasText: 'PDF guardado' })).toBeVisible();
+  await page.getByRole('button', { name: 'Mostrar em tela cheia' }).click();
+  const telaPdf = page.getByRole('dialog', { name: 'Carteira de estudante' });
+  await expect(telaPdf.locator('.carteira-pagina canvas')).toHaveCount(2);
+  await expect(telaPdf.getByText('Página 1 de 2')).toBeVisible();
+  await expect(telaPdf.getByText('Página 2 de 2')).toBeVisible();
+  await telaPdf.getByRole('button', { name: 'Fechar' }).click();
 
   await page.getByRole('button', { name: 'Apagar carteira' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Apagar' }).click();
@@ -982,21 +1018,13 @@ test('carteira: imagem que não abre dá aviso humano e nada é guardado', async
   await expect(page.getByRole('button', { name: 'Escolher foto' })).toBeVisible();
 });
 
-test('Personalizar com texto grande: o nome do cartão não fica embaixo dos botões', async ({ page }) => {
+test('Personalizar com texto grande: sem transbordar na tela', async ({ page }) => {
   await workerFalso(page);
   await entrar(page);
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/#/personalizar');
-  await expect(page.getByRole('heading', { name: 'Personalizar Início' })).toBeVisible();
+  await expect(page.locator('.editando-inicio')).toBeVisible();
   await page.addStyleTag({ content: `html { font-size: 28px !important }` });
-  // Espremido: menos de 5 letras de largura para o nome (com texto grande, "Calendário" quebrava no meio).
-  const sobrepostos = await page.locator('.linha-cartao:has(.botoes-cartao)').evaluateAll((linhas) =>
-    linhas.filter((l) => {
-      const nome = l.querySelector('.titulo');
-      const letra = parseFloat(getComputedStyle(nome).fontSize);
-      return l.querySelector('.cresce').getBoundingClientRect().width < letra * 5;
-    }).length);
-  expect(sobrepostos).toBe(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await print(page, '65-personalizar-texto-grande');
 });

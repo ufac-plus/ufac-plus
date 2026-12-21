@@ -16,6 +16,7 @@ import {
   moverCartao,
   normalizarCartoes,
   removerCartao,
+  reordenarCartao,
 } from '../src/lib/dominio/inicioCartoes.js';
 
 describe('padrão da Início', () => {
@@ -96,7 +97,16 @@ describe('editar a lista', () => {
     adicionarCartao(lista, 'mapa');
     removerCartao(lista, 'saldo');
     moverCartao(lista, 'aula', -1);
+    reordenarCartao(lista, 'aula', 'saldo');
     expect(lista).toEqual(['saldo', 'aula']);
+  });
+
+  test('reordenarCartao move para a posição do cartão alvo (arrastar e soltar)', () => {
+    expect(reordenarCartao(['a', 'b', 'c', 'd'], 'd', 'b')).toEqual(['a', 'd', 'b', 'c']);
+    expect(reordenarCartao(['a', 'b', 'c', 'd'], 'a', 'c')).toEqual(['b', 'c', 'a', 'd']);
+    expect(reordenarCartao(['a', 'b', 'c'], 'b', 'b')).toEqual(['a', 'b', 'c']);
+    expect(reordenarCartao(['a', 'b', 'c'], 'z', 'a')).toEqual(['a', 'b', 'c']);
+    expect(reordenarCartao(['a', 'b', 'c'], 'a', 'z')).toEqual(['a', 'b', 'c']);
   });
 });
 

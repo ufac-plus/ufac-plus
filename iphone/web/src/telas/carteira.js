@@ -1,5 +1,6 @@
 // Carteira de estudante: escanear com a câmera, escolher foto ou arquivo (PDF). Fica só neste iPhone.
 import { apagarCarteira, ErroCarteira, guardarCarteira, urlDaCarteira } from '../lib/carteira.js';
+import { renderizarPdfEmPaginas } from '../lib/pdfPaginas.js';
 
 export { urlDaCarteira };
 import { avisar, botaoRedondo, cabecalho, confirmar, html, ic, montar, notaRodape, remontar, vibrarLeve } from '../ui/componentes.js';
@@ -38,10 +39,11 @@ export async function mostrarCarteira() {
       <button class="botao-redondo vidro tocavel" data-c="compartilhar" aria-label="Compartilhar ou salvar">${ic('compartilhar')}</button>
     </div>
     ${c.pdf
-      ? html`<iframe src="${c.url}" title="${ALT}"></iframe>`
+      ? html`<div class="carteira-pdf-paginas" aria-busy="true"><div class="apoio carteira-carregando">Abrindo páginas…</div></div>`
       : html`<div class="carteira-imagem"><img src="${c.url}" alt="${ALT}"></div>`}`);
   let trava;
   let fechada = false;
+  const controle = new AbortController();
   // O aviso para o leitor de tela (#anuncio) continua vivo: senão "Carteira guardada" nunca é lido.
   const fundo = [...document.body.children].filter((el) => el.id !== 'anuncio');
   fundo.forEach((el) => (el.inert = true));
@@ -49,6 +51,7 @@ export async function mostrarCarteira() {
   const fechar = () => {
     if (fechada) return;
     fechada = true;
+    controle.abort();
     fundo.forEach((el) => (el.inert = false));
     soltarTrava();
     tela.classList.add('saindo');
@@ -62,6 +65,22 @@ export async function mostrarCarteira() {
   });
   tela.addEventListener('keydown', (e) => e.key === 'Escape' && fechar());
   document.body.append(tela);
+  if (c.pdf) {
+    const area = tela.querySelector('.carteira-pdf-paginas');
+    renderizarPdfEmPaginas(c.blob, area, { sinal: controle.signal })
+      .then((total) => {
+        if (controle.signal.aborted) return;
+        area.removeAttribute('aria-busy');
+        area.querySelector('.carteira-carregando')?.remove();
+        if (!total) throw new Error('PDF vazio');
+      })
+      .catch((erro) => {
+        if (controle.signal.aborted) return;
+        console.warn('[carteira] pdfjs falhou, usando iframe:', erro);
+        area.removeAttribute('aria-busy');
+        montar(area, html`<iframe src="${c.url}" title="${ALT}"></iframe>`);
+      });
+  }
   tela.querySelector('[data-c="fechar"]')?.focus({ preventScroll: true });
   vibrarLeve();
   try {
@@ -92,7 +111,7 @@ export default async function carteira(tela, { voltar, acoes }) {
             <div class="linha" style="margin-bottom:12px"><span class="selo verde">${ic('check')} ${c.pdf ? 'PDF guardado' : 'Carteira guardada'}</span></div>
             ${c.pdf
               ? html`<div class="carteira-pdf">${ic('relatorios')}<span>PDF da carteira</span></div>
-                <div class="apoio" style="margin-top:8px">Frente e verso em PDF? Se só a primeira página aparecer, toque em Compartilhar e abra no Arquivos. Uma foto de cada lado mostra direto.</div>`
+                <div class="apoio" style="margin-top:8px">Toque em “Mostrar em tela cheia” para ver todas as páginas (frente e verso).</div>`
               : html`<button class="carteira-miniatura tocavel" data-acao="mostrar" aria-label="Mostrar em tela cheia"><img src="${c.url}" alt="${ALT}"></button>`}
             <div class="pilha" style="gap:10px;margin-top:14px">
               <button class="botao largo tocavel" data-acao="mostrar">${ic('olho')} Mostrar em tela cheia</button>

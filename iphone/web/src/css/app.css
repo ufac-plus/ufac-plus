@@ -1844,15 +1844,6 @@ button.atalho {
   padding: 10px var(--esp-4) 4px;
   margin: 0;
 }
-.linha-cartao.fixo .selo svg {
-  width: 13px;
-  height: 13px;
-}
-.botoes-cartao {
-  display: flex;
-  gap: 6px;
-  flex: none;
-}
 .botao-mini {
   width: 44px;
   height: 44px;
@@ -1959,19 +1950,157 @@ button.atalho {
   object-fit: contain;
   border-radius: 10px;
 }
+.carteira-pdf-paginas {
+  flex: 1;
+  width: 100%;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background: var(--qr-fundo);
+  padding: var(--esp-3) var(--esp-3) var(--inset-baixo);
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+}
+.carteira-pdf-paginas iframe {
+  flex: 1;
+  min-height: 75vh;
+}
+.carteira-pagina {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.carteira-pagina-rotulo {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  text-align: center;
+  letter-spacing: 0.02em;
+}
+.carteira-pagina canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 10px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  background: #fff;
+}
+.carteira-carregando {
+  padding: 24px;
+  text-align: center;
+}
 
-/* Texto grande (Dynamic Type): os três botões descem para baixo do nome, que não fica espremido. */
+/* Personalizar Início inline (estilo tela inicial do iPhone: cartões tremendo + contorno + arrastar). */
+@keyframes tremer-cartao {
+  0% { transform: rotate(-0.55deg) translateY(-0.5px); }
+  100% { transform: rotate(0.55deg) translateY(0.5px); }
+}
+.editando-inicio .vaga.editavel {
+  position: relative;
+  touch-action: pan-y;
+  cursor: grab;
+}
+.editando-inicio .vaga.editavel .vaga-conteudo {
+  border-radius: calc(var(--raio-lg, 18px) + 2px);
+  outline: 2px dashed color-mix(in srgb, var(--primary) 60%, transparent);
+  outline-offset: 3px;
+  animation: tremer-cartao 260ms ease-in-out infinite alternate;
+  animation-delay: var(--atraso-tremor, 0ms);
+}
+.editando-inicio .vaga.editavel.arrastando {
+  z-index: 20;
+  cursor: grabbing;
+}
+.editando-inicio .vaga.editavel.arrastando .vaga-conteudo {
+  animation: none;
+  outline: 2px solid var(--primary);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.18);
+}
+.editando-inicio .vaga-conteudo {
+  pointer-events: none;
+  user-select: none;
+}
+.cartao-remover {
+  position: absolute;
+  top: -10px;
+  left: -10px;
+  z-index: 3;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--danger);
+  color: #fff;
+  border: 2px solid var(--bg);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.24);
+  padding: 0;
+}
+.cartao-remover::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+.cartao-remover svg {
+  width: 16px;
+  height: 16px;
+}
+.cartao-alca {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  z-index: 3;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: var(--primary);
+  opacity: 0.78;
+  touch-action: none;
+  cursor: grab;
+}
+.editando-inicio .vaga.editavel.arrastando .cartao-alca {
+  cursor: grabbing;
+}
+.aviso-personalizar {
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+  padding: 4px 8px;
+}
+.acoes-personalizar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.botao-pilula {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  border: 0;
+}
+.botao-pilula svg {
+  width: 16px;
+  height: 16px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .editando-inicio .vaga.editavel .vaga-conteudo {
+    animation: none;
+  }
+}
+
+/* Texto grande (Dynamic Type): nome e apoio da linha quebram sem transbordar. */
 .linha-cartao .titulo,
 .linha-cartao .sub {
   overflow-wrap: anywhere;
-}
-.linha-cartao:has(.botoes-cartao) {
-  flex-wrap: wrap;
-}
-/* em acompanha o Tamanho do Texto: com letra grande o nome pede mais espaço e os botões quebram a linha. */
-.linha-cartao:has(.botoes-cartao) .cresce {
-  min-width: 6.5em;
-}
-.linha-cartao .botoes-cartao {
-  margin-left: auto;
 }

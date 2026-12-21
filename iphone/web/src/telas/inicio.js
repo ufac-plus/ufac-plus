@@ -11,13 +11,13 @@ import { textoNovidades } from '../lib/dominio/novidadesNotas.js';
 import { formatarData, formatarHoraMin, formatarPrazoCurto, rotuloAtualizado } from '../lib/dominio/formatos.js';
 import { AVISO_REPETIDO, cardapioValeEm, itensDoCardapio, proximaRefeicao, refeicaoRepetida } from '../lib/dominio/refeicoes.js';
 import { atualizarSelo, lerPrefs, sincronizarAgenda } from '../lib/push.js';
-import { abreFora, avisar, barraCompacta, botaoRedondo, cabecalho, esqueleto, faixa, html, ic, montar, puxarParaAtualizar, remontar, vazio, vibrarLeve } from '../ui/componentes.js';
+import { abreFora, anunciar, avisar, barraCompacta, botaoRedondo, cabecalho, cru, esqueleto, faixa, html, ic, montar, puxarParaAtualizar, remontar, vazio, vibrarLeve } from '../ui/componentes.js';
 import { cartaoSaldo, escolherFoto, expirado, semEticket, faixaExpirada, faixaDeFalhas, fotoOuIniciais, fraseDeFalha, soletrar } from './comum.js';
 import { abrirQr } from './qr.js';
 import { montarCapivara } from '../ui/capivara.js';
 import { URL_MAPA_CAMPUS } from '../lib/config.js';
-import { lerCartoes } from '../lib/cartoesInicio.js';
-import { CARTOES, cartoesVisiveis } from '../lib/dominio/inicioCartoes.js';
+import { gravarCartoes, lerCartoes } from '../lib/cartoesInicio.js';
+import { adicionarCartao, CARTOES, cartoesDisponiveis, cartoesVisiveis, moverCartao, PADRAO, removerCartao } from '../lib/dominio/inicioCartoes.js';
 import { mostrarCarteira, urlDaCarteira } from './carteira.js';
 
 /** Atalho de uma função que antes ficava só no Menu (Biblioteca, Editais, Calendário, Mapa). */
@@ -49,10 +49,14 @@ function cartaoCarteira(carteira) {
   </section>`;
 }
 
-export default async function inicio(tela, { ir, acoes }) {
+export default async function inicio(tela, { ir, acoes, parametro }) {
   // Uma falha por sistema: a do sistema com sessão vencida dá lugar à faixa "Entrar de novo".
   let falhas = {};
   let carregando = true;
+  let editando = parametro === 'personalizar';
+  let cartoesSalvos = [];
+  let arraste = null;
+  let desenharPendente = false;
 
   async function falhaVisivel() {
     const vencidos = (await ler('expirados')) ?? [];
@@ -62,6 +66,11 @@ export default async function inicio(tela, { ir, acoes }) {
   }
 
   async function desenhar() {
+    if (arraste) {
+      desenharPendente = true;
+      return;
+    }
+    desenharPendente = false;
     const agora = new Date();
     const [ident, ru, horarios, cardapio, classroom, prefs, novidades, historico, notasSalvas, cartoes, carteira] = await Promise.all([
       ler('identificacao'), ler('ru'), ler('horarios'), ler('cardapio'), ler('classroom'), lerPrefs(), ler('novidadesNotas'), ler('historico'), ler('notas'), lerCartoes(), urlDaCarteira(),
@@ -131,13 +140,21 @@ export default async function inicio(tela, { ir, acoes }) {
       calendario: () => atalhoInicio('calendario', 'ir-calendario'),
       mapa: () => atalhoInicio('mapa', '', URL_MAPA_CAMPUS),
     };
-    const ordem = cartoesVisiveis(cartoes, { classroom: classroomDisponivel() });
+    const recursos = { classroom: classroomDisponivel() };
+    cartoesSalvos = cartoes;
+    const ordem = cartoesVisiveis(cartoes, recursos);
+    const disponiveis = editando ? cartoesDisponiveis(cartoes, recursos) : [];
+    const igualAoPadrao = JSON.stringify(ordem) === JSON.stringify(cartoesVisiveis([...PADRAO], recursos));
+    const pilha = tela.querySelector('.pilha');
+    pilha?.classList.toggle('editando-inicio', editando);
 
-    remontar(tela.querySelector('.pilha'), html`
+    remontar(pilha, html`
       ${cabecalho({
         sobre: formatarData(agora),
         titulo: nome ? `Olá, ${primeiroNome(nome)}` : 'Olá',
-        acoes: html`${botaoRedondo('sino', 'Avisos e notificações', 'avisos')}${botaoRedondo('menu', 'Menu', 'menu')}`,
+        acoes: editando
+          ? html`<button class="botao-pilula tocavel" data-acao="concluir-personalizar">${ic('check')} Concluir</button>`
+          : html`${botaoRedondo('sino', 'Avisos e notificações', 'avisos')}${botaoRedondo('menu', 'Menu', 'menu')}`,
       })}
       ${vencidos.length ? faixaExpirada(vencidos) : ''}
       ${metricas.avisoPendente
@@ -177,8 +194,34 @@ export default async function inicio(tela, { ir, acoes }) {
                 : html`${vazio('pessoa', 'Ainda não li seus dados do Portal')}<button class="botao largo claro tocavel" data-acao="entrar-portal">Entrar no Portal</button>`}
       </section>
 
-      ${ordem.map((id) => html`<div class="vaga" data-cartao="${id}">${pecas[id]()}</div>`)}
-      <button class="botao largo claro tocavel personalizar-inicio" data-acao="personalizar">${ic('engrenagem')} Personalizar Início</button>
+      ${editando
+        ? html`<div class="aviso-personalizar" role="status">Arraste os cartões para reorganizar ou toque no <strong>−</strong> para tirar.</div>`
+        : ''}
+
+      ${ordem.map((id, indice) => html`<div class="vaga ${editando ? 'editavel' : ''}" data-cartao="${id}" ${editando ? cru(`tabindex="0" aria-roledescription="Cartão reordenável" aria-label="${CARTOES[id].nome}" style="--atraso-tremor:${(indice % 3) * -90}ms"`) : ''}>
+        ${editando ? html`<button class="cartao-remover tocavel" data-acao="tirar-cartao" data-id="${id}" aria-label="Tirar ${CARTOES[id].nome} da Início">${ic('menos')}</button>` : ''}
+        ${editando ? html`<span class="cartao-alca" aria-hidden="true">⋮⋮</span>` : ''}
+        <div class="vaga-conteudo"${editando ? ' inert' : ''}>${pecas[id]()}</div>
+      </div>`)}
+
+      ${editando
+        ? html`
+          ${disponiveis.length
+            ? html`<section class="cartao lista adicionar-cartoes" aria-labelledby="rotulo-mais-cartoes">
+                <h2 class="rotulo cabecalho-lista" id="rotulo-mais-cartoes">Adicionar cartões</h2>
+                ${disponiveis.map((id) => html`
+                  <button class="item tocavel linha-cartao" data-acao="por-cartao" data-id="${id}" aria-label="Pôr ${CARTOES[id].nome} na Início">
+                    <span class="icone">${ic(CARTOES[id].icone)}</span>
+                    <span class="cresce"><span class="titulo">${CARTOES[id].nome}</span><span class="apoio sub">${CARTOES[id].apoio}</span></span>
+                    <span class="botao-mini verde" aria-hidden="true">${ic('mais')}</span>
+                  </button>`)}
+              </section>`
+            : ''}
+          <div class="acoes-personalizar">
+            <button class="botao largo claro tocavel" data-acao="restaurar-inicio" ${igualAoPadrao ? 'disabled' : ''}>${ic('atualizar')} Restaurar o padrão</button>
+            <button class="botao largo tocavel" data-acao="concluir-personalizar">${ic('check')} Concluir</button>
+          </div>`
+        : html`<button class="botao largo claro tocavel personalizar-inicio" data-acao="personalizar">${ic('engrenagem')} Personalizar Início</button>`}
     `);
   }
 
@@ -232,8 +275,170 @@ export default async function inicio(tela, { ir, acoes }) {
     sincronizarAgenda().catch(() => {});
   }
 
+  async function salvarCartoes(nova, aviso, focoSeletor) {
+    const anterior = cartoesSalvos;
+    cartoesSalvos = nova;
+    try {
+      await gravarCartoes(nova);
+    } catch {
+      cartoesSalvos = anterior;
+      avisar('Não consegui salvar agora. Tente de novo.');
+      return;
+    }
+    vibrarLeve();
+    await desenhar();
+    if (aviso) anunciar(aviso);
+    if (focoSeletor) tela.querySelector(focoSeletor)?.focus({ preventScroll: true });
+  }
+
+  function juntarComEscondidos(visiveisNovos) {
+    const temClassroomEscondido = cartoesSalvos.includes('classroom') && !classroomDisponivel() && !visiveisNovos.includes('classroom');
+    return temClassroomEscondido ? [...visiveisNovos, 'classroom'] : visiveisNovos;
+  }
+
+  // Arrastar e soltar cartões no modo de personalização (estilo tela inicial do iPhone).
+  // No toque, a alça (⋮⋮) arrasta na hora; no corpo do cartão, segurar ~220ms ativa o arraste sem brigar com a rolagem.
+  const ativarArraste = (estado) => {
+    if (estado.ativo || !estado.vaga.isConnected) return;
+    estado.ativo = true;
+    estado.vaga.classList.add('arrastando');
+    try { estado.vaga.setPointerCapture(estado.pointerId); } catch {}
+    vibrarLeve();
+  };
+  tela.addEventListener('pointerdown', (e) => {
+    if (!editando || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (e.target.closest('.cartao-remover')) return;
+    const vaga = e.target.closest('.vaga.editavel');
+    if (!vaga) return;
+    const naAlca = !!e.target.closest('.cartao-alca');
+    const toqueNoCorpo = e.pointerType === 'touch' && !naAlca;
+    const estado = {
+      vaga,
+      id: vaga.dataset.cartao,
+      pointerId: e.pointerId,
+      startY: e.clientY,
+      startX: e.clientX,
+      toqueNoCorpo,
+      ativo: false,
+      timer: null,
+    };
+    if (toqueNoCorpo) {
+      estado.timer = setTimeout(() => {
+        if (arraste === estado) ativarArraste(estado);
+      }, 220);
+    }
+    arraste = estado;
+  });
+  tela.addEventListener('pointermove', (e) => {
+    if (!arraste || e.pointerId !== arraste.pointerId) return;
+    const { vaga } = arraste;
+    if (!vaga.isConnected) return;
+    if (!arraste.ativo) {
+      const moveu = Math.abs(e.clientY - arraste.startY) >= 6 || Math.abs(e.clientX - arraste.startX) >= 6;
+      if (!moveu) return;
+      if (arraste.toqueNoCorpo) {
+        // Mexeu antes do toque longo: a pessoa está rolando a tela, não arrastando o cartão.
+        clearTimeout(arraste.timer);
+        arraste = null;
+        return;
+      }
+      ativarArraste(arraste);
+    }
+    e.preventDefault();
+    vaga.style.transform = `translateY(${e.clientY - arraste.startY}px) scale(1.02)`;
+
+    while (true) {
+      const vagas = [...tela.querySelectorAll('.vaga.editavel')];
+      const idx = vagas.indexOf(vaga);
+      const antesTop = vaga.getBoundingClientRect().top;
+      const prev = vagas[idx - 1];
+      const prox = vagas[idx + 1];
+      if (prev) {
+        const r = prev.getBoundingClientRect();
+        if (e.clientY < r.top + r.height / 2) {
+          vaga.parentNode.insertBefore(prev, vaga.nextSibling);
+          arraste.startY += vaga.getBoundingClientRect().top - antesTop;
+          vaga.style.transform = `translateY(${e.clientY - arraste.startY}px) scale(1.02)`;
+          vibrarLeve();
+          continue;
+        }
+      }
+      if (prox) {
+        const r = prox.getBoundingClientRect();
+        if (e.clientY > r.top + r.height / 2) {
+          vaga.parentNode.insertBefore(prox, vaga);
+          arraste.startY += vaga.getBoundingClientRect().top - antesTop;
+          vaga.style.transform = `translateY(${e.clientY - arraste.startY}px) scale(1.02)`;
+          vibrarLeve();
+          continue;
+        }
+      }
+      break;
+    }
+  });
+  tela.addEventListener('touchmove', (e) => {
+    if (arraste?.ativo) e.preventDefault();
+  }, { passive: false });
+  const encerrarArraste = async (e) => {
+    if (!arraste || e.pointerId !== arraste.pointerId) return;
+    clearTimeout(arraste.timer);
+    const { vaga, id, ativo } = arraste;
+    arraste = null;
+    if (!ativo) {
+      if (desenharPendente) await desenhar();
+      return;
+    }
+    vaga.classList.remove('arrastando');
+    vaga.style.transform = '';
+    if (!vaga.isConnected) {
+      if (desenharPendente) await desenhar();
+      return;
+    }
+    const novaOrdem = juntarComEscondidos([...tela.querySelectorAll('.vaga.editavel')].map((el) => el.dataset.cartao));
+    if (JSON.stringify(novaOrdem) !== JSON.stringify(cartoesSalvos)) {
+      await salvarCartoes(novaOrdem, `${CARTOES[id]?.nome ?? 'Cartão'} movido`);
+    } else if (desenharPendente) {
+      await desenhar();
+    }
+  };
+  tela.addEventListener('pointerup', encerrarArraste);
+  tela.addEventListener('pointercancel', encerrarArraste);
+
+  // Teclado / VoiceOver no modo de edição: setas cima/baixo reordenam o cartão focado.
+  tela.addEventListener('keydown', (e) => {
+    if (!editando || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+    const vaga = e.target.closest('.vaga.editavel');
+    if (!vaga) return;
+    e.preventDefault();
+    const id = vaga.dataset.cartao;
+    const passo = e.key === 'ArrowUp' ? -1 : 1;
+    const nova = moverCartao(cartoesSalvos, id, passo, { classroom: classroomDisponivel() });
+    salvarCartoes(nova, `${CARTOES[id]?.nome ?? 'Cartão'} ${passo < 0 ? 'subiu' : 'desceu'}`, `.vaga[data-cartao="${id}"]`);
+  });
+
   acoes.menu = () => ir('menu');
-  acoes.personalizar = () => ir('personalizar');
+  acoes.personalizar = async () => {
+    editando = true;
+    vibrarLeve();
+    await desenhar();
+    anunciar('Modo de personalização ativado');
+  };
+  acoes['concluir-personalizar'] = async () => {
+    editando = false;
+    if (location.hash === '#/personalizar') history.replaceState(null, '', '#/inicio');
+    vibrarLeve();
+    await desenhar();
+    anunciar('Personalização concluída');
+  };
+  acoes['tirar-cartao'] = (el) => {
+    const id = el.dataset.id;
+    salvarCartoes(removerCartao(cartoesSalvos, id), `${CARTOES[id]?.nome ?? ''} saiu da Início`, `[data-acao="por-cartao"][data-id="${id}"]`);
+  };
+  acoes['por-cartao'] = (el) => {
+    const id = el.dataset.id;
+    salvarCartoes(adicionarCartao(cartoesSalvos, id), `${CARTOES[id]?.nome ?? ''} entrou na Início`, `.vaga[data-cartao="${id}"]`);
+  };
+  acoes['restaurar-inicio'] = () => salvarCartoes([...PADRAO], 'Início no padrão', '[data-acao="concluir-personalizar"]');
   acoes['ir-biblioteca'] = () => ir('biblioteca');
   acoes['ir-editais'] = () => ir('editais');
   acoes['ir-calendario'] = () => ir('calendario');

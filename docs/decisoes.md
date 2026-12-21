@@ -465,3 +465,8 @@ Arthur e Matheus decidiram coletar métricas mínimas para acompanhar o uso, sem
 ## 2026-12-20: site — tabela "App ou versão web" no estilo dos planos de streaming
 - **Decisão do Arthur:** o site deve levar quem usa Android a preferir o app. A tabela passou a ter ✓ e ✗, com o app em destaque ("Indicado", "Completo").
 - **Regra:** só entra diferença que existe no código. O que só a web tem (capivara, carteira de estudante, planejador de faltas) e o tamanho do app ficam ditos embaixo da tabela.
+
+## 2026-12-21: iPhone 1.16 — Início editável no lugar e PDF multipágina na carteira
+- **Carteira de estudante em PDF (frente e verso):** o `<iframe>` no Safari/PWA do iOS só exibe a página 1 de um PDF. A tela cheia passa a renderizar todas as páginas em `<canvas>` via `pdfjs-dist` (`iphone/web/src/lib/pdfPaginas.js`), incluído no cache offline do service worker, mantendo `<iframe>` apenas como fallback.
+- **Limite do scanner nativo em PWA:** o navegador no iOS não expõe o `VNDocumentCameraViewController` (VisionKit); continua a orientação de digitalizar pelo app Arquivos (`⋯ › Digitalizar Documentos`) e escolher o PDF gerado.
+- **Personalizar Início no estilo do iPhone:** edição inline na própria Início (cartões tremendo, contorno tracejado, botão `−` para remover, arrastar pela alça `⋮⋮` ou toque longo de ~220 ms no corpo do cartão sem bloquear `touch-action: pan-y`, teclado e lista "Adicionar cartões" abaixo), removendo a antiga tela `telas/personalizar.js`.

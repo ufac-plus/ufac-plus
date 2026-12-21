@@ -327,7 +327,7 @@ export function puxarParaAtualizar(tela, aoAtualizar) {
   let ocupado = false;
   let pronto = false;
   tela.addEventListener('touchstart', (e) => {
-    inicio = tela.scrollTop <= 0 && !ocupado ? e.touches[0].clientY : null;
+    inicio = tela.scrollTop <= 0 && !ocupado && !tela.querySelector('.editando-inicio') ? e.touches[0].clientY : null;
     pronto = false;
   }, { passive: true });
   tela.addEventListener('touchmove', (e) => {

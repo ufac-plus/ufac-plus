@@ -47,6 +47,20 @@ export function moverCartao(lista, id, passo, recursos = { classroom: true }) {
   return nova;
 }
 
+/**
+ * Move `id` para a posição de `alvoId` (arrastar e soltar na Início).
+ */
+export function reordenarCartao(lista, id, alvoId) {
+  if (!id || !alvoId || id === alvoId) return [...lista];
+  const de = lista.indexOf(id);
+  const para = lista.indexOf(alvoId);
+  if (de < 0 || para < 0) return [...lista];
+  const nova = [...lista];
+  nova.splice(de, 1);
+  nova.splice(para, 0, id);
+  return nova;
+}
+
 export const cartoesVisiveis = (lista, recursos) => lista.filter((id) => cabe(id, recursos));
 
 export const cartoesDisponiveis = (lista, recursos) => Object.keys(CARTOES).filter((id) => !lista.includes(id) && cabe(id, recursos));

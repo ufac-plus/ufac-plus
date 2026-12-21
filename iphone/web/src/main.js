@@ -47,7 +47,6 @@ const TELAS = {
   calendario: () => import('./telas/calendario.js'),
   relatar: () => import('./telas/relatar.js'),
   creditos: () => import('./telas/creditos.js'),
-  personalizar: () => import('./telas/personalizar.js'),
   carteira: () => import('./telas/carteira.js'),
 };
 
@@ -84,7 +83,7 @@ export function ir(rota, { substituir = false } = {}) {
 export const voltar = () => (history.length > 1 ? history.back() : ir('inicio'));
 
 // Profundidade de cada tela fora das abas: maior = mais "para dentro". Define a direção da transição.
-const NIVEL = { menu: 1, historico: 1, biblioteca: 1, editais: 1, calendario: 1, turma: 1, personalizar: 1, carteira: 1, configuracoes: 2, relatar: 3, creditos: 3 };
+const NIVEL = { menu: 1, historico: 1, biblioteca: 1, editais: 1, calendario: 1, turma: 1, carteira: 1, configuracoes: 2, relatar: 3, creditos: 3 };
 const MODAIS = new Set(['menu']); // sobem de baixo (têm X); as outras entram da direita (têm ‹)
 const nivelDe = (nome) => NIVEL[nome] ?? 0;
 const rolagemPorAba = new Map(); // a aba guarda onde estava ao voltar para ela
@@ -151,6 +150,10 @@ async function renderizar() {
   const logado = await loginConcluido();
   const perfil = (await ler('perfil')) ?? 'aluno';
   if (!logado && nome !== 'login' && nome !== 'relatar') nome = 'boas-vindas';
+  if (nome === 'personalizar') {
+    nome = 'inicio';
+    parametro = 'personalizar';
+  }
   if (logado && (nome === 'boas-vindas' || !TELAS[nome])) nome = 'inicio';
   if (perfil === 'professor' && ['notas', 'relatorios', 'ru'].includes(nome)) nome = 'inicio';
   await aplicarAparencia();
