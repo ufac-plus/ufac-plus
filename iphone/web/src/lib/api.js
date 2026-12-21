@@ -6,6 +6,8 @@ import { classificar } from './regras.js';
 import { registrar, semParametros } from './registro.js';
 
 export class SemConexao extends Error {}
+/** O Worker pediu para esperar (muitos logins em um minuto). Não é senha errada: o login automático continua ligado. */
+export class MuitasTentativas extends SemConexao {}
 
 /**
  * Sinal que desiste depois de `ms`. Sem isso, um servidor que não responde (o eTICKET às vezes não atende a
@@ -50,6 +52,10 @@ export async function pedir(sistema, caminho, { metodo = 'GET', formulario, xhr 
   if (resposta.status === 504 || resposta.status === 502) {
     registrar('rede', { sistema, metodo, caminho: semParametros(caminho), status: resposta.status, tentativas: resposta.headers.get('X-Tentativas') ?? '', ms: Date.now() - t0 });
     throw new SemConexao(`A Ufac não respondeu (${resposta.status})`);
+  }
+  if (resposta.status === 429) {
+    registrar('rede', { sistema, metodo, caminho: semParametros(caminho), status: 429 });
+    throw new MuitasTentativas('Muitas tentativas seguidas. Espere um minuto e tente de novo.');
   }
   const nova = semSessao ? null : resposta.headers.get('X-Sessao');
   if (nova) await gravar('sessao', nova);

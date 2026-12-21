@@ -29,6 +29,23 @@ name = "LIMITE_METRICAS"
 namespace_id = "1202"
 simple = { limit = 30, period = 60 }
 
+# Tentativas de login por IP e por CPF (src/login.js). O CPF vai só como resumo que não dá para desfazer.
+[[ratelimits]]
+name = "LIMITE_LOGIN_IP"
+namespace_id = "1203"
+simple = { limit = 120, period = 60 }
+
+[[ratelimits]]
+name = "LIMITE_LOGIN_CPF"
+namespace_id = "1204"
+simple = { limit = 6, period = 60 }
+
+# Inscrições de notificação por IP.
+[[ratelimits]]
+name = "LIMITE_PUSH"
+namespace_id = "1205"
+simple = { limit = 120, period = 60 }
+
 # Métricas anônimas de uso (issue #25, src/metricas.js): contadores por usuário único (1 por conta),
 # sem cruzar dimensões, sem IP nem horário exato. Banco criado em 03/12/2026. Mudou o esquema?
 # Nova migração em migrations/ e:

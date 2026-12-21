@@ -2,6 +2,7 @@
 // nenhum nome de disciplina, cardápio ou atividade. O push leva só o tipo e uma referência,
 // e o próprio iPhone monta o texto com os dados que já tem.
 import { novosEditaisMonitoria } from './monitoria.js';
+import { deBase64Url } from './base64.js';
 import { enviarPush } from './webpush.js';
 
 const MINUTOS_SEMANA = 7 * 24 * 60;
@@ -10,6 +11,26 @@ const VALIDADE_S = 60 * 24 * 3600; // inscrição abandonada some em 60 dias
 const TIPOS = new Set(['aula', 'refeicao', 'classroom']);
 const MAX_EVENTOS = 200;
 const MAX_PAUSAS = 40;
+const MAX_POR_CICLO = 5; // avisos para a mesma pessoa numa janela de 5 min (o app usa no máximo uns 3)
+
+// Só os serviços de push dos navegadores. Sem isso, o Worker mandaria pedidos a qualquer site que alguém inscrevesse.
+const SERVICOS_DE_PUSH = [
+  /^(.+\.)?push\.apple\.com$/, // Safari
+  /^(fcm|android)\.googleapis\.com$/, // Chrome
+  /^jmt17\.google\.com$/, // Chrome (endereço alternativo)
+  /^(.+\.)?push\.services\.mozilla\.com$/, // Firefox
+  /^(.+\.)?notify\.windows\.com$/, // Edge
+];
+
+export function servicoDePush(endpoint) {
+  let u;
+  try {
+    u = new URL(endpoint);
+  } catch {
+    return false;
+  }
+  return u.protocol === 'https:' && !u.port && !u.username && !u.password && SERVICOS_DE_PUSH.some((r) => r.test(u.hostname));
+}
 // Recesso e férias inteiros cabem numa pausa só (o de 23/12/2026 a 15/02/2027 tem 55 dias). Até a versão que
 // mandava só feriados, o limite era 2 dias: o iPhone continua mandando pedaços de até 2 dias, que valem aqui também.
 const PAUSA_MAX_MIN = 60 * 1440;
@@ -43,13 +64,26 @@ export function validarAgenda(a) {
   };
 }
 
-export function validarInscricao(i) {
+/** As chaves servem para cifrar? Uma chave inválida só daria erro na hora do envio. */
+async function chavesValidas(keys) {
+  try {
+    const publica = deBase64Url(keys.p256dh);
+    if (publica.length !== 65 || deBase64Url(keys.auth).length !== 16) return false;
+    await crypto.subtle.importKey('raw', publica, { name: 'ECDH', namedCurve: 'P-256' }, false, []); // recusa ponto fora da curva
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function validarInscricao(i) {
   const ok =
     typeof i?.endpoint === 'string' &&
-    i.endpoint.startsWith('https://') &&
     i.endpoint.length < 1024 &&
+    servicoDePush(i.endpoint) &&
     typeof i.keys?.p256dh === 'string' &&
-    typeof i.keys?.auth === 'string';
+    typeof i.keys?.auth === 'string' &&
+    (await chavesValidas(i.keys));
   return ok ? { endpoint: i.endpoint, keys: { p256dh: i.keys.p256dh, auth: i.keys.auth } } : null;
 }
 
@@ -77,7 +111,7 @@ export function eventosNaJanela(agenda, fimMs) {
 }
 
 export async function inscrever(env, corpo) {
-  const inscricao = validarInscricao(corpo?.inscricao);
+  const inscricao = await validarInscricao(corpo?.inscricao);
   if (!inscricao) return new Response('Inscrição inválida', { status: 400 });
   const agenda = validarAgenda(corpo?.agenda);
   await env.INSCRICOES.put(await chaveDe(inscricao.endpoint), JSON.stringify({ inscricao, agenda }), { expirationTtl: VALIDADE_S });
@@ -88,6 +122,15 @@ export async function cancelar(env, corpo) {
   if (typeof corpo?.endpoint !== 'string') return new Response('Inscrição inválida', { status: 400 });
   await env.INSCRICOES.delete(await chaveDe(corpo.endpoint));
   return Response.json({ ok: true });
+}
+
+/** Um envio que falha (rede, serviço fora do ar) nunca pode parar a fila das outras pessoas. 0 = não chegou. */
+async function enviarSemParar(inscricao, mensagem, vapid, fetcher) {
+  try {
+    return await enviarPush(inscricao, mensagem, vapid, fetcher);
+  } catch {
+    return 0;
+  }
 }
 
 /** Roda no Cron Trigger. */
@@ -102,14 +145,19 @@ export async function dispararAgendados(env, fimMs, fetcher = fetch) {
       if (!name.startsWith('i:')) continue; // o estado dos editais ("meta:") não é inscrição
       const registro = await env.INSCRICOES.get(name, 'json');
       if (!registro) continue;
+      // Inscrição ruim guardada antes desta conferência existir: sai do KV.
+      if (!(await validarInscricao(registro.inscricao))) {
+        await env.INSCRICOES.delete(name);
+        continue;
+      }
       if (registro.agenda?.monitoria) querMonitoria.push({ name, inscricao: registro.inscricao });
-      for (const e of eventosNaJanela(registro.agenda, fimMs)) {
-        const status = await enviarPush(registro.inscricao, { t: e.t, r: e.r }, vapid, fetcher);
+      for (const e of eventosNaJanela(registro.agenda, fimMs).slice(0, MAX_POR_CICLO)) {
+        const status = await enviarSemParar(registro.inscricao, { t: e.t, r: e.r }, vapid, fetcher);
         if (status === 404 || status === 410) {
           await env.INSCRICOES.delete(name);
           break;
         }
-        if (status < 300) enviados++;
+        if (status >= 200 && status < 300) enviados++;
       }
     }
     cursor = lista.list_complete ? undefined : lista.cursor;
@@ -122,11 +170,11 @@ export async function dispararAgendados(env, fimMs, fetcher = fetch) {
     for (const edital of novos) {
       for (const { name, inscricao } of querMonitoria) {
         if (mortas.has(name)) continue;
-        const status = await enviarPush(inscricao, { t: 'monitoria', r: edital.codigo, titulo: edital.titulo.slice(0, 160) }, vapid, fetcher);
+        const status = await enviarSemParar(inscricao, { t: 'monitoria', r: edital.codigo, titulo: edital.titulo.slice(0, 160) }, vapid, fetcher);
         if (status === 404 || status === 410) {
           mortas.add(name);
           await env.INSCRICOES.delete(name);
-        } else if (status < 300) enviados++;
+        } else if (status >= 200 && status < 300) enviados++;
       }
     }
   }

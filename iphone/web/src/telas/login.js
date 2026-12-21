@@ -1,5 +1,5 @@
 import { apagar, ler } from '../lib/armazenamento.js';
-import { SemConexao } from '../lib/api.js';
+import { MuitasTentativas, SemConexao } from '../lib/api.js';
 import { ErroLogin, ErroSenhaRecusada, ErroTrocarSenha, concluirSemEticket, entrar } from '../lib/sessao.js';
 import { definirLigado, ligado as loginAutomaticoLigado } from '../lib/credenciais.js';
 import { registrar } from '../lib/registro.js';
@@ -226,7 +226,7 @@ export default async function login(tela, { parametro, ir, voltar, acoes }) {
         ir('inicio', { substituir: true });
       } catch (falha) {
         enviando = false;
-        const texto = falha instanceof ErroLogin ? falha.message : falha instanceof SemConexao ? 'Sem conexão com a Ufac agora. Confira a internet e tente de novo.' : 'Não consegui entrar agora. Tente de novo em instantes.';
+        const texto = falha instanceof ErroLogin || falha instanceof MuitasTentativas ? falha.message : falha instanceof SemConexao ? 'Sem conexão com a Ufac agora. Confira a internet e tente de novo.' : 'Não consegui entrar agora. Tente de novo em instantes.';
         if (!(falha instanceof ErroLogin) && !(falha instanceof SemConexao)) registrar('app', { erro: falha?.message ?? String(falha), onde: 'login', sistema });
         // Senha certa e mesmo assim não entra: o relato leva onde o login parou.
         montar(
