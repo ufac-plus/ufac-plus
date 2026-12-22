@@ -3,6 +3,7 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
 import '../config.dart';
 import '../data/metricas.dart';
+import '../data/rede.dart';
 import '../session/credenciais.dart';
 import '../session/regras_sessao.dart';
 import '../session/sessao.dart';
@@ -268,7 +269,7 @@ class _TelaLoginState extends State<TelaLogin> {
               child: _falhou
                   ? EstadoVazio(
                       icone: Icons.wifi_off_rounded,
-                      titulo: 'Não consegui abrir a página da Ufac agora',
+                      titulo: fraseDeFalha('Não consegui abrir a página da Ufac agora'),
                       texto: 'Confira sua internet e tente de novo.',
                       acao: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: AppMedidas.margem),

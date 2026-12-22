@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../config.dart';
 import '../data/cardapio.dart';
+import '../data/rede.dart';
 import '../data/historico.dart' show fraseRefeicoesNoSaldo;
 import '../data/preferencias.dart';
 import '../data/refeicoes.dart';
@@ -71,7 +72,7 @@ class _TelaRuState extends State<TelaRu> {
     return EstadoVazio(
       icone: semLeitura ? Icons.wifi_off_rounded : Icons.schedule_rounded,
       titulo: semLeitura
-          ? 'Não consegui ler o cardápio agora'
+          ? fraseDeFalha('Não consegui ler o cardápio agora')
           : 'O cardápio do ${_refeicao.nomeMinusculo} ainda não saiu',
       texto: semLeitura ? 'Confira sua internet ou entre de novo no eTICKET.' : 'Costuma aparecer perto do horário.',
       acao: BotaoContorno(
@@ -279,7 +280,7 @@ class CartaoSaldo extends StatelessWidget {
             },
           ),
           const SizedBox(height: 14),
-          if (compacto)
+          if (compacto && !textoGrande(context))
             Row(
               children: [
                 Expanded(child: mostrarQr),

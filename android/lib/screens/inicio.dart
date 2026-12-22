@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../config.dart';
 import '../data/academico.dart';
+import '../data/rede.dart';
 import '../data/atualizacoes.dart';
 import '../data/aviso_monitoria.dart';
 import '../data/calendario_academico.dart';
@@ -206,6 +207,16 @@ class _CartaoIdentificacao extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.cores;
+    final matriculaBloco = _BlocoDado(
+      rotulo: 'Matrícula',
+      valor: matricula ?? '–',
+      aoTocar: matricula == null ? null : () => _copiarMatricula(context, matricula!),
+    );
+    final periodoBloco = _BlocoDado(rotulo: 'Período', valor: '${identificacao.periodo}º');
+    final semestreBloco = _BlocoDado(
+      rotulo: 'Semestre',
+      valor: semestreParaMostrar(identificacao.semestre, RepositorioPortal.instancia.semestreDasNotas),
+    );
     return Cartao(
       child: Column(
         children: [
@@ -259,31 +270,27 @@ class _CartaoIdentificacao extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                flex: 5,
-                child: _BlocoDado(
-                  rotulo: 'Matrícula',
-                  valor: matricula ?? '–',
-                  aoTocar: matricula == null ? null : () => _copiarMatricula(context, matricula!),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                flex: 3,
-                child: _BlocoDado(rotulo: 'Período', valor: '${identificacao.periodo}º'),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                flex: 4,
-                child: _BlocoDado(
-                  rotulo: 'Semestre',
-                  valor: semestreParaMostrar(identificacao.semestre, RepositorioPortal.instancia.semestreDasNotas),
-                ),
-              ),
-            ],
-          ),
+          if (textoGrande(context)) ...[
+            // Texto grande: a matrícula ganha a linha toda, para aparecer inteira e legível (como no web app, #51).
+            SizedBox(width: double.infinity, child: matriculaBloco),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(child: periodoBloco),
+                const SizedBox(width: 8),
+                Expanded(child: semestreBloco),
+              ],
+            ),
+          ] else
+            Row(
+              children: [
+                Expanded(flex: 5, child: matriculaBloco),
+                const SizedBox(width: 8),
+                Expanded(flex: 3, child: periodoBloco),
+                const SizedBox(width: 8),
+                Expanded(flex: 4, child: semestreBloco),
+              ],
+            ),
         ],
       ),
     );
@@ -379,7 +386,7 @@ class _CartaoAtividades extends StatelessWidget {
         }
         final em = repo.atualizadoEm;
         final rodape = repo.erro != null && em != null
-            ? 'Não consegui falar com o Classroom agora — mostrando dados das ${formatarHora(em.hour, em.minute)}'
+            ? '${Rede.instancia.conectado ? 'Não consegui falar com o Classroom agora' : 'Sem internet agora'} — mostrando dados das ${formatarHora(em.hour, em.minute)}'
             : em == null
             ? null
             : 'Atualizado às ${formatarHora(em.hour, em.minute)}';

@@ -3,6 +3,7 @@ import 'package:flutter/semantics.dart';
 
 import '../config.dart';
 import '../data/academico.dart';
+import '../data/rede.dart';
 import '../data/faltas_anotadas.dart';
 import '../data/repositorio_portal.dart';
 import '../theme/app_cores.dart';
@@ -76,7 +77,7 @@ class _TelaNotasState extends State<TelaNotas> {
           content: Text(
             expirou
                 ? 'Para ler as notas deste semestre, entre de novo no Portal.'
-                : 'Não consegui ler as notas deste semestre agora.',
+                : fraseDeFalha('Não consegui ler as notas deste semestre agora.'),
           ),
           action: expirou
               ? SnackBarAction(

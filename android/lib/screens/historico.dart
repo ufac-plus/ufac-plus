@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/metricas.dart';
+import '../data/rede.dart';
 import '../data/historico.dart';
 import '../data/repositorio_ru.dart';
 import '../session/regras_sessao.dart';
@@ -67,7 +68,7 @@ class _TelaHistoricoState extends State<TelaHistorico> {
         ),
       ResultadoHistorico.falhou => FaixaAviso(
           icone: Icons.wifi_off_rounded,
-          texto: 'Não consegui ler o histórico agora.$desde',
+          texto: '${fraseDeFalha('Não consegui ler o histórico agora.')}$desde',
         ),
       _ => null,
     };

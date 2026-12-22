@@ -121,18 +121,26 @@ class _Legenda extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.cores;
     Widget item(Color fundo, Color texto, String rotulo) => Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 16,
-              height: 16,
-              decoration: BoxDecoration(color: fundo, borderRadius: BorderRadius.circular(5)),
-              child: Center(child: Container(width: 6, height: 6, decoration: BoxDecoration(color: texto, shape: BoxShape.circle))),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 16,
+          height: 16,
+          decoration: BoxDecoration(color: fundo, borderRadius: BorderRadius.circular(5)),
+          child: Center(
+            child: Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(color: texto, shape: BoxShape.circle),
             ),
-            const SizedBox(width: 6),
-            Text(rotulo, style: AppTexto.rotulo.copyWith(color: c.secundario)),
-          ],
-        );
+          ),
+        ),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(rotulo, style: AppTexto.rotulo.copyWith(color: c.secundario)),
+        ),
+      ],
+    );
     return Wrap(
       spacing: 14,
       runSpacing: 8,
@@ -263,10 +271,7 @@ class _Dia extends StatelessWidget {
           borderRadius: BorderRadius.circular(10),
           border: hoje ? Border.all(color: c.navAtivo, width: 2) : null,
         ),
-        child: Text(
-          '${dia.day}',
-          style: (forte || hoje ? AppTexto.corpoForte : AppTexto.corpo).copyWith(color: texto),
-        ),
+        child: Text('${dia.day}', style: (forte || hoje ? AppTexto.corpoForte : AppTexto.corpo).copyWith(color: texto)),
       ),
     );
   }
@@ -288,10 +293,10 @@ class _LinhaEtapa extends StatelessWidget {
     final corIcone = passou
         ? c.secundario
         : diaSemAula
-            ? c.perigo
-            : ferias
-                ? c.chipTexto
-                : c.navAtivo;
+        ? c.perigo
+        : ferias
+        ? c.chipTexto
+        : c.navAtivo;
     return _Linha(
       icone: diaSemAula || ferias ? Icons.event_busy_rounded : Icons.event_rounded,
       corIcone: corIcone,
@@ -342,6 +347,29 @@ class _Linha extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.cores;
+    // Texto grande: a data desce para a linha de baixo em vez de espremer o nome (como no web app, issue #51).
+    if (textoGrande(context)) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icone, size: 18, color: corIcone),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(titulo, style: AppTexto.corpo.copyWith(color: cor)),
+                  Text(apoio, style: AppTexto.apoio.copyWith(color: c.secundario)),
+                  Text(data, style: AppTexto.corpoForte.copyWith(color: cor)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
@@ -359,7 +387,14 @@ class _Linha extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-          Text(data, style: AppTexto.corpoForte.copyWith(color: cor)),
+          // Flexível: com texto grande a data quebra em vez de empurrar o resto para fora (issue #51).
+          Flexible(
+            child: Text(
+              data,
+              textAlign: TextAlign.end,
+              style: AppTexto.corpoForte.copyWith(color: cor),
+            ),
+          ),
         ],
       ),
     );

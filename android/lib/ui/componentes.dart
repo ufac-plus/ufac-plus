@@ -410,6 +410,9 @@ class ListaDaTela extends StatelessWidget {
   }
 }
 
+/// Fonte do sistema bem aumentada (130% ou mais): blocos lado a lado passam a empilhar, como no web app (issue #51).
+bool textoGrande(BuildContext context) => MediaQuery.textScalerOf(context).scale(10) >= 13;
+
 /// Vibração leve, usada ao abrir o QR e ao puxar para atualizar.
 void vibrarLeve() => HapticFeedback.lightImpact();
 

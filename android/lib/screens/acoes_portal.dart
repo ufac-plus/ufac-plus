@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/repositorio_portal.dart';
+import '../data/rede.dart';
 import '../session/regras_sessao.dart';
 import 'login.dart';
 
@@ -32,7 +33,7 @@ Future<void> atualizarPortal(BuildContext context) async {
         content: Text(
           expirou
               ? 'Para atualizar os dados do Portal, entre de novo.'
-              : 'Não consegui ler o Portal agora. Mostrando os dados salvos.',
+              : fraseDeFalha('Não consegui ler o Portal agora. Mostrando os dados salvos.', resto: 'Mostrando os dados salvos.'),
         ),
         action: expirou ? SnackBarAction(label: 'Entrar', onPressed: () => entrarNoPortal(context)) : null,
       ),

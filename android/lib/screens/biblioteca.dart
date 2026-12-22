@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../config.dart';
 import '../data/biblioteca.dart';
+import '../data/rede.dart';
 import '../data/lembrete_devolucao.dart';
 import '../data/repositorio_biblioteca.dart';
 import '../theme/app_cores.dart';
@@ -236,7 +237,7 @@ class _CartaoHistorico extends StatelessWidget {
       final expirou = ultimo == ResultadoBiblioteca.sessaoExpirada || ultimo == null;
       corpo = EstadoVazio(
         icone: Icons.history_rounded,
-        titulo: expirou ? 'Ainda não li seu histórico' : 'Não consegui falar com a Biblioteca agora',
+        titulo: expirou ? 'Ainda não li seu histórico' : fraseDeFalha('Não consegui falar com a Biblioteca agora'),
         texto: expirou
             ? 'Entre no Portal do Aluno para ver os livros que você já pegou.'
             : 'Tente de novo daqui a pouco.',
@@ -399,7 +400,9 @@ class _TelaResultadoState extends State<_TelaResultado> {
                 Cartao(
                   child: EstadoVazio(
                     icone: expirou ? Icons.lock_clock_rounded : Icons.wifi_off_rounded,
-                    titulo: expirou ? 'Sua sessão do Portal terminou' : 'Não consegui pesquisar na Biblioteca agora',
+                    titulo: expirou
+                        ? 'Sua sessão do Portal terminou'
+                        : fraseDeFalha('Não consegui pesquisar na Biblioteca agora'),
                     texto: expirou
                         ? 'Entre de novo para pesquisar no acervo.'
                         : 'Confira sua internet e tente de novo.',
@@ -538,7 +541,9 @@ class _ExemplaresState extends State<_Exemplares> {
             Skeleton(altura: 56, raio: AppMedidas.raioBotao),
           ]);
         } else if (snap.data!.$2 == null) {
-          itens.add(const EstadoVazio(icone: Icons.wifi_off_rounded, titulo: 'Não consegui ver os exemplares agora'));
+          itens.add(
+            EstadoVazio(icone: Icons.wifi_off_rounded, titulo: fraseDeFalha('Não consegui ver os exemplares agora')),
+          );
         } else {
           final lista = snap.data!.$2!;
           final livres = lista.where((e) => e.disponivel).length;

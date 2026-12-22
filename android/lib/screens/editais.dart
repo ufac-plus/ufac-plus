@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/metricas.dart';
+import '../data/rede.dart';
 import '../data/aviso_monitoria.dart';
 import '../data/editais.dart';
 import '../data/editais_horas.dart';
@@ -82,7 +83,7 @@ class _TelaEditaisState extends State<TelaEditais> {
     final falha = _falhas[_fonte];
     if (falha == null || lidos == null) return null;
     final frase = falha == TipoFalhaEditais.semConexao
-        ? 'Não consegui falar com o site da ${_fonte.nome} agora'
+        ? fraseDeFalha('Não consegui falar com o site da ${_fonte.nome} agora.').replaceAll(RegExp(r'\.$'), '')
         : 'Não consegui ler os editais da ${_fonte.nome} agora';
     return FaixaAviso(
       icone: Icons.wifi_off_rounded,
@@ -102,7 +103,7 @@ class _TelaEditaisState extends State<TelaEditais> {
           child: EstadoVazio(
             icone: semConexao ? Icons.wifi_off_rounded : Icons.campaign_rounded,
             titulo: semConexao
-                ? 'Não consegui falar com o site da ${_fonte.nome} agora'
+                ? fraseDeFalha('Não consegui falar com o site da ${_fonte.nome} agora')
                 : 'Não consegui ler os editais da ${_fonte.nome} agora',
             texto: 'Confira sua internet e tente de novo daqui a pouco.',
             acao: BotaoContorno(

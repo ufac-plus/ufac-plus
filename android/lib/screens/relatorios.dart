@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../config.dart';
 import '../data/academico.dart';
+import '../data/rede.dart';
 import '../data/repositorio_portal.dart';
 import '../pdf/servico_pdf.dart';
 import '../theme/app_cores.dart';
@@ -129,7 +130,7 @@ class _LinhaRelatorioState extends State<_LinhaRelatorio> {
           ),
         );
       case StatusPdf.semConexao:
-        _avisar(context, 'Não consegui falar com o Portal agora. Confira sua internet.');
+        _avisar(context, fraseDeFalha('Não consegui falar com o Portal agora. Tente de novo daqui a pouco.'));
       case StatusPdf.naoGerado:
         _avisar(
           context,

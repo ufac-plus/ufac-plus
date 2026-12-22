@@ -1,6 +1,9 @@
 package io.github.ufacnobolso.ufac_no_bolso
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -49,6 +52,32 @@ class MainActivity : FlutterActivity() {
             override fun onCancel(argumentos: Any?) {
                 ouvinte?.let { sensores.unregisterListener(it) }
                 ouvinte = null
+            }
+        })
+        // Sem internet não é culpa da Ufac (issue #51): as telas trocam a frase de falha. Só pergunta ao Android
+        // se há rede; nada é enviado para testar.
+        EventChannel(mensageiro, "maisufac/rede").setStreamHandler(object : EventChannel.StreamHandler {
+            private val conexoes = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            private var aviso: ConnectivityManager.NetworkCallback? = null
+
+            private fun temInternet(): Boolean {
+                val rede = conexoes.activeNetwork ?: return false
+                return conexoes.getNetworkCapabilities(rede)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+            }
+
+            override fun onListen(argumentos: Any?, saida: EventChannel.EventSink) {
+                saida.success(temInternet())
+                val principal = android.os.Handler(mainLooper)
+                aviso = object : ConnectivityManager.NetworkCallback() {
+                    override fun onAvailable(rede: Network) { principal.post { saida.success(true) } }
+                    override fun onLost(rede: Network) { principal.post { saida.success(temInternet()) } }
+                }
+                conexoes.registerDefaultNetworkCallback(aviso!!)
+            }
+
+            override fun onCancel(argumentos: Any?) {
+                aviso?.let { conexoes.unregisterNetworkCallback(it) }
+                aviso = null
             }
         })
     }

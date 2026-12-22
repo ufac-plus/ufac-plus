@@ -3,6 +3,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../data/metricas.dart';
+import '../data/rede.dart';
 import '../config.dart';
 import '../data/mapa_campus.dart';
 import '../theme/app_cores.dart';
@@ -251,7 +252,9 @@ class _TelaMapaCampusState extends State<TelaMapaCampus> {
                     child: EstadoVazio(
                       icone: Icons.wifi_off_rounded,
                       titulo: 'Não consegui carregar o mapa agora',
-                      texto: 'O servidor do mapa da Ufac não respondeu. Confira sua internet e tente de novo.',
+                      texto: Rede.instancia.conectado
+                          ? 'O servidor do mapa da Ufac não respondeu. Tente de novo daqui a pouco.'
+                          : 'Sem internet agora. Tente de novo quando a conexão voltar.',
                       acao: Column(
                         children: [
                           BotaoContorno(

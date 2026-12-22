@@ -3,6 +3,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:screen_brightness/screen_brightness.dart';
 
 import '../data/metricas.dart';
+import '../data/rede.dart';
 import '../data/repositorio_ru.dart';
 import '../theme/app_cores.dart';
 import '../theme/app_medidas.dart';
@@ -102,7 +103,7 @@ class _TelaQrState extends State<TelaQr> {
                 if (ru.falhou) ...[
                   const SizedBox(height: 12),
                   Text(
-                    'Não consegui falar com o eTICKET agora.',
+                    fraseDeFalha('Não consegui falar com o eTICKET agora.'),
                     style: AppTexto.apoio.copyWith(color: c.secundario),
                     textAlign: TextAlign.center,
                   ),

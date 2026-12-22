@@ -21,6 +21,19 @@ class BotaoConcluirInicio extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.cores;
+    // Com a fonte do sistema muito grande, a pílula não cabe ao lado do "Olá": fica só o ✓ (issue #51).
+    if (MediaQuery.textScalerOf(context).scale(10) > 15) {
+      return IconButton.filled(
+        onPressed: () => editandoInicio.value = false,
+        tooltip: 'Concluir',
+        icon: const Icon(Icons.check_rounded),
+        style: IconButton.styleFrom(
+          backgroundColor: c.navAtivo,
+          foregroundColor: Colors.white,
+          minimumSize: const Size(AppMedidas.toqueMinimo, AppMedidas.toqueMinimo),
+        ),
+      );
+    }
     return FilledButton.icon(
       onPressed: () => editandoInicio.value = false,
       icon: const Icon(Icons.check_rounded, size: 20),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'data/faltas_anotadas.dart';
+import 'data/rede.dart';
 import 'data/carteira.dart';
 import 'data/foto_perfil.dart';
 import 'data/metricas.dart';
@@ -43,6 +44,7 @@ Future<void> _semTravar(String etapa, Future<void> Function() passo) async {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  Rede.instancia.iniciar();
   // Proteção geral: um erro que escapou vira uma anotação no registro, e o app continua aberto.
   FlutterError.onError = (detalhes) {
     FlutterError.presentError(detalhes);

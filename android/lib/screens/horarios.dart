@@ -380,7 +380,9 @@ class _TelaHorariosState extends State<TelaHorarios> {
                             Text(x.disciplina, style: AppTexto.corpo),
                             Text(
                               [
-                                x.horarios.map((h) => '${formatarHoraMin(h.inicioMin)} às ${formatarHoraMin(h.fimMin)}').join(' · '),
+                                x.horarios
+                                    .map((h) => '${formatarHoraMin(h.inicioMin)} às ${formatarHoraMin(h.fimMin)}')
+                                    .join(' · '),
                                 if (x.comecaEm != null) 'a partir de ${_diaMes(x.comecaEm!)}',
                                 if (x.comecaEm == null && !widget.professor)
                                   switch (_faltasDe(x.disciplina, x.valeDe)) {
@@ -446,8 +448,10 @@ class _CartaoAgora extends StatelessWidget {
         : Text(textoDasFaltas(faltas!), style: AppTexto.rotulo.copyWith(color: c.secundario));
     Widget topo(String rotulo, Widget selo) => Row(
       children: [
-        Expanded(child: Text(rotulo, style: AppTexto.rotulo.copyWith(color: c.secundario))),
-        selo,
+        Expanded(
+          child: Text(rotulo, style: AppTexto.rotulo.copyWith(color: c.secundario)),
+        ),
+        Flexible(child: selo),
       ],
     );
     final Widget dentro;
@@ -497,16 +501,24 @@ class _CartaoAgora extends StatelessWidget {
                     alignment: Alignment.center,
                     children: [
                       CustomPaint(size: const Size.square(112), painter: _Anel(fase.progresso, c.verdeFundo, c.verde)),
+                      // Com texto grande, o miolo encolhe para caber no anel (issue #51).
                       ExcludeSemantics(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text('faltam', style: AppTexto.rotulo.copyWith(color: c.secundario)),
-                            FittedBox(
-                              child: Text(_contagemDoAnel(fase.resta).$1, style: AppTexto.tituloCartao.copyWith(fontWeight: FontWeight.w800)),
-                            ),
-                            Text(_contagemDoAnel(fase.resta).$2, style: AppTexto.rotulo.copyWith(color: c.secundario)),
-                          ],
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text('faltam', style: AppTexto.rotulo.copyWith(color: c.secundario)),
+                              Text(
+                                _contagemDoAnel(fase.resta).$1,
+                                style: AppTexto.tituloCartao.copyWith(fontWeight: FontWeight.w800),
+                              ),
+                              Text(
+                                _contagemDoAnel(fase.resta).$2,
+                                style: AppTexto.rotulo.copyWith(color: c.secundario),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ],
@@ -518,14 +530,23 @@ class _CartaoAgora extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(a.disciplina, style: AppTexto.corpoForte),
-                      Text('Termina às ${formatarHoraMin(a.fimMin)}', style: AppTexto.apoio.copyWith(color: c.secundario)),
-                      Text('${(fase.progresso * 100).round()}% da aula', style: AppTexto.apoio.copyWith(color: c.secundario)),
+                      Text(
+                        'Termina às ${formatarHoraMin(a.fimMin)}',
+                        style: AppTexto.apoio.copyWith(color: c.secundario),
+                      ),
+                      Text(
+                        '${(fase.progresso * 100).round()}% da aula',
+                        style: AppTexto.apoio.copyWith(color: c.secundario),
+                      ),
                     ],
                   ),
                 ),
               ],
             ),
-            Semantics(label: 'Faltam ${contagemTexto(fase.resta)}, ${(fase.progresso * 100).round()}% da aula.', child: const SizedBox.shrink()),
+            Semantics(
+              label: 'Faltam ${contagemTexto(fase.resta)}, ${(fase.progresso * 100).round()}% da aula.',
+              child: const SizedBox.shrink(),
+            ),
             ?linhaFaltas,
           ],
         );
@@ -539,7 +560,11 @@ class _CartaoAgora extends StatelessWidget {
             fase.teriaAula ? 'Sem aulas hoje.' : 'Aproveite o dia.',
           ),
           TipoFase.recesso => (Icons.event_busy_rounded, fase.nome ?? 'Sem aula', 'Sem aulas hoje.'),
-          _ => (Icons.event_available_rounded, 'Sem aula hoje', fimDeSemana ? 'Bom fim de semana.' : 'Aproveite o dia.'),
+          _ => (
+            Icons.event_available_rounded,
+            'Sem aula hoje',
+            fimDeSemana ? 'Bom fim de semana.' : 'Aproveite o dia.',
+          ),
         };
         final p = fase.proxima, dp = fase.dataProxima;
         dentro = Column(
@@ -594,7 +619,11 @@ class _CartaoAgora extends StatelessWidget {
           ],
         );
     }
-    return Semantics(container: true, label: 'Agora', child: Cartao(child: dentro));
+    return Semantics(
+      container: true,
+      label: 'Agora',
+      child: Cartao(child: dentro),
+    );
   }
 }
 
@@ -782,7 +811,10 @@ class _LinhaDoTempo extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: ehHoje && estadoDaAula(item.aula, m) == EstadoAula.agora ? c.verde : c.superficie,
                           shape: BoxShape.circle,
-                          border: Border.all(color: ehHoje && estadoDaAula(item.aula, m) == EstadoAula.passada ? c.borda : c.navAtivo, width: 2),
+                          border: Border.all(
+                            color: ehHoje && estadoDaAula(item.aula, m) == EstadoAula.passada ? c.borda : c.navAtivo,
+                            width: 2,
+                          ),
                         ),
                       ),
                     ),
@@ -903,7 +935,10 @@ class _BlocoAula extends StatelessWidget {
           color: c.superficie,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
-            side: BorderSide(color: agora ? c.verde : (logo ? c.destaque : (proxima ? c.navAtivo : c.borda)), width: agora || proxima ? 1.5 : 1),
+            side: BorderSide(
+              color: agora ? c.verde : (logo ? c.destaque : (proxima ? c.navAtivo : c.borda)),
+              width: agora || proxima ? 1.5 : 1,
+            ),
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -919,7 +954,9 @@ class _BlocoAula extends StatelessWidget {
                     ),
                   ),
                 Padding(
-                  padding: compacto ? const EdgeInsets.symmetric(horizontal: 12, vertical: 6) : const EdgeInsets.fromLTRB(14, 10, 14, 10),
+                  padding: compacto
+                      ? const EdgeInsets.symmetric(horizontal: 12, vertical: 6)
+                      : const EdgeInsets.fromLTRB(14, 10, 14, 10),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: compacto ? MainAxisAlignment.center : MainAxisAlignment.start,
@@ -962,7 +999,10 @@ class _BlocoAula extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 8),
-                            Text('faltam ${contagemTexto(aula.fimMin - m)}', style: AppTexto.rotulo.copyWith(color: c.verde)),
+                            Text(
+                              'faltam ${contagemTexto(aula.fimMin - m)}',
+                              style: AppTexto.rotulo.copyWith(color: c.verde),
+                            ),
                           ],
                         ),
                       ],
