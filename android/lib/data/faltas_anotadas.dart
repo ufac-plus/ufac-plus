@@ -80,6 +80,79 @@ int? sugestaoDeFaltas(List<Aula>? aulas, String disciplina, DateTime dia) {
   return doDia.isEmpty ? null : doDia.fold<int>(0, (soma, a) => soma + horasAulaDoBloco(a));
 }
 
+// ---------- Planejador de faltas (issue #54, como o web app) ----------
+// Estimativa: o professor pode lançar de outro jeito. Nunca afirma aprovação; só converte o limite em encontros.
+
+/// Faltas que ainda cabem até o limite. Null sem a carga horária ou já acima do limite.
+int? faltasQueCabem(SituacaoFaltas? s) {
+  if (s == null || s.estimado || s.faltas > s.permitidas) return null;
+  return s.permitidas - s.faltas;
+}
+
+/// Encontros da disciplina por dia da semana no quadro, com as faltas que cada um rende (blocos de 50 min). Ignora
+/// turma que já acabou. Em ordem de dia; [noite] quando a primeira aula do dia começa às 18h ou depois.
+List<({int diaSemana, int faltas, bool noite})> encontrosDaDisciplina(List<Aula>? aulas, String disciplina, DateTime hoje) {
+  final alvo = nomeDeDisciplinaComparavel(disciplina);
+  final dia0 = DateTime(hoje.year, hoje.month, hoje.day);
+  final porDia = <int, ({int faltas, int inicioMin})>{};
+  for (final a in aulas ?? const <Aula>[]) {
+    if (nomeDeDisciplinaComparavel(a.disciplina) != alvo) continue;
+    if (a.valeAte != null && a.valeAte!.isBefore(dia0)) continue;
+    final atual = porDia[a.diaSemana];
+    porDia[a.diaSemana] = (
+      faltas: (atual?.faltas ?? 0) + horasAulaDoBloco(a),
+      inicioMin: atual == null || a.inicioMin < atual.inicioMin ? a.inicioMin : atual.inicioMin,
+    );
+  }
+  final dias = porDia.keys.toList()..sort();
+  return [for (final d in dias) (diaSemana: d, faltas: porDia[d]!.faltas, noite: porDia[d]!.inicioMin >= 18 * 60)];
+}
+
+/// As faltas que cabem em encontros. Com encontros de tamanhos diferentes, conta pelo maior, para não prometer
+/// encontros a mais. Null sem horário da disciplina.
+({int encontros, int faltasPorEncontro, int? diaSemana, bool noite, bool iguais})? encontrosQueCabem(
+  int? restantes,
+  List<({int diaSemana, int faltas, bool noite})> encontros,
+) {
+  if (restantes == null || encontros.isEmpty) return null;
+  final porEncontro = encontros.map((e) => e.faltas).reduce((a, b) => a > b ? a : b);
+  return (
+    encontros: restantes ~/ porEncontro,
+    faltasPorEncontro: porEncontro,
+    diaSemana: encontros.length == 1 ? encontros.first.diaSemana : null,
+    noite: encontros.every((e) => e.noite),
+    iguais: encontros.every((e) => e.faltas == porEncontro),
+  );
+}
+
+const _nomesDias = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'];
+
+/// "Você ainda pode faltar 6 aulas: cerca de 3 noites de terça (2 faltas cada)." "Aulas" são horas-aula, como o
+/// portal conta. Null quando não se aplica (sem carga horária ou acima do limite: a barra de faltas já diz).
+String? frasePlanoDeFaltas(
+  int? restantes,
+  ({int encontros, int faltasPorEncontro, int? diaSemana, bool noite, bool iguais})? plano,
+) {
+  if (restantes == null) return null;
+  if (restantes == 0) return 'Pelas contas do app, você já usou todas as faltas permitidas.';
+  final aulas = restantes == 1 ? '1 aula' : '$restantes aulas';
+  if (plano == null) return 'Você ainda pode faltar $aulas (horas-aula, como o portal conta).';
+  final cada = plano.faltasPorEncontro == 1 ? '1 falta' : '${plano.faltasPorEncontro} faltas';
+  if (plano.encontros == 0) {
+    return 'Você ainda pode faltar $aulas: menos que um dia inteiro desta disciplina ($cada cada).';
+  }
+  final tipo = plano.noite
+      ? (plano.encontros == 1 ? 'noite' : 'noites')
+      : (plano.encontros == 1 ? 'dia de aula' : 'dias de aula');
+  final dia = plano.diaSemana == null ? '' : ' de ${_nomesDias[plano.diaSemana! - 1]}';
+  final conta = plano.iguais ? '$cada cada' : 'contando $cada por dia, o mais longo';
+  return 'Você ainda pode faltar $aulas: cerca de ${plano.encontros} $tipo$dia ($conta).';
+}
+
+/// Disciplina já encerrada no portal (aprovado, reprovado, dispensa…): não há mais faltas a planejar.
+bool disciplinaEncerrada(String situacao) =>
+    RegExp(r'aprovad|reprovad|dispens|aproveitad|trancad|cancelad', caseSensitive: false).hasMatch(situacao);
+
 String _chaveDe(String semestre, String disciplina) => '$semestre|${nomeDeDisciplinaComparavel(disciplina)}';
 
 /// As anotações de todas as disciplinas, guardadas no cofre do celular.

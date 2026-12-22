@@ -330,6 +330,27 @@ class _CartaoNota extends StatelessWidget {
             },
           ),
           OrigemDasFaltas(nota: nota, semestre: semestre),
+          // Planejador (só no semestre atual): quantas faltas ainda cabem e quantos dias de aula isso dá (#54).
+          if (atual && !disciplinaEncerrada(nota.situacao))
+            ListenableBuilder(
+              listenable: FaltasAnotadas.instancia,
+              builder: (context, _) => switch (_planoDeFaltas(nota, semestre)) {
+                final plano? => Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(plano, style: AppTexto.corpo),
+                      Text(
+                        'É uma estimativa: vale o que o professor lançar no portal.',
+                        style: AppTexto.rotulo.copyWith(color: c.secundario),
+                      ),
+                    ],
+                  ),
+                ),
+                null => const SizedBox.shrink(),
+              },
+            ),
           // Anotar só no semestre em andamento: depois, o portal já tem o número final.
           if (atual) ...[
             const SizedBox(height: 4),
@@ -349,6 +370,13 @@ String? _detalheFaltas(NotasDisciplina nota, String semestre) {
   if (s == null) return null;
   if (s.estimado) return 'Estimativa: não consegui ler a carga horária desta disciplina.';
   return 'Frequência ${s.frequencia}% · carga de ${s.cargaHoraria} h · a ${s.permitidas + 1}ª falta reprova';
+}
+
+String? _planoDeFaltas(NotasDisciplina nota, String semestre) {
+  final faltas = faltasConsideradas(nota, FaltasAnotadas.instancia.de(semestre, nota.disciplina));
+  final restantes = faltasQueCabem(situacaoFaltas(faltas, cargaHoraria: nota.cargaHoraria, permitidasSemCarga: limiteFaltas));
+  final encontros = encontrosDaDisciplina(RepositorioPortal.instancia.aulas, nota.disciplina, DateTime.now());
+  return frasePlanoDeFaltas(restantes, encontrosQueCabem(restantes, encontros));
 }
 
 /// Nota mínima no exame, com a regra citada. Só fala da nota: aprovação e reprovação quem diz é o portal.

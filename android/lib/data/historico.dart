@@ -90,6 +90,34 @@ class GastoMes {
   int get ano => inicio.year;
 }
 
+/// Valor da refeição mais recente que tem valor no histórico do eTICKET já guardado (issue #53). Null sem histórico
+/// ou sem nenhum valor: o app nunca usa uma tabela de preços digitada.
+double? valorDaUltimaRefeicao(HistoricoRu? historico) {
+  ({DateTime quando, double valor})? melhor;
+  for (final r in historico?.refeicoes ?? const <RegistroRefeicao>[]) {
+    final valor = r.valor;
+    if (valor == null || !valor.isFinite || valor <= 0) continue;
+    final dia = lerDataEticket(r.data);
+    if (dia == null) continue;
+    final h = RegExp(r'^(\d{1,2}):(\d{2})').firstMatch(r.hora.trim());
+    final quando = h == null ? dia : dia.add(Duration(hours: int.parse(h[1]!), minutes: int.parse(h[2]!)));
+    if (melhor == null || quando.isAfter(melhor.quando)) melhor = (quando: quando, valor: valor);
+  }
+  return melhor?.valor;
+}
+
+/// "Dá para cerca de 7 refeições, pelo valor da sua última (R$ 1,00)" (estimativa: o preço pode mudar por refeição
+/// ou categoria). Null sem saldo ou sem valor no histórico. [moeda] formata o valor.
+String? fraseRefeicoesNoSaldo(double? saldo, HistoricoRu? historico, String Function(double) moeda) {
+  final valor = valorDaUltimaRefeicao(historico);
+  if (saldo == null || !saldo.isFinite || valor == null) return null;
+  // Em centavos, para R$ 3,00 ÷ R$ 0,10 não virar 29,999…
+  final quantidade = ((saldo * 100).round() ~/ (valor * 100).round()).clamp(0, 1 << 30);
+  final preco = moeda(valor);
+  if (quantidade == 0) return 'Não dá para uma refeição pelo valor da sua última ($preco)';
+  return 'Dá para cerca de ${quantidade == 1 ? '1 refeição' : '$quantidade refeições'}, pelo valor da sua última ($preco)';
+}
+
 /// Um item por mês com refeição ou recarga, do mais recente ao mais antigo.
 /// Linha sem data legível fica de fora; sem valor, conta na quantidade mas não soma.
 List<GastoMes> gastosPorMes(HistoricoRu historico) {

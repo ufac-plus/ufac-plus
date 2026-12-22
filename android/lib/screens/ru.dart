@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../config.dart';
 import '../data/cardapio.dart';
+import '../data/historico.dart' show fraseRefeicoesNoSaldo;
 import '../data/preferencias.dart';
 import '../data/refeicoes.dart';
 import '../data/repositorio_ru.dart';
@@ -261,6 +262,8 @@ class CartaoSaldo extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                   ],
+                  if (fraseRefeicoesNoSaldo(ru.saldo, ru.historico, formatarMoeda) case final frase?)
+                    Text(frase, style: AppTexto.rotulo.copyWith(color: c.sobrePrimaria)),
                   const SizedBox(height: 2),
                   if (hora != null)
                     Text(
