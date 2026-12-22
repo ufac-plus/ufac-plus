@@ -376,8 +376,8 @@ ufac_no_bolso/
 
 ## 13. Bugs e features: GitHub Issues
 
-A lista única de bugs e features do UFAC+ (Android e iPhone) fica nas Issues de `ufac-plus/ufac-plus`. Etiquetas: `tipo:bug`/`tipo:feature`, `plataforma:android`/`plataforma:iphone`, `resolvido:android`/`resolvido:iphone` (feito numa plataforma só) e `prioridade:alta`.
+A lista única de bugs e features do UFAC+ (app Android e web app) fica nas Issues de `ufac-plus/ufac-plus`. Etiquetas: `tipo:bug`/`tipo:feature`, `plataforma:android`/`plataforma:web`, `resolvido:android`/`resolvido:web` (feito numa plataforma só) e `prioridade:alta`. `plataforma:web` é o web app (PWA) em `iphone/`, que roda no iPhone e no Android.
 
 - Ao começar uma sessão no Android, rodar `gh issue list --repo ufac-plus/ufac-plus --label plataforma:android` e ler a issue (`gh issue view <n>`) antes de mexer no assunto.
-- Ao resolver: comentar com o commit (`gh issue comment <n> --body "Resolvido no Android em <commit>: <resumo>"`). Se a issue também tem `plataforma:iphone`, só pôr `resolvido:android` (`gh issue edit <n> --add-label resolvido:android`) e deixar aberta. Se é só do Android, ou o iPhone já tem `resolvido:iphone`, fechar.
+- Ao resolver: comentar com o commit (`gh issue comment <n> --body "Resolvido no Android em <commit>: <resumo>"`). Se a issue também tem `plataforma:web`, só pôr `resolvido:android` (`gh issue edit <n> --add-label resolvido:android`) e deixar aberta. Se é só do Android, ou o web app já tem `resolvido:web`, fechar.
 - Bug ou ideia nova: `gh issue create` com as etiquetas certas, só com o ok de Arthur. O repositório é público: nunca pôr CPF, matrícula, número do QR, cookies ou prints com dados reais.
