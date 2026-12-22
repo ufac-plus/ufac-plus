@@ -1,6 +1,7 @@
 import { cpSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { defineConfig } from 'vite';
+import { politicaCsp } from './csp.js';
 
 const DOCS = resolve(__dirname, '../docs');
 const PAGINAS = ['instalar', 'privacidade'];
@@ -27,6 +28,20 @@ function paginasDocs() {
     },
     closeBundle() {
       for (const p of PAGINAS) cpSync(join(DOCS, p), join(saida, p), { recursive: true });
+    },
+  };
+}
+
+function csp() {
+  let workerUrl;
+  return {
+    name: 'csp',
+    apply: 'build',
+    configResolved(c) { workerUrl = c.env.VITE_WORKER_URL || 'http://localhost:8787'; },
+    closeBundle() {
+      const paginas = ['index.html', ...PAGINAS.map((p) => join(p, 'index.html'))].map((p) => readFileSync(join(saida, p), 'utf8'));
+      const arquivo = join(saida, '_headers');
+      writeFileSync(arquivo, readFileSync(arquivo, 'utf8').replace('__CSP__', () => politicaCsp(paginas, workerUrl)));
     },
   };
 }
@@ -63,7 +78,7 @@ function listaOffline() {
 // DEMO_CAPIVARA=1: inclui a página de teste da capivara (demo-capivara.html), que não vai para o app publicado.
 const DEMO = !!process.env.DEMO_CAPIVARA;
 export default defineConfig(() => ({
-  plugins: [lerSaida, paginasDocs(), listaOffline()],
+  plugins: [lerSaida, paginasDocs(), csp(), listaOffline()],
   build: {
     target: 'safari16',
     sourcemap: false,
