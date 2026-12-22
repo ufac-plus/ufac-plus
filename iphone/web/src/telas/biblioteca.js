@@ -1,9 +1,11 @@
 // Biblioteca: pesquisa no acervo (pública) e exemplares de cada título. A busca só sai ao tocar em Buscar
 // (ou Enter), nunca a cada letra, e as últimas buscas ficam guardadas por algumas horas.
-import { ler } from '../lib/armazenamento.js';
+import { gravar, ler } from '../lib/armazenamento.js';
 import { buscarNoAcervo, doCache, ErroBibliotecaNoSite, exemplaresDoTitulo, historicoGuardado, lerHistoricoEmprestimos, normalizarTermo, VALIDADE_BUSCA_MS } from '../lib/biblioteca.js';
 import { oficial } from '../lib/config.js';
 import { atrasado, comVoce, prazo } from '../lib/dominio/biblioteca.js';
+import { chaveEmprestimo, DIAS_ANTES_DEVOLUCAO, HORA_AVISO_DEVOLUCAO, lembreteDe, sincronizarDevolucoes } from '../lib/dominio/devolucao.js';
+import { ativarPush, sincronizarAgenda } from '../lib/push.js';
 import { formatarDataCurta, rotuloAtualizado } from '../lib/dominio/formatos.js';
 import { tituloCompleto } from '../lib/extratores/biblioteca.js';
 import { abrirFolha, anunciar, avisar, botaoRedondo, cabecalho, cabecalhoSecao, esqueleto, faixa, html, ic, item, montar, notaRodape, vazio } from '../ui/componentes.js';
@@ -118,6 +120,9 @@ export default async function biblioteca(tela, { voltar, ir, acoes }) {
 
   // Meus empréstimos: o que está salvo aparece na hora; a leitura nova (no máximo a cada 6 h) vem por cima.
   let historico = await historicoGuardado();
+  // Lembrar devolução (como no Android): ligado livro a livro, só para quem está com a pessoa e tem prazo no site.
+  let lembretes = (await ler('lembretesDevolucao')) ?? [];
+  let ordenados = [];
   let falhaHistorico = '';
   let avisoNoSite = '';
   let semSessao = false;
@@ -130,15 +135,15 @@ export default async function biblioteca(tela, { voltar, ir, acoes }) {
     const cabeca = html`${cabecalhoSecao('Meus empréstimos', historico ? `${resumo} · ${rotuloAtualizado(historico.lidoEm)}` : 'Do site oficial da Biblioteca')}`;
     // Os que estão com a pessoa primeiro (atrasados no topo); depois os devolvidos, na ordem do site.
     const ordem = (e) => (atrasado(e, agora) ? 0 : comVoce(e, agora) ? 1 : 2);
-    const ordenados = lista.map((e, i) => [e, i]).sort((a, b) => ordem(a[0]) - ordem(b[0]) || a[1] - b[1]).map(([e]) => e);
-    const linhas = ordenados.slice(0, 10).map((e) => item({
+    ordenados = lista.map((e, i) => [e, i]).sort((a, b) => ordem(a[0]) - ordem(b[0]) || a[1] - b[1]).map(([e]) => e);
+    const linhas = ordenados.slice(0, 10).map((e, i) => item({
       icone: 'livro',
       titulo: e.titulo,
       sub: linhaEmprestimo(e, agora),
       direita: atrasado(e, agora)
         ? html`<span class="selo perigo">Atrasado</span>`
         : comVoce(e, agora)
-          ? html`<span class="selo">Com você</span>`
+          ? html`<span class="selo">Com você</span>${prazo(e, agora) ? botaoLembrete(e, i) : ''}`
           : html`<span class="selo verde">Devolvido</span>`,
     }));
     montar(areaEmprestimos, html`
@@ -149,6 +154,38 @@ export default async function biblioteca(tela, { voltar, ir, acoes }) {
         ? (lista.length ? linhas : vazio('livro', 'Nenhum empréstimo ainda', 'Quando você pegar um livro, ele aparece aqui.'))
         : html`<div style="padding:12px 16px">${esqueleto(3)}</div>`}</section>` : ''}`);
   }
+  function botaoLembrete(e, i) {
+    const ligado = lembretes.some((l) => chaveEmprestimo(l) === chaveEmprestimo(e));
+    const rotulo = ligado ? `Lembrete de devolução ligado para ${e.titulo}. Toque para desligar` : `Lembrar a devolução de ${e.titulo}`;
+    return html`<button class="botao-mini tocavel ${ligado ? 'ligado' : ''}" data-acao="lembrar-devolucao" data-indice="${i}" aria-pressed="${ligado}" aria-label="${rotulo}">${ic('sino')}</button>`;
+  }
+  acoes['lembrar-devolucao'] = async (el) => {
+    const e = ordenados[Number(el.dataset.indice)];
+    if (!e) return;
+    const chave = chaveEmprestimo(e);
+    const sem = lembretes.filter((l) => chaveEmprestimo(l) !== chave);
+    if (sem.length !== lembretes.length) {
+      lembretes = sem;
+      await gravar('lembretesDevolucao', lembretes);
+      sincronizarAgenda().catch(() => {});
+      avisar('Lembrete de devolução desligado.');
+    } else {
+      const novo = lembreteDe(e);
+      if (!novo) return;
+      lembretes = [...lembretes, novo];
+      await gravar('lembretesDevolucao', lembretes);
+      try {
+        await ativarPush(); // pede a permissão de notificação (precisa deste toque) e manda a agenda
+        const [, m, d] = novo.prazo.split('-');
+        avisar(`Vou avisar ${DIAS_ANTES_DEVOLUCAO} dias antes do prazo (${d}/${m}), às ${HORA_AVISO_DEVOLUCAO}h.`);
+      } catch (erro) {
+        lembretes = sem;
+        await gravar('lembretesDevolucao', lembretes);
+        avisar(erro.message);
+      }
+    }
+    desenharEmprestimos();
+  };
   async function atualizarEmprestimos(forcar = false) {
     if (!id) return;
     falhaHistorico = '';
@@ -157,7 +194,16 @@ export default async function biblioteca(tela, { voltar, ir, acoes }) {
     try {
       const novo = await lerHistoricoEmprestimos({ forcar });
       if (novo === null) semSessao = (await ler('idInterno')) != null;
-      else historico = novo;
+      else {
+        historico = novo;
+        // Renovou ou devolveu no site: o lembrete segue o prazo novo ou sai.
+        const seguidos = sincronizarDevolucoes(lembretes, novo.lista);
+        if (JSON.stringify(seguidos) !== JSON.stringify(lembretes)) {
+          lembretes = seguidos;
+          await gravar('lembretesDevolucao', lembretes);
+          sincronizarAgenda().catch(() => {});
+        }
+      }
     } catch (e) {
       if (e instanceof ErroBibliotecaNoSite) avisoNoSite = e.message;
       else falhaHistorico = fraseDeFalha(e, 'a Biblioteca', historico?.lidoEm);

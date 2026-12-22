@@ -12,6 +12,7 @@ export default async function menu(tela, { voltar, ir, perfil, acoes }) {
   const professor = perfil === 'professor';
   montar(tela, html`<div class="pilha entra">
     ${cabecalho({ titulo: 'Menu', acoes: botaoRedondo('fechar', 'Fechar', 'voltar') })}
+    ${!professor ? html`<button class="cartao item tocavel" data-acao="carteira"><span class="icone">${ic('carteira')}</span><span class="cresce"><span class="titulo">Carteira de estudante</span><span class="apoio sub">Guardada só neste iPhone</span></span><span class="seta">${ic('seta')}</span></button>` : ''}
     ${!professor ? html`<button class="cartao item tocavel" data-acao="biblioteca"><span class="icone">${ic('livro')}</span><span class="cresce"><span class="titulo">Biblioteca</span><span class="apoio sub">Pesquisar no acervo</span></span><span class="seta">${ic('seta')}</span></button>` : ''}
     ${!professor ? html`<button class="cartao item tocavel" data-acao="editais"><span class="icone">${ic('megafone')}</span><span class="cresce"><span class="titulo">Editais</span><span class="apoio sub">Proaes, Prograd e Proex · horas complementares</span></span><span class="seta">${ic('seta')}</span></button>` : ''}
     <button class="cartao item tocavel" data-acao="calendario"><span class="icone">${ic('calendario')}</span><span class="cresce"><span class="titulo">Calendário acadêmico</span><span class="apoio sub">Matrícula, trancamento, aulas e exames</span></span><span class="seta">${ic('seta')}</span></button>
@@ -29,6 +30,7 @@ export default async function menu(tela, { voltar, ir, perfil, acoes }) {
   </div>`);
   acoes.voltar = voltar;
   acoes.config = () => ir('configuracoes');
+  acoes.carteira = () => ir('carteira');
   acoes.biblioteca = () => ir('biblioteca');
   acoes.editais = () => ir('editais');
   acoes.calendario = () => ir('calendario');

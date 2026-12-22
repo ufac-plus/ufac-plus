@@ -4,6 +4,7 @@ import { ler } from './armazenamento.js';
 import { WORKER_URL } from './config.js';
 import { aulaValeNoDia } from './dominio/academico.js';
 import { atividadesDaSemana, planejarAvisos } from './dominio/classroom.js';
+import { planejarDevolucoes } from './dominio/devolucao.js';
 import { dataISO } from './dominio/formatos.js';
 import { REFEICOES } from './dominio/refeicoes.js';
 import { semAulaNoCalendario } from './dominio/calendario.js';
@@ -31,7 +32,7 @@ export function paraMinutoUtc(diaSemana, minutoDoDia, fusoMin = new Date().getTi
 }
 
 /** A agenda que vai para o Worker: só horários, tipo e uma referência curta. */
-export function montarAgenda({ prefs, aulas = [], atividades = [], agora = new Date(), fusoMin } = {}) {
+export function montarAgenda({ prefs, aulas = [], atividades = [], devolucoes = [], agora = new Date(), fusoMin } = {}) {
   const semanais = [];
   if (prefs.avisos.aulas) {
     for (const a of aulas) {
@@ -49,6 +50,8 @@ export function montarAgenda({ prefs, aulas = [], atividades = [], agora = new D
   const unicos = prefs.avisos.classroom
     ? planejarAvisos(atividades, agora).map((a) => ({ em: Math.floor(a.quando.getTime() / 60000), t: 'classroom', r: dataISO(a.quando) }))
     : [];
+  // Lembrar devolução (ligado livro a livro na Biblioteca): só a data do prazo vai; o título fica no iPhone.
+  for (const d of planejarDevolucoes(devolucoes, agora)) unicos.push({ em: Math.floor(d.quando.getTime() / 60000), t: 'devolucao', r: d.prazo });
   // Aviso de edital novo de monitoria na Prograd: só um sim/não (o Worker confere o site da Ufac, sem dado seu).
   return { semanais, unicos, pausas: montarPausas({ agora, semanais }), monitoria: Boolean(prefs.avisos?.monitoria) };
 }
@@ -137,7 +140,8 @@ export async function sincronizarAgenda() {
     ? aulasDoProfessor((await ler('professor'))?.turmas ?? [])
     : (await ler('horarios'))?.aulas ?? [];
   const atividades = (await ler('classroom'))?.atividades ?? [];
-  const agenda = montarAgenda({ prefs, aulas, atividades });
+  const devolucoes = perfil === 'professor' ? [] : ((await ler('lembretesDevolucao')) ?? []);
+  const agenda = montarAgenda({ prefs, aulas, atividades, devolucoes });
   // Sem nenhum aviso ligado, a inscrição sai do Worker (a política de privacidade promete isso).
   if (!agenda.semanais.length && !agenda.unicos.length && !prefs.avisos.classroom && !agenda.monitoria) {
     await fetch(`${WORKER_URL}/push/cancelar`, {

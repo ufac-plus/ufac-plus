@@ -105,6 +105,18 @@ async function aviso(t, r, dados = {}) {
       tag: `refeicao-${r}`,
     };
   }
+  if (t === 'devolucao') {
+    // Lembrar devolução: o Worker manda só a data do prazo; os títulos estão guardados neste iPhone.
+    const lista = (await lerDoBanco('lembretesDevolucao')) ?? [];
+    const livros = lista.filter((l) => l.prazo === r).map((l) => l.titulo);
+    const [, m, d] = String(r).split('-');
+    return {
+      titulo: livros.length > 1 ? `Devolver ${livros.length} livros em 2 dias` : 'Devolver livro em 2 dias',
+      corpo: `${livros.length ? `${livros.join(' · ')} · ` : ''}devolva ou renove até ${d}/${m}`.slice(0, 200),
+      url: '/#/biblioteca',
+      tag: `devolucao-${r}`,
+    };
+  }
   if (t === 'classroom') {
     const limite = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + 2);
     const lista = ((await lerDoBanco('classroom'))?.atividades ?? []).filter(

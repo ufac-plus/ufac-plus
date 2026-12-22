@@ -7,7 +7,7 @@ import { enviarPush } from './webpush.js';
 const MINUTOS_SEMANA = 7 * 24 * 60;
 const JANELA_MIN = 5; // o Cron roda a cada 5 minutos
 const VALIDADE_S = 60 * 24 * 3600; // inscrição abandonada some em 60 dias
-const TIPOS = new Set(['aula', 'refeicao', 'classroom']);
+const TIPOS = new Set(['aula', 'refeicao', 'classroom', 'devolucao']); // devolucao: só a data do prazo
 const MAX_EVENTOS = 200;
 const MAX_PAUSAS = 40;
 // Recesso e férias inteiros cabem numa pausa só (o de 23/12/2026 a 15/02/2027 tem 55 dias). Até a versão que

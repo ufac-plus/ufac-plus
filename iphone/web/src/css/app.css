@@ -2942,6 +2942,14 @@ button.atalho {
   background: var(--green-bg);
   color: var(--green);
 }
+/* Lembrar devolução na Biblioteca: o sino ao lado do selo "Com você"; ligado fica azul. */
+.item .selo + .botao-mini {
+  margin-left: 8px;
+}
+.botao-mini.ligado {
+  background: var(--nav-active-bg);
+  color: var(--nav-active);
+}
 
 /* ---- Carteira de estudante ---- */
 .carteira-linha {

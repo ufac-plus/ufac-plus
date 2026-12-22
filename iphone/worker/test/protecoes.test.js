@@ -99,6 +99,13 @@ describe('feriados nos avisos de aula', async () => {
     const semPausa = validarAgenda({ semanais: [{ m, t: 'aula', r: '1-480' }], unicos: [] });
     expect(eventosNaJanela(semPausa, fim)).toHaveLength(1);
   });
+  test('lembrar devolução: aceita só a data do prazo, e sai mesmo no feriado', () => {
+    const fim = Date.UTC(2026, 10, 2, 12, 0);
+    const fimMin = Math.floor(fim / 60000);
+    const agenda = validarAgenda({ unicos: [{ em: fimMin, t: 'devolucao', r: '2026-11-04' }, { em: fimMin, t: 'devolucao', r: 'Biologia Celular' }], pausas: [{ de: fimMin - 600, ate: fimMin + 840 }] });
+    expect(agenda.unicos).toEqual([{ em: fimMin, t: 'devolucao', r: '2026-11-04' }]);
+    expect(eventosNaJanela(agenda, fim).map((e) => e.t)).toEqual(['devolucao']);
+  });
   test('recusa pausas inválidas', () => {
     expect(validarAgenda({ pausas: [{ de: 10, ate: 5 }, { de: 'x', ate: 9 }, { de: 0, ate: 99999 }] }).pausas).toEqual([]);
   });

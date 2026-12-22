@@ -787,6 +787,10 @@ test('Biblioteca: buscar no acervo e ver os exemplares, sem precisar do login do
   const noPrazo = page.locator('.emprestimos .item').filter({ hasText: 'Manual fictício de contratos' });
   await expect(noPrazo.getByText('Com você', { exact: true })).toBeVisible();
   await expect(noPrazo).toContainText('Com você · devolver até qui, 5 de nov');
+  // Lembrar devolução, como no Android: o sino só aparece no livro com prazo e ainda com a pessoa.
+  await expect(noPrazo.getByRole('button', { name: 'Lembrar a devolução de Manual fictício de contratos' })).toBeVisible();
+  await expect(atrasadoLivro.getByRole('button', { name: /Lembrar a devolução/ })).toHaveCount(0);
+  await print(page, '42-biblioteca-lembrete');
   const devolvido = page.locator('.emprestimos .item').filter({ hasText: 'Teoria geral de exemplo' });
   await expect(devolvido.getByText('Devolvido', { exact: true })).toBeVisible();
   await expect(devolvido).toContainText('Devolvido em sex, 28 de ago');
