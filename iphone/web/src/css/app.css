@@ -2959,6 +2959,11 @@ button.atalho {
   background: var(--qr-fundo);
   border: 1px solid var(--border);
 }
+/* O desenho já é a carteira: vai até a beirada, sem a borda e o fundo branco da miniatura de foto. */
+.carteira-mini.desenhada {
+  border: 0;
+  background: var(--primary);
+}
 .carteira-mini img {
   width: 100%;
   height: 100%;

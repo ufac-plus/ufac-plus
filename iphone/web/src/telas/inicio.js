@@ -41,7 +41,7 @@ function cartaoCarteira(carteira) {
   return html`<section class="cartao" aria-labelledby="rotulo-carteira">
     <div class="linha carteira-linha">
       ${carteira.pdf
-        ? html`<span class="carteira-mini" aria-hidden="true">${cru(carteirinha())}</span>`
+        ? html`<span class="carteira-mini desenhada" aria-hidden="true">${cru(carteirinha())}</span>`
         : html`<span class="carteira-mini" aria-hidden="true"><img src="${carteira.url}" alt=""></span>`}
       <div class="cresce"><h2 class="titulo-item" id="rotulo-carteira" style="margin:0">Carteira de estudante</h2><div class="apoio">Fica só neste iPhone</div></div>
       <button class="botao-redondo claro tocavel" data-acao="carteira-adicionar" aria-label="Trocar ou apagar a carteira">${ic('engrenagem')}</button>
