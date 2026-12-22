@@ -73,9 +73,11 @@ class TelaConfiguracoes extends StatelessWidget {
     if (ligar && !await LembreteAula.instancia.pedirPermissoes()) {
       mensageiro
         ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(
-          content: Text('Sem a permissão de alarmes, o Android pode entregar o aviso alguns minutos atrasado.'),
-        ));
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Sem a permissão de alarmes, o Android pode entregar o aviso alguns minutos atrasado.'),
+          ),
+        );
     }
     await LembreteAula.instancia.reagendar();
   }
@@ -168,7 +170,13 @@ class TelaConfiguracoes extends StatelessWidget {
                           borderRadius: BorderRadius.circular(AppMedidas.raioIcone),
                           child: foto.bytes == null
                               ? IconeQuadrado(icone: Icons.person_rounded, cor: c.navAtivo, fundo: c.navAtivoFundo)
-                              : Image.memory(foto.bytes!, width: 44, height: 44, fit: BoxFit.cover, cacheWidth: pixelsDaTela(context, 44)),
+                              : Image.memory(
+                                  foto.bytes!,
+                                  width: 44,
+                                  height: 44,
+                                  fit: BoxFit.cover,
+                                  cacheWidth: pixelsDaTela(context, 44),
+                                ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -271,6 +279,16 @@ class TelaConfiguracoes extends StatelessWidget {
                 titulo: 'Avisos dentro do app',
                 apoio: 'Aparecem quando você abre o app, sem notificação',
                 linhas: [
+                  if (!Perfil.instancia.ehProfessor)
+                    _LinhaChave(
+                      icone: Icons.school_rounded,
+                      cor: c.navAtivo,
+                      fundo: c.navAtivoFundo,
+                      titulo: 'Avisar sobre notas novas',
+                      apoio: 'Na tela Início, quando o app lê uma nota que não estava lá',
+                      valor: prefs.avisarNotasNovas,
+                      aoMudar: prefs.definirAvisarNotasNovas,
+                    ),
                   _LinhaChave(
                     icone: Icons.celebration_rounded,
                     cor: c.chipTexto,
@@ -302,13 +320,7 @@ class TelaConfiguracoes extends StatelessWidget {
               ),
 
               // 4. Conta: o que está conectado e o login automático.
-              _Secao(
-                titulo: 'Sua conta da Ufac',
-                linhas: [
-                  ..._linhasContas(context),
-                  const _LinhaLoginAutomatico(),
-                ],
-              ),
+              _Secao(titulo: 'Sua conta da Ufac', linhas: [..._linhasContas(context), const _LinhaLoginAutomatico()]),
 
               // 5. Privacidade.
               _Secao(
@@ -366,8 +378,7 @@ class TelaConfiguracoes extends StatelessWidget {
                     icone: Icons.groups_rounded,
                     titulo: 'Créditos',
                     apoio: 'Quem faz o MaisUfac',
-                    aoTocar: () =>
-                        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TelaCreditos())),
+                    aoTocar: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TelaCreditos())),
                   ),
                 ],
               ),
@@ -389,7 +400,11 @@ class TelaConfiguracoes extends StatelessWidget {
     final professor = Perfil.instancia.ehProfessor;
     final portal = professor ? Sistema.professor : Sistema.portal;
     final linhas = [
-      (portal, Icons.account_balance_rounded, professor ? 'Turmas, horários e relatórios' : 'Dados, horários, notas e biblioteca'),
+      (
+        portal,
+        Icons.account_balance_rounded,
+        professor ? 'Turmas, horários e relatórios' : 'Dados, horários, notas e biblioteca',
+      ),
       (Sistema.eticket, Icons.qr_code_2_rounded, 'Saldo, QR de entrada e cardápio'),
     ];
     return [
@@ -462,10 +477,7 @@ class _Secao extends StatelessWidget {
           preenchimento: EdgeInsets.zero,
           child: Column(
             children: [
-              for (final (i, l) in linhas.indexed) ...[
-                if (i > 0) Divider(height: 1, indent: 72, color: c.borda),
-                l,
-              ],
+              for (final (i, l) in linhas.indexed) ...[if (i > 0) Divider(height: 1, indent: 72, color: c.borda), l],
             ],
           ),
         ),
@@ -670,9 +682,11 @@ class _EscolhaRefeicoes extends StatelessWidget {
     if (ligar && !await LembreteRefeicao.instancia.pedirPermissoes()) {
       mensageiro
         ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(
-          content: Text('Sem a permissão de alarmes, o Android pode entregar o lembrete alguns minutos atrasado.'),
-        ));
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Sem a permissão de alarmes, o Android pode entregar o lembrete alguns minutos atrasado.'),
+          ),
+        );
     }
     await _reagendar();
   }

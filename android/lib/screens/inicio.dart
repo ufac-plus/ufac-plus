@@ -49,6 +49,9 @@ class TelaInicio extends StatelessWidget {
   /// Abre a aba Biblioteca (cartão da Início personalizável).
   final VoidCallback? abrirBiblioteca;
 
+  /// O cartão de identificação, onde a capivara senta.
+  static final _chaveIdentificacao = GlobalKey();
+
   @override
   Widget build(BuildContext context) {
     final c = context.cores;
@@ -69,66 +72,73 @@ class TelaInicio extends StatelessWidget {
   Widget _construir(BuildContext context, AppCores c, RepositorioPortal portal) {
     final agora = DateTime.now();
     final identificacao = portal.identificacao;
-    return ListaDaTela(
-      aoAtualizar: () => _atualizar(context),
-      children: [
-        cabecalhoComFaixas(
-          context,
-          agora,
-          abrirNotas: abrirNotas,
-          CabecalhoTela(
-            titulo: identificacao == null ? 'Olá' : 'Olá, ${identificacao.primeiroNome}',
-            sobretitulo: formatarData(agora),
-            acoes: [
-              const BotaoCompartilharApp(),
-              BotaoRedondo(
-                icone: Icons.notifications_rounded,
-                descricao: 'Notificações',
-                aoTocar: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const TelaSiteOficial(titulo: 'Avisos do RU', endereco: urlAvisosRu),
+    return CapivaraNaTela(
+      alvo: _chaveIdentificacao,
+      ligada: Preferencias.instancia.mostrarCapivara && identificacao != null,
+      child: ListaDaTela(
+        aoAtualizar: () => _atualizar(context),
+        children: [
+          cabecalhoComFaixas(
+            context,
+            agora,
+            abrirNotas: abrirNotas,
+            CabecalhoTela(
+              titulo: identificacao == null ? 'Olá' : 'Olá, ${identificacao.primeiroNome}',
+              sobretitulo: formatarData(agora),
+              acoes: [
+                const BotaoCompartilharApp(),
+                BotaoRedondo(
+                  icone: Icons.notifications_rounded,
+                  descricao: 'Notificações',
+                  aoTocar: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const TelaSiteOficial(titulo: 'Avisos do RU', endereco: urlAvisosRu),
+                    ),
                   ),
                 ),
-              ),
-              BotaoRedondo(icone: Icons.menu_rounded, descricao: 'Menu', aoTocar: () => abrirMenu(context)),
-            ],
-          ),
-        ),
-        if (identificacao != null)
-          Preferencias.instancia.mostrarCapivara
-              ? ComCapivara(cartao: _CartaoIdentificacao(identificacao: identificacao, matricula: portal.matricula))
-              : _CartaoIdentificacao(identificacao: identificacao, matricula: portal.matricula)
-        else if (portal.carregando)
-          const Cartao(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Skeleton(largura: 200, altura: 20),
-                SizedBox(height: 12),
-                Skeleton(altura: 56, raio: AppMedidas.raioBotao),
+                BotaoRedondo(icone: Icons.menu_rounded, descricao: 'Menu', aoTocar: () => abrirMenu(context)),
               ],
             ),
-          )
-        else
-          Cartao(
-            child: EstadoVazio(
-              icone: Icons.badge_rounded,
-              titulo: Sessao.instancia.conectado(Sistema.portal)
-                  ? 'Ainda não li seus dados do Portal'
-                  : 'Portal do Aluno não conectado',
-              texto: 'Entre no Portal do Aluno para ver nome, curso e horários.',
-              acao: BotaoContorno(texto: 'Entrar no Portal', cor: c.navAtivo, aoTocar: () => entrarNoPortal(context)),
-            ),
           ),
-        // Na ordem que a pessoa escolheu (Personalizar Início, issue #57).
-        for (final cartao in Preferencias.instancia.cartoesInicio) ?_cartao(context, cartao, portal, agora),
-        BotaoContorno(
-          texto: 'Personalizar Início',
-          icone: Icons.tune_rounded,
-          cor: c.navAtivo,
-          aoTocar: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TelaPersonalizarInicio())),
-        ),
-      ],
+          if (identificacao != null)
+            // A capivara senta na borda de cima deste cartão (issue #58).
+            KeyedSubtree(
+              key: _chaveIdentificacao,
+              child: _CartaoIdentificacao(identificacao: identificacao, matricula: portal.matricula),
+            )
+          else if (portal.carregando)
+            const Cartao(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Skeleton(largura: 200, altura: 20),
+                  SizedBox(height: 12),
+                  Skeleton(altura: 56, raio: AppMedidas.raioBotao),
+                ],
+              ),
+            )
+          else
+            Cartao(
+              child: EstadoVazio(
+                icone: Icons.badge_rounded,
+                titulo: Sessao.instancia.conectado(Sistema.portal)
+                    ? 'Ainda não li seus dados do Portal'
+                    : 'Portal do Aluno não conectado',
+                texto: 'Entre no Portal do Aluno para ver nome, curso e horários.',
+                acao: BotaoContorno(texto: 'Entrar no Portal', cor: c.navAtivo, aoTocar: () => entrarNoPortal(context)),
+              ),
+            ),
+          // Na ordem que a pessoa escolheu (Personalizar Início, issue #57).
+          for (final cartao in Preferencias.instancia.cartoesInicio) ?_cartao(context, cartao, portal, agora),
+          BotaoContorno(
+            texto: 'Personalizar Início',
+            icone: Icons.tune_rounded,
+            cor: c.navAtivo,
+            aoTocar: () =>
+                Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TelaPersonalizarInicio())),
+          ),
+        ],
+      ),
     );
   }
 
@@ -148,26 +158,26 @@ class TelaInicio extends StatelessWidget {
       CartaoInicio.saldo => const CartaoSaldo(tituloSaldo: 'Saldo no RU', compacto: true),
       CartaoInicio.aula when portal.aulas == null => null,
       CartaoInicio.aula => Cartao(
-            child: aula == null
-                ? const EstadoVazio(icone: Icons.event_available_rounded, titulo: 'Sem aula nos próximos dias')
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Selo(texto: aula.rotulo, cor: c.chipTexto, fundo: c.chipFundo),
-                      const SizedBox(height: 10),
-                      Text(aula.aula.disciplina, style: AppTexto.tituloCartao),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Próxima aula · ${formatarHoraMin(aula.aula.inicioMin)} às ${formatarHoraMin(aula.aula.fimMin)}',
-                        style: AppTexto.apoio.copyWith(color: c.secundario),
-                      ),
-                      if (notasDaDisciplina(portal.notas, aula.aula.disciplina) case final n?) ...[
-                        const SizedBox(height: 10),
-                        AvisoFaltas(nota: n, semestre: portal.semestreDasNotas),
-                      ],
-                    ],
+        child: aula == null
+            ? const EstadoVazio(icone: Icons.event_available_rounded, titulo: 'Sem aula nos próximos dias')
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Selo(texto: aula.rotulo, cor: c.chipTexto, fundo: c.chipFundo),
+                  const SizedBox(height: 10),
+                  Text(aula.aula.disciplina, style: AppTexto.tituloCartao),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Próxima aula · ${formatarHoraMin(aula.aula.inicioMin)} às ${formatarHoraMin(aula.aula.fimMin)}',
+                    style: AppTexto.apoio.copyWith(color: c.secundario),
                   ),
-          ),
+                  if (notasDaDisciplina(portal.notas, aula.aula.disciplina) case final n?) ...[
+                    const SizedBox(height: 10),
+                    AvisoFaltas(nota: n, semestre: portal.semestreDasNotas),
+                  ],
+                ],
+              ),
+      ),
       CartaoInicio.classroom => const _CartaoAtividades(),
       CartaoInicio.refeicao => linhaProximaRefeicao(agora, abrirRu),
       CartaoInicio.carteira => const CartaoCarteira(),
@@ -206,7 +216,13 @@ class _CartaoIdentificacao extends StatelessWidget {
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(AppMedidas.raioIcone + 2),
                         child: foto != null
-                            ? Image.memory(foto, width: 64, height: 64, fit: BoxFit.cover, cacheWidth: pixelsDaTela(context, 64))
+                            ? Image.memory(
+                                foto,
+                                width: 64,
+                                height: 64,
+                                fit: BoxFit.cover,
+                                cacheWidth: pixelsDaTela(context, 64),
+                              )
                             : Container(
                                 width: 64,
                                 height: 64,
@@ -254,7 +270,10 @@ class _CartaoIdentificacao extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 flex: 4,
-                child: _BlocoDado(rotulo: 'Semestre', valor: semestreParaMostrar(identificacao.semestre, RepositorioPortal.instancia.semestreDasNotas)),
+                child: _BlocoDado(
+                  rotulo: 'Semestre',
+                  valor: semestreParaMostrar(identificacao.semestre, RepositorioPortal.instancia.semestreDasNotas),
+                ),
               ),
             ],
           ),
@@ -433,8 +452,12 @@ class _LinhaAtividade extends StatelessWidget {
 /// Cabeçalho da Início com as faixas de aviso logo abaixo (sessão do eTICKET, versão nova,
 /// feriado). Fica tudo num item só da lista: sem aviso, não sobra espaço vazio. Também na
 /// Início do professor.
-Widget cabecalhoComFaixas(BuildContext context, DateTime agora, Widget cabecalho, {VoidCallback? abrirNotas}) =>
-    ListenableBuilder(
+Widget cabecalhoComFaixas(
+  BuildContext context,
+  DateTime agora,
+  Widget cabecalho, {
+  VoidCallback? abrirNotas,
+}) => ListenableBuilder(
   listenable: Listenable.merge([
     RepositorioPortal.instancia,
     Sessao.instancia,
@@ -449,7 +472,7 @@ Widget cabecalhoComFaixas(BuildContext context, DateTime agora, Widget cabecalho
     final monitoria = Preferencias.instancia.avisarMonitoria ? AvisoMonitoria.instancia.novo : null;
     final faixas = <Widget>[
       if (Preferencias.instancia.avisoMetricasPendente) const _AvisoMetricas(),
-      if (abrirNotas != null)
+      if (abrirNotas != null && Preferencias.instancia.avisarNotasNovas)
         if (textoNovidades(RepositorioPortal.instancia.novidadesNotas) case final notaNova?)
           FaixaAviso(
             icone: Icons.school_rounded,
