@@ -22,6 +22,11 @@ const urlCardapio = 'https://sistemas.ufac.br/eticket/menu/';
 const urlRecarga = 'https://sistemas.ufac.br/eticket/valorPaga/';
 const urlHistorico = 'https://sistemas.ufac.br/eticket/historico/';
 const urlHistoricoRefeicoes = 'https://sistemas.ufac.br/eticket/historico/refeicoes/';
+/// "Esqueci minha senha" oficial do Portal (aluno e professor), aberto na página da Ufac.
+const _urlRecuperarSenha = 'https://portal.ufac.br/usuario/publico/usuario/recuperacaosenha.action?'
+    'br.com.asten.si.geral.web.spring.interceptors.AplicacaoWebChangeInterceptor.aplicacaoWeb=';
+const urlRecuperarSenhaAluno = '${_urlRecuperarSenha}1';
+const urlRecuperarSenhaProfessor = '${_urlRecuperarSenha}4';
 const urlAvisosRu = 'https://sistemas.ufac.br/eticket/informacao/';
 const urlPortal = 'https://portal.ufac.br/aluno/index.action';
 

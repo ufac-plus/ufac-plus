@@ -142,7 +142,7 @@ ErroClassroom traduzirErroLogin(GoogleSignInException e) {
   if (texto.contains('access_denied') || texto.contains('not verified') || texto.contains('não verificado')) {
     return const ErroClassroom(
       'O Google não liberou o acesso. Se apareceu "O Google não verificou este app", toque em Avançado e depois '
-      'em Acessar MaisUfac. É um app feito por um aluno, ainda sem a revisão do Google.',
+      'em Acessar MaisUfac. É um app feito por alunos, ainda sem a revisão do Google.',
     );
   }
   if (texto.contains('invalid_scope') || texto.contains('scope')) {

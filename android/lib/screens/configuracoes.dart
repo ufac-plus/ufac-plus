@@ -120,7 +120,7 @@ class TelaConfiguracoes extends StatelessWidget {
         title: const Text('Sobre o MaisUfac'),
         content: Text(
           'Versão ${pacote.version}\n\n'
-          'App independente, feito por um aluno. Não é um aplicativo oficial da Ufac.\n\n'
+          'App independente, feito por alunos. Não é um aplicativo oficial da Ufac.\n\n'
           'O que fica guardado neste celular: sessão do Portal e do eTICKET, matrícula e número do QR '
           '(em armazenamento seguro), dados lidos da Ufac, foto de perfil e suas preferências. '
           'Se "Entrar sozinho" estiver ligado, também o CPF e a senha do ID Ufac, cifrados no cofre do '

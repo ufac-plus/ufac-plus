@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
+import '../config.dart';
 import '../data/metricas.dart';
 import '../session/credenciais.dart';
 import '../session/regras_sessao.dart';
@@ -9,6 +10,7 @@ import '../theme/app_cores.dart';
 import '../theme/app_medidas.dart';
 import '../theme/app_texto.dart';
 import '../ui/componentes.dart';
+import 'site_oficial.dart';
 
 /// Tela do app com a página oficial de login embaixo. Quem digita é a pessoa, no site da Ufac.
 class TelaLogin extends StatefulWidget {
@@ -35,6 +37,9 @@ class _TelaLoginState extends State<TelaLogin> {
   /// Login automático desta etapa (uma tentativa) e o aviso "Entrando com a senha guardada…".
   var _entrada = EntradaAutomatica();
   bool _entrandoSozinho = false;
+
+  /// O Portal recusou o CPF ou a senha (issue #50): explica e oferece recuperar a senha.
+  bool _senhaRecusada = false;
 
   Sistema get _sistema => widget.etapas[_etapa];
 
@@ -78,6 +83,8 @@ class _TelaLoginState extends State<TelaLogin> {
   Future<void> _aoTerminarDeCarregar(InAppWebViewController controle, WebUri? url) async {
     if (!mounted || url == null || url.scheme != 'https') return;
     final estado = classificar(_sistema, url);
+    final recusada = _sistema != Sistema.eticket && senhaRecusadaNoPortal(url);
+    if (recusada != _senhaRecusada && mounted) setState(() => _senhaRecusada = recusada);
     if (estado == EstadoPagina.naLogin) {
       // Com a senha guardada (e a chave ligada), entra sozinho uma vez nesta etapa (issue #26). Se a Ufac
       // recusar, a página aparece para a pessoa digitar.
@@ -239,6 +246,24 @@ class _TelaLoginState extends State<TelaLogin> {
                 ],
               ),
             ),
+            if (_senhaRecusada && !_falhou && !_entrandoSozinho)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(AppMedidas.margem, 0, AppMedidas.margem, 8),
+                child: FaixaAviso(
+                  icone: Icons.lock_reset_rounded,
+                  texto: 'O Portal não aceitou o CPF ou a senha. A senha do Portal pode ser diferente da do eTICKET.',
+                  acao: 'Recuperar a senha',
+                  aoTocar: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => TelaSiteOficial(
+                        titulo: 'Recuperar a senha',
+                        endereco: _sistema == Sistema.professor ? urlRecuperarSenhaProfessor : urlRecuperarSenhaAluno,
+                        dica: 'Peça a senha nova nesta página oficial da Ufac. Depois, volte e entre com ela.',
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             Expanded(
               child: _falhou
                   ? EstadoVazio(

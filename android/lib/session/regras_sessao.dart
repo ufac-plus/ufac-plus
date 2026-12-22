@@ -21,6 +21,12 @@ enum EstadoPagina { logado, naLogin, trocarSenha, outra }
 bool ehTrocaDeSenha(Uri uri) => uri.host == 'portal.ufac.br' && uri.path.toLowerCase().startsWith('/usuario/usuario/');
 
 /// A WebView só navega dentro dos sites da Ufac.
+/// O Portal recusou o CPF ou a senha: o formulário volta para login.action com error=loginError (issue #50).
+bool senhaRecusadaNoPortal(Uri uri) =>
+    uri.host == 'portal.ufac.br' &&
+    uri.path.toLowerCase().contains('login.action') &&
+    uri.queryParameters['error'] == 'loginError';
+
 bool ehSiteDaUfac(Uri uri) => uri.host == 'ufac.br' || uri.host.endsWith('.ufac.br');
 
 /// O portal redireciona passando por http://. Trocamos para https:// antes de sair

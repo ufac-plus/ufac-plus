@@ -133,13 +133,16 @@ class _TelaEditaisState extends State<TelaEditais> {
         )
       else if (lista.isEmpty)
         Cartao(
-          child: EstadoVazio(
-            icone: Icons.filter_alt_off_rounded,
-            titulo: monitoria && !_filtroHoras
-                ? 'Nenhum edital de monitoria agora'
-                : 'Nenhum edital com horas complementares agora',
-            texto: 'A ${_fonte.nome} não tem edital assim em ${lidos.ano}. Tire o filtro para ver todos.',
-          ),
+          child: switch (semEditaisNoFiltro(
+            nome: _fonte.nome,
+            ano: lidos.ano,
+            horas: _filtroHoras,
+            monitoria: monitoria,
+            comHoras: lidos.lista.where((e) => horasComplementares(e) != null).length,
+            deMonitoria: lidos.lista.where(ehEditalMonitoria).length,
+          )) {
+            (:final titulo, :final texto) => EstadoVazio(icone: Icons.filter_alt_off_rounded, titulo: titulo, texto: texto),
+          },
         )
       else ...[
         Text(
@@ -224,6 +227,35 @@ class _TelaEditaisState extends State<TelaEditais> {
       ),
     );
   }
+}
+
+/// Lista vazia depois dos filtros: a frase diz o que de fato falta (issue #51, como o web app). Com os dois filtros
+/// juntos, o vazio pode vir só da combinação (há editais com horas e há de monitoria, mas nenhum com os dois).
+({String titulo, String texto}) semEditaisNoFiltro({
+  required String nome,
+  required Object ano,
+  required bool horas,
+  required bool monitoria,
+  required int comHoras,
+  required int deMonitoria,
+}) {
+  String editais(int n) => n == 1 ? '1 edital' : '$n editais';
+  if (horas && monitoria) {
+    return (
+      titulo: 'Nenhum edital de monitoria com horas complementares',
+      texto: comHoras > 0 || deMonitoria > 0
+          ? 'Há ${editais(comHoras)} com horas complementares e $deMonitoria de monitoria, mas nenhum com os dois. '
+              'Desligue um dos filtros.'
+          : 'A $nome não tem edital de monitoria nem com horas complementares em $ano.',
+    );
+  }
+  if (monitoria) {
+    return (titulo: 'Nenhum edital de monitoria agora', texto: 'A $nome não tem edital assim em $ano. Tire o filtro para ver todos.');
+  }
+  return (
+    titulo: 'Nenhum edital com horas complementares agora',
+    texto: 'A $nome não tem edital assim em $ano. Tire o filtro para ver todos.',
+  );
 }
 
 /// Liga e desliga o aviso de edital novo de monitoria (Prograd). Sem servidor: o app confere ao abrir.

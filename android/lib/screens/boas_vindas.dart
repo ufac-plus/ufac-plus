@@ -102,7 +102,7 @@ class TelaBoasVindas extends StatelessWidget {
                     ),
                     const SizedBox(height: 14),
                     Text(
-                      'App independente, feito por um aluno. Não é um aplicativo oficial da Ufac.',
+                      'App independente, feito por alunos. Não é um aplicativo oficial da Ufac.',
                       style: AppTexto.rotulo.copyWith(color: c.secundario),
                       textAlign: TextAlign.center,
                     ),
