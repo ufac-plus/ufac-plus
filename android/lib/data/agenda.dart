@@ -4,7 +4,7 @@
 import 'dart:convert';
 
 import 'academico.dart';
-import 'feriados.dart';
+import 'calendario_academico.dart';
 
 const fusoAgenda = 'America/Rio_Branco';
 const _diasIcs = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU']; // diaSemana 1..7 (segunda..domingo)
@@ -77,10 +77,10 @@ DateTime _primeiroDia(DateTime de, int diaSemana) {
   return DateTime(d.year, d.month, d.day + (diaSemana - d.weekday + 7) % 7);
 }
 
-/// Dias da repetição semanal (de `dia` até `ate`) que são feriado.
+/// Dias da repetição semanal (de `dia` até `ate`) sem aula: feriado, recesso, férias ou dia sem aula do calendário.
 List<DateTime> _feriadosNaRepeticao(DateTime dia, DateTime ate) => [
   for (var d = dia; !d.isAfter(ate); d = DateTime(d.year, d.month, d.day + 7))
-    if (semAulaPorFeriado(d)) d,
+    if (semAula(d)) d,
 ];
 
 /// Fim do último dia em Rio Branco (UTC-5, sem horário de verão), em UTC, como pede o UNTIL.

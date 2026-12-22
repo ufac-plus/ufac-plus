@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../data/academico.dart';
 import '../data/agenda.dart';
+import '../data/calendario_academico.dart';
 import '../data/repositorio_portal.dart';
 import '../data/repositorio_professor.dart';
 import '../theme/app_cores.dart';
@@ -49,8 +50,12 @@ class _TelaHorariosState extends State<TelaHorarios> {
     final carregando = professor ? prof.carregando : portal.carregando;
     final c = context.cores;
     final hoje = DateTime.now();
-    final aulas = (todas ?? const <Aula>[]).where((a) => a.diaSemana == _dia && a.valeNoDia(hoje)).toList()
-      ..sort((a, b) => a.inicioMin.compareTo(b.inicioMin));
+    // O dia escolhido é o próximo com esse dia da semana, a partir de hoje: é a data que vale para o período da
+    // turma, os feriados, o recesso e as férias (issue #46).
+    final data = DateTime(hoje.year, hoje.month, hoje.day + (_dia - hoje.weekday + 7) % 7);
+    final motivo = motivoSemAula(data);
+    final doDia = (todas ?? const <Aula>[]).where((a) => a.diaSemana == _dia && a.valeNoDia(data)).toList();
+    final aulas = motivo != null ? <Aula>[] : (doDia..sort((a, b) => a.inicioMin.compareTo(b.inicioMin)));
     final semestre = professor ? prof.semestre : portal.identificacao?.semestre;
     return ListaDaTela(
       aoAtualizar: () => professor ? atualizarProfessor(context) : atualizarPortal(context),
@@ -91,8 +96,12 @@ class _TelaHorariosState extends State<TelaHorarios> {
                   ),
                 )
         else if (aulas.isEmpty)
-          const Cartao(
-            child: EstadoVazio(icone: Icons.event_available_rounded, titulo: 'Sem aula neste dia'),
+          Cartao(
+            child: EstadoVazio(
+              icone: Icons.event_available_rounded,
+              titulo: motivo ?? 'Sem aula neste dia',
+              texto: motivo == null ? null : '${formatarData(data)}: sem aula.',
+            ),
           )
         else
           for (final a in aulas)

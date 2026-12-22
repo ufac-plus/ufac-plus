@@ -66,8 +66,10 @@ enum RelatorioPortal {
 String urlRelatorios(String idInterno) =>
     'https://portal.ufac.br/aluno/aluno/relatorio/relatorios.action?matricula=$idInterno';
 String urlNotas(String idInterno) => 'https://portal.ufac.br/aluno/aluno/nota/nota.action?matricula=$idInterno';
-String urlHorarios(String idInterno) =>
-    'https://portal.ufac.br/aluno/ajax/aluno/quadrohorario/quadrohorario.action?matricula=$idInterno';
+/// Com [turmas] (ids da página de Notas), o quadro mostra essas turmas em vez das do "Período de Matrícula".
+String urlHorarios(String idInterno, [List<String> turmas = const []]) =>
+    'https://portal.ufac.br/aluno/ajax/aluno/quadrohorario/quadrohorario.action?matricula=$idInterno'
+    '${turmas.isEmpty ? '' : '&turmas=${turmas.join(',')}'}';
 
 // Portal do Professor. Endereços vistos na leitura mascarada de 2026-11-11 (docs/reconhecimento.md).
 const _professor = 'https://portal.ufac.br/professor';

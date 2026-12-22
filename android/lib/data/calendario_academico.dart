@@ -3,6 +3,8 @@
 // de 29/09/2026 (publicado em 29/09/2026). Se a Ufac reprogramar, a lista muda numa versão nova do app.
 // Não inventar datas: só o que está no PDF. Ver docs/decisoes.md.
 
+import 'feriados.dart';
+
 const urlCalendarioAcademico =
     'https://www.ufac.br/site/academico/calendario-academico/calendarios-academicos-antigos/'
     'calendario-academico-2026-2027-cursos-de-graduacao.pdf';
@@ -138,6 +140,16 @@ String? semAulaNoCalendario(DateTime dia, [List<SemestreCalendario>? lista]) {
   return null;
 }
 
+/// Por que não há aula no dia: feriado da lista do app, ou dia sem aula, recesso ou férias do calendário da Ufac
+/// (issue #46). Null se há aula. Ponto facultativo não conta: pode haver aula.
+String? motivoSemAula(DateTime dia) {
+  final d = _soDia(dia);
+  if (semAulaPorFeriado(d)) return feriadosDoAno(d.year).firstWhere((f) => f.data == d).nome;
+  return semAulaNoCalendario(d);
+}
+
+bool semAula(DateTime dia) => motivoSemAula(dia) != null;
+
 class AvisoCalendario {
   const AvisoCalendario(this.titulo, this.texto);
   final String titulo, texto;
@@ -148,13 +160,67 @@ String _diaMes(DateTime d) => '${d.day.toString().padLeft(2, '0')}/${d.month.toS
 /// "26/10" ou "13/05 a 19/05".
 String periodoCurto(EtapaCalendario e) => e.periodo ? '${_diaMes(e.inicio)} a ${_diaMes(e.fim)}' : _diaMes(e.inicio);
 
-/// Aviso da véspera para a Início: começo de qualquer etapa e último dia de um prazo.
-/// Dias sem aula ficam com o aviso de feriado; o calendário não repete.
+DateTime _maisDias(DateTime d, int n) => DateTime(d.year, d.month, d.day + n);
+
+EtapaCalendario? _feriasDoDia(DateTime dia, List<SemestreCalendario> lista) {
+  final d = _soDia(dia);
+  for (final s in lista) {
+    for (final e in s.etapas) {
+      if (e.tipo == TipoEtapa.ferias && !d.isBefore(e.inicio) && !d.isAfter(e.fim)) return e;
+    }
+  }
+  return null;
+}
+
+/// Recesso ou férias em curso, ou que começam em até [dias] dias (issue #62). Períodos colados (recesso até 02/01,
+/// férias a partir de 03/01) contam como um só, e [volta] é o primeiro dia depois do último. [nome] é o do período
+/// de hoje ou, antes de começar, o do primeiro.
+({String nome, DateTime inicio, DateTime volta})? pausaDeAulas(
+  DateTime agora, {
+  int dias = 7,
+  List<SemestreCalendario>? lista,
+}) {
+  final l = lista ?? semestresCalendario;
+  DateTime? inicio;
+  for (var i = 0; i <= dias && inicio == null; i++) {
+    if (_feriasDoDia(_maisDias(agora, i), l) != null) inicio = _maisDias(agora, i);
+  }
+  if (inicio == null) return null;
+  while (_feriasDoDia(_maisDias(inicio!, -1), l) != null) {
+    inicio = _maisDias(inicio, -1);
+  }
+  var volta = _maisDias(inicio, 1);
+  while (_feriasDoDia(volta, l) != null) {
+    volta = _maisDias(volta, 1);
+  }
+  final nome = (_feriasDoDia(agora, l) ?? _feriasDoDia(inicio, l))!.nome;
+  return (nome: nome, inicio: inicio, volta: volta);
+}
+
+/// Aviso da véspera para a Início: começo de qualquer etapa e último dia de um prazo. O recesso e as férias vêm
+/// primeiro, com a volta às aulas, e o prazo que acaba no mesmo dia vira uma frase do texto (issue #62, como o web
+/// app). Dias sem aula ficam com o aviso de feriado; o calendário não repete.
 AvisoCalendario? avisoCalendario(DateTime agora, [List<SemestreCalendario>? lista]) {
   final amanha = DateTime(agora.year, agora.month, agora.day + 1);
-  for (final s in lista ?? semestresCalendario) {
+  final semestres = lista ?? semestresCalendario;
+  final pausa = pausaDeAulas(agora, dias: 1, lista: semestres);
+  if (pausa != null && pausa.inicio == amanha) {
+    final recesso = pausa.nome.toLowerCase().contains('recesso');
+    final prazos = [
+      for (final s in semestres)
+        for (final e in s.etapas)
+          if (e.tipo == TipoEtapa.prazo && e.fim == amanha) e.nome,
+    ];
+    return AvisoCalendario(
+      recesso ? 'Amanhã começa o ${pausa.nome.toLowerCase()}' : 'Amanhã começam as férias',
+      'Hoje é o último dia antes ${recesso ? 'do recesso' : 'das férias'}. As aulas voltam em ${_diaMes(pausa.volta)}.'
+      '${prazos.isEmpty ? '' : ' Amanhã também é o último dia: ${prazos.join(', ')}.'}',
+    );
+  }
+  for (final s in semestres) {
     for (final e in s.etapas) {
-      if (e.tipo == TipoEtapa.semAula) continue;
+      // Férias coladas no recesso já foram avisadas junto.
+      if (e.tipo == TipoEtapa.semAula || e.tipo == TipoEtapa.ferias) continue;
       if (e.inicio == amanha) {
         return e.periodo
             ? AvisoCalendario('Amanhã começa: ${e.nome}', 'Vai até ${_diaMes(e.fim)}. Calendário acadêmico ${s.nome}.')

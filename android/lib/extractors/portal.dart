@@ -150,6 +150,12 @@ List<DisciplinaDoSemestre> _disciplinasDoBloco(Element tabela) {
   return disciplinas;
 }
 
+/// Ids das turmas do semestre mais recente da página de Notas, para pedir o quadro de horários delas (issue #45).
+List<String> turmasDoSemestreAtual(List<ListaDeNotas> semestres) => {
+  for (final d in semestres.firstOrNull?.disciplinas ?? const <DisciplinaDoSemestre>[])
+    if (Uri.tryParse(d.urlTurma ?? '')?.queryParameters['turma'] case final t? when RegExp(r'^\d+$').hasMatch(t)) t,
+}.toList();
+
 /// "2° Semestre / 2026" vira 20262, para ordenar do mais recente para o mais antigo.
 int _ordemDoSemestre(String nome) {
   final m = RegExp(r'(\d+)\D+(\d{4})').firstMatch(nome);

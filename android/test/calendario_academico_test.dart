@@ -54,9 +54,26 @@ void main() {
       final a = avisoCalendario(DateTime(2027, 5, 12, 20))!;
       expect(a.titulo, 'Amanhã: Início das aulas');
     });
-    test('último dia do trancamento', () {
+    test('véspera do recesso: vale o recesso, com a volta às aulas, e o prazo que acaba junto fica no texto', () {
       final a = avisoCalendario(DateTime(2026, 12, 22))!;
-      expect(a.titulo, 'Amanhã é o último dia: Trancamento de matrícula');
+      expect(a.titulo, 'Amanhã começa o recesso acadêmico');
+      expect(
+        a.texto,
+        'Hoje é o último dia antes do recesso. As aulas voltam em 16/02. '
+        'Amanhã também é o último dia: Trancamento de matrícula.',
+      );
+    });
+    test('véspera das férias entre semestres', () {
+      final a = avisoCalendario(DateTime(2027, 5, 5))!;
+      expect(a.titulo, 'Amanhã começam as férias');
+      expect(a.texto, 'Hoje é o último dia antes das férias. As aulas voltam em 13/05.');
+    });
+    test('férias coladas no recesso não avisam de novo', () {
+      expect(avisoCalendario(DateTime(2027, 1, 2)), isNull);
+    });
+    test('último dia de um prazo sem recesso', () {
+      final a = avisoCalendario(DateTime(2027, 5, 18))!;
+      expect(a.titulo, 'Amanhã é o último dia: Ajuste de matrícula');
     });
     test('período avisa até quando vai', () {
       final a = avisoCalendario(DateTime(2027, 5, 2))!;

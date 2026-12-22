@@ -132,14 +132,32 @@ class RepositorioPortal extends ChangeNotifier {
     notifyListeners();
 
     final quadro = await sessao.lerEMarcar(Sistema.portal, url: urlHorarios(id));
-    final lidas = quadro.html == null ? null : lerHorarios(quadro.html!);
+    var lidas = quadro.html == null ? null : lerHorarios(quadro.html!);
     if (lidas == null) return ResultadoPortal.falhou;
+    if (lidas.isEmpty) {
+      final doSemestre = await _horariosDasTurmasAtuais(id);
+      if (doSemestre == null) return ResultadoPortal.falhou;
+      lidas = doSemestre;
+    }
     aulas = lidas;
     await Banco.gravar(_chaveAulas, jsonEncode(lidas.map((a) => a.paraMapa()).toList()));
     // Horários novos refazem os avisos de "Próxima aula" (issue #34).
     LembreteAula.instancia.reagendar();
     notifyListeners();
     return _lerNotas(id);
+  }
+
+  /// O quadro sem parâmetros segue o "Período de Matrícula", que no fim do semestre já é o seguinte (em 15/12/2026,
+  /// "DPLE / 2027": "Nenhum horário encontrado!" com aula naquela noite). Pede o quadro com as turmas do semestre
+  /// mais recente das Notas, como o web app. Só quando o quadro veio vazio: 2 pedidos a mais. Null se falhou.
+  Future<List<Aula>?> _horariosDasTurmasAtuais(String id) async {
+    final notas = await Sessao.instancia.lerEMarcar(Sistema.portal, url: urlNotas(id));
+    final semestres = notas.html == null ? null : lerSemestresDeNotas(notas.html!);
+    if (semestres == null) return null;
+    final turmas = turmasDoSemestreAtual(semestres);
+    if (turmas.isEmpty) return const [];
+    final quadro = await Sessao.instancia.lerEMarcar(Sistema.portal, url: urlHorarios(id, turmas));
+    return quadro.html == null ? null : lerHorarios(quadro.html!);
   }
 
   // "Sair" e "Limpar dados" mudam a geração: uma leitura que termina depois não grava de volta o que foi apagado.

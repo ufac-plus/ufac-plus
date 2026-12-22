@@ -6,7 +6,7 @@ import 'package:timezone/timezone.dart' as tz;
 import '../ui/formatos.dart';
 import 'academico.dart';
 import 'avisos_classroom.dart' show AvisoPlanejado;
-import 'feriados.dart';
+import 'calendario_academico.dart';
 import 'perfil.dart';
 import 'preferencias.dart';
 import 'professor.dart';
@@ -28,7 +28,7 @@ List<AvisoPlanejado> planejarAvisosAula(List<Aula> aulas, DateTime agora) {
   final avisos = <AvisoPlanejado>[];
   for (var d = 0; d < _dias; d++) {
     final dia = DateTime(agora.year, agora.month, agora.day + d);
-    if (semAulaPorFeriado(dia)) continue;
+    if (semAula(dia)) continue; // feriado, recesso ou férias
     final doDia = aulas.where((a) => a.diaSemana == dia.weekday && a.valeNoDia(dia)).toList()
       ..sort((a, b) => a.inicioMin.compareTo(b.inicioMin));
     final vistos = <int>{};

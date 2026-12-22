@@ -10,7 +10,6 @@ import 'biblioteca.dart';
 import 'calendario_academico.dart';
 import 'cardapio.dart';
 import 'classroom.dart';
-import 'feriados.dart';
 import 'perfil.dart';
 import 'repositorio_biblioteca.dart';
 import 'repositorio_portal.dart';
@@ -43,11 +42,7 @@ String _quando(DateTime dia, DateTime alvo) => switch (_dias(dia, alvo)) {
   _ => _diaMes(alvo),
 };
 
-/// Por que não há aula no dia: feriado da lista do app ou dia sem aula do calendário da Ufac.
-String? _motivoSemAula(DateTime dia) {
-  if (semAulaPorFeriado(dia)) return feriadosDoAno(dia.year).firstWhere((f) => f.data == dia).nome;
-  return semAulaNoCalendario(dia);
-}
+String? _motivoSemAula(DateTime dia) => motivoSemAula(dia);
 
 List<Aula> _aulasDoDia(List<Aula> aulas, DateTime dia) => _motivoSemAula(dia) != null
     ? const []
