@@ -111,7 +111,13 @@ class _CascaState extends State<Casca> with WidgetsBindingObserver {
             const TelaRu(),
           ]
         : [
-            TelaInicio(abrirRu: () => setState(() => _indice = 4)),
+            TelaInicio(
+              abrirRu: () => setState(() => _indice = 4),
+              abrirNotas: () {
+                RepositorioPortal.instancia.verNovidades();
+                setState(() => _indice = 2);
+              },
+            ),
             const TelaHorarios(),
             const TelaNotas(),
             const TelaBiblioteca(),
@@ -143,6 +149,7 @@ class _CascaState extends State<Casca> with WidgetsBindingObserver {
           metricasDoApp.usouArea((professor ? _areasDasAbasProfessor : _areasDasAbas)[i]);
           // A Biblioteca só lê o site quando a pessoa abre a aba (e no máximo a cada 6 horas).
           if (!professor && i == 3) RepositorioBiblioteca.instancia.aoAbrirAba();
+          if (!professor && i == 2) RepositorioPortal.instancia.verNovidades();
           setState(() => _indice = i);
         },
       ),

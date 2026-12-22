@@ -13,6 +13,7 @@ import '../ui/formatos.dart';
 import 'acoes_portal.dart';
 import 'anotar_falta.dart';
 import 'aviso_faltas.dart';
+import 'compartilhar_app.dart';
 import 'menu.dart';
 
 class TelaNotas extends StatefulWidget {
@@ -106,7 +107,10 @@ class _TelaNotasState extends State<TelaNotas> {
           abaixo: nome == null || (portal.temListaDeSemestres && semestres.length < 2)
               ? null
               : _PilulaSemestre(semestre: nome, aoTocar: _escolher),
-          acoes: [BotaoRedondo(icone: Icons.menu_rounded, descricao: 'Menu', aoTocar: () => abrirMenu(context))],
+          acoes: [
+            const BotaoCompartilharApp(),
+            BotaoRedondo(icone: Icons.menu_rounded, descricao: 'Menu', aoTocar: () => abrirMenu(context)),
+          ],
         ),
         if (lidas != null)
           Text(
@@ -277,6 +281,10 @@ class _CartaoNota extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(child: Text(nota.disciplina, style: AppTexto.corpoForte)),
+              if (atual && RepositorioPortal.instancia.notasDestacadas.contains(nomeDeDisciplinaComparavel(nota.disciplina))) ...[
+                const SizedBox(width: 8),
+                Selo(texto: 'Nota nova', cor: c.verde, fundo: c.verdeFundo),
+              ],
               const SizedBox(width: 8),
               Selo(
                 texto: nota.situacaoApresentavel,

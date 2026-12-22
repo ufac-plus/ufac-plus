@@ -10,6 +10,7 @@ import '../theme/app_texto.dart';
 import '../ui/componentes.dart';
 import '../ui/formatos.dart';
 import 'acoes_portal.dart';
+import 'compartilhar_app.dart';
 import 'menu.dart';
 import 'site_oficial.dart';
 
@@ -84,7 +85,10 @@ class _TelaBibliotecaState extends State<TelaBiblioteca> {
             CabecalhoTela(
               titulo: 'Biblioteca',
               subtitulo: 'Acervo e empréstimos · Ufac',
-              acoes: [BotaoRedondo(icone: Icons.menu_rounded, descricao: 'Menu', aoTocar: () => abrirMenu(context))],
+              acoes: [
+            const BotaoCompartilharApp(),
+            BotaoRedondo(icone: Icons.menu_rounded, descricao: 'Menu', aoTocar: () => abrirMenu(context)),
+          ],
             ),
             Cartao(
               child: Column(

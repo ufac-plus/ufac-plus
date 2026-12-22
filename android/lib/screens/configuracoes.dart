@@ -217,7 +217,10 @@ class TelaConfiguracoes extends StatelessWidget {
                     cor: c.verde,
                     fundo: c.verdeFundo,
                     titulo: 'Refeições do RU',
-                    apoio: '$antecedenciaLembrete min antes, nos dias de semana',
+                    // A escolha das refeições só aparece com a chave ligada: a linha avisa antes (issue #60).
+                    apoio: prefs.lembrarRefeicao
+                        ? '$antecedenciaLembrete min antes, nos dias de semana'
+                        : '$antecedenciaLembrete min antes. Ligue para escolher café, almoço ou jantar',
                     valor: prefs.lembrarRefeicao,
                     aoMudar: (v) => _EscolhaRefeicoes.mudar(context, v),
                     extra: prefs.lembrarRefeicao ? const _EscolhaRefeicoes() : null,

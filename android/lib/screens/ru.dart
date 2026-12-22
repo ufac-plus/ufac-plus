@@ -16,6 +16,7 @@ import '../ui/componentes.dart';
 import '../ui/formatos.dart';
 import 'historico.dart';
 import 'login.dart';
+import 'compartilhar_app.dart';
 import 'menu.dart';
 import 'qr.dart';
 import 'recarga.dart';
@@ -100,7 +101,10 @@ class _TelaRuState extends State<TelaRu> {
         CabecalhoTela(
           titulo: 'RU',
           subtitulo: 'Restaurante Universitário · Ufac',
-          acoes: [BotaoRedondo(icone: Icons.menu_rounded, descricao: 'Menu', aoTocar: () => abrirMenu(context))],
+          acoes: [
+            const BotaoCompartilharApp(),
+            BotaoRedondo(icone: Icons.menu_rounded, descricao: 'Menu', aoTocar: () => abrirMenu(context)),
+          ],
         ),
         const CartaoSaldo(tituloSaldo: 'Saldo'),
         Cartao(

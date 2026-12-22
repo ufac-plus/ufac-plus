@@ -115,7 +115,8 @@ void main() {
     });
     await tester.pumpWidget(const UfacNoBolso(loginConcluido: true));
     expect(find.text('Olá, Maria'), findsOneWidget);
-    expect(find.text('Para fazer'), findsOneWidget);
+    // A Início pode ter avisos longos no topo (véspera do recesso): o cartão pode estar abaixo da dobra.
+    expect(find.text('Para fazer', skipOffstage: false), findsOneWidget);
     for (final aba in ['Horários', 'Turmas', 'Relatórios', 'RU', 'Início']) {
       await tester.tap(find.widgetWithText(NavigationDestination, aba));
       await tester.pumpAndSettle();

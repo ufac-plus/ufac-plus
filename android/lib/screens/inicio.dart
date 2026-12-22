@@ -12,6 +12,7 @@ import '../data/foto_perfil.dart';
 import '../data/preferencias.dart';
 import '../data/cardapio.dart';
 import '../data/refeicoes.dart';
+import '../data/novidades_notas.dart';
 import '../data/repositorio_portal.dart';
 import '../data/repositorio_ru.dart';
 import '../session/regras_sessao.dart';
@@ -32,9 +33,12 @@ import 'ru.dart';
 import 'site_oficial.dart';
 
 class TelaInicio extends StatelessWidget {
-  const TelaInicio({super.key, required this.abrirRu});
+  const TelaInicio({super.key, required this.abrirRu, this.abrirNotas});
 
   final VoidCallback abrirRu;
+
+  /// Abre a aba Notas (faixa de nota nova).
+  final VoidCallback? abrirNotas;
 
   @override
   Widget build(BuildContext context) {
@@ -63,6 +67,7 @@ class TelaInicio extends StatelessWidget {
         cabecalhoComFaixas(
           context,
           agora,
+          abrirNotas: abrirNotas,
           CabecalhoTela(
             titulo: identificacao == null ? 'Olá' : 'Olá, ${identificacao.primeiroNome}',
             sobretitulo: formatarData(agora),
@@ -388,8 +393,10 @@ class _LinhaAtividade extends StatelessWidget {
 /// Cabeçalho da Início com as faixas de aviso logo abaixo (sessão do eTICKET, versão nova,
 /// feriado). Fica tudo num item só da lista: sem aviso, não sobra espaço vazio. Também na
 /// Início do professor.
-Widget cabecalhoComFaixas(BuildContext context, DateTime agora, Widget cabecalho) => ListenableBuilder(
+Widget cabecalhoComFaixas(BuildContext context, DateTime agora, Widget cabecalho, {VoidCallback? abrirNotas}) =>
+    ListenableBuilder(
   listenable: Listenable.merge([
+    RepositorioPortal.instancia,
     Sessao.instancia,
     Atualizacoes.instancia,
     Preferencias.instancia,
@@ -402,6 +409,14 @@ Widget cabecalhoComFaixas(BuildContext context, DateTime agora, Widget cabecalho
     final monitoria = Preferencias.instancia.avisarMonitoria ? AvisoMonitoria.instancia.novo : null;
     final faixas = <Widget>[
       if (Preferencias.instancia.avisoMetricasPendente) const _AvisoMetricas(),
+      if (abrirNotas != null)
+        if (textoNovidades(RepositorioPortal.instancia.novidadesNotas) case final notaNova?)
+          FaixaAviso(
+            icone: Icons.school_rounded,
+            texto: '$notaNova\nDesde a última vez que o app leu suas notas.',
+            acao: 'Ver',
+            aoTocar: abrirNotas,
+          ),
       if (monitoria != null)
         FaixaAviso(
           icone: Icons.notifications_active_rounded,

@@ -18,6 +18,7 @@ import '../ui/componentes.dart';
 import '../ui/formatos.dart';
 import 'acoes_portal.dart';
 import 'acoes_professor.dart';
+import 'compartilhar_app.dart';
 import 'menu.dart';
 
 class TelaHorarios extends StatefulWidget {
@@ -63,7 +64,10 @@ class _TelaHorariosState extends State<TelaHorarios> {
         CabecalhoTela(
           titulo: 'Horários',
           subtitulo: semestre,
-          acoes: [BotaoRedondo(icone: Icons.menu_rounded, descricao: 'Menu', aoTocar: () => abrirMenu(context))],
+          acoes: [
+            const BotaoCompartilharApp(),
+            BotaoRedondo(icone: Icons.menu_rounded, descricao: 'Menu', aoTocar: () => abrirMenu(context)),
+          ],
         ),
         Row(
           children: [

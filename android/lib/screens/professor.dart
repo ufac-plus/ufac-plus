@@ -499,7 +499,10 @@ class TelaTurmasProfessor extends StatelessWidget {
             CabecalhoTela(
               titulo: 'Turmas',
               subtitulo: prof.semestre == null ? null : semestreCurto(prof.semestre!),
-              acoes: [BotaoRedondo(icone: Icons.menu_rounded, descricao: 'Menu', aoTocar: () => abrirMenu(context))],
+              acoes: [
+            const BotaoCompartilharApp(),
+            BotaoRedondo(icone: Icons.menu_rounded, descricao: 'Menu', aoTocar: () => abrirMenu(context)),
+          ],
             ),
             if (turmas == null)
               prof.carregando
@@ -923,7 +926,10 @@ class TelaRelatoriosProfessor extends StatelessWidget {
         CabecalhoTela(
           titulo: 'Relatórios',
           subtitulo: 'Portal do Professor',
-          acoes: [BotaoRedondo(icone: Icons.menu_rounded, descricao: 'Menu', aoTocar: () => abrirMenu(context))],
+          acoes: [
+            const BotaoCompartilharApp(),
+            BotaoRedondo(icone: Icons.menu_rounded, descricao: 'Menu', aoTocar: () => abrirMenu(context)),
+          ],
         ),
         for (final r in RelatorioProfessor.values)
           ItemLista(

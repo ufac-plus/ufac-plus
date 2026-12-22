@@ -10,6 +10,7 @@ import '../session/sessao.dart';
 import 'academico.dart';
 import 'banco.dart';
 import 'lembrete_aula.dart';
+import 'novidades_notas.dart';
 
 enum ResultadoPortal { atualizado, sessaoExpirada, falhou }
 
@@ -47,6 +48,14 @@ class RepositorioPortal extends ChangeNotifier {
   static const _chaveIdInterno = 'id_interno';
   // v2: quadro completo (avaliações, pesos, exame). O formato antigo é ignorado.
   static const _chaveNotas = 'notas_v2';
+  static const _chaveNovidades = 'novidades_notas';
+
+  /// Disciplinas com nota nova ainda não vista (issue #52): a Início avisa até a pessoa abrir Notas.
+  List<String> novidadesNotas = const [];
+  String? _semestreDasNovidades;
+
+  /// As que Notas destaca nesta visita (já saíram do aviso da Início).
+  Set<String> notasDestacadas = const {};
 
   String? _idInterno;
 
@@ -69,6 +78,12 @@ class RepositorioPortal extends ChangeNotifier {
 
   Future<void> carregarSalvos() async {
     matricula = await _cofre.read(key: _chaveMatricula);
+    final novidades = await Banco.ler(_chaveNovidades);
+    if (novidades != null) {
+      final m = jsonDecode(novidades) as Map<String, dynamic>;
+      _semestreDasNovidades = m['semestre'] as String?;
+      novidadesNotas = [for (final d in m['disciplinas'] as List) d as String];
+    }
     final id = await Banco.ler(_chaveId);
     if (id != null) identificacao = Identificacao.deMapa(jsonDecode(id) as Map<String, dynamic>);
     final salvas = await Banco.ler(_chaveAulas);
@@ -177,6 +192,7 @@ class RepositorioPortal extends ChangeNotifier {
     final (lidas, resultado) = await _lerDisciplinas(lista.disciplinas, notas);
     if (lidas == null) return resultado;
     if (geracao != _geracao) return ResultadoPortal.falhou;
+    await _juntarNovidades(disciplinasComNovidade(semestreDasNotas, notas, lista.semestre, lidas), lista.semestre);
     notas = lidas;
     semestreDasNotas = lista.semestre;
     notasLidasEm = DateTime.now();
@@ -185,6 +201,25 @@ class RepositorioPortal extends ChangeNotifier {
     _anteriores.remove(lista.semestre);
     await _gravarNotas();
     return ResultadoPortal.atualizado;
+  }
+
+  /// Junta as novidades ainda não vistas com as da leitura nova, sem repetir. Semestre novo recomeça.
+  Future<void> _juntarNovidades(List<String> novas, String semestre) async {
+    final base = _semestreDasNovidades == semestre ? novidadesNotas : const <String>[];
+    if (novas.isEmpty && base.length == novidadesNotas.length) return;
+    final vistos = {for (final d in base) nomeDeDisciplinaComparavel(d)};
+    novidadesNotas = [...base, for (final d in novas) if (vistos.add(nomeDeDisciplinaComparavel(d))) d];
+    _semestreDasNovidades = semestre;
+    await Banco.gravar(_chaveNovidades, jsonEncode({'semestre': semestre, 'disciplinas': novidadesNotas}));
+  }
+
+  /// A pessoa abriu Notas: as novidades passam a ser destacadas lá e saem do aviso da Início.
+  Future<void> verNovidades() async {
+    if (novidadesNotas.isEmpty) return;
+    notasDestacadas = {...notasDestacadas, for (final d in novidadesNotas) nomeDeDisciplinaComparavel(d)};
+    novidadesNotas = const [];
+    await Banco.apagar(_chaveNovidades);
+    notifyListeners();
   }
 
   /// Quadro e carga horária de cada disciplina, uma por vez para não sobrecarregar o portal. A carga horária muda
@@ -310,6 +345,8 @@ class RepositorioPortal extends ChangeNotifier {
   /// "Limpar dados salvos": o banco é apagado pelo repositório do RU; aqui só a memória.
   void limparCache() {
     _geracao++;
+    novidadesNotas = const [];
+    notasDestacadas = const {};
     identificacao = null;
     aulas = null;
     notas = null;
@@ -322,6 +359,8 @@ class RepositorioPortal extends ChangeNotifier {
 
   void limpar() {
     _geracao++;
+    novidadesNotas = const [];
+    notasDestacadas = const {};
     _idInterno = null;
     identificacao = null;
     matricula = null;
