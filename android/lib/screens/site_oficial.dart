@@ -121,6 +121,9 @@ class _TelaSiteOficialState extends State<TelaSiteOficial> {
                     initialUrlRequest: URLRequest(url: WebUri(widget.endereco)),
                     initialSettings: InAppWebViewSettings(
                       useShouldOverrideUrlLoading: true,
+                      javaScriptBridgeForMainFrameOnly: true,
+                      javaScriptHandlersForMainFrameOnly: true,
+                      javaScriptHandlersOriginAllowList: origensDoLogin,
                       useOnDownloadStart: true,
                       supportZoom: true,
                       builtInZoomControls: true,

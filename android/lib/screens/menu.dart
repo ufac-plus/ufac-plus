@@ -14,6 +14,7 @@ import '../data/perfil.dart';
 import '../data/preferencias.dart';
 import '../data/registro.dart';
 import '../data/repositorio_biblioteca.dart';
+import '../pdf/servico_pdf.dart';
 import '../data/repositorio_professor.dart';
 import '../data/repositorio_portal.dart';
 import '../data/repositorio_ru.dart';
@@ -69,6 +70,7 @@ Future<void> confirmarSaida(BuildContext context) async {
   await RepositorioEditais.instancia.limparCache();
   await FotoPerfil.instancia.remover();
   await CarteiraEstudante.instancia.remover();
+  await ServicoPdf.limparTemporarios().catchError((_) {});
   Preferencias.instancia.limpar();
   Perfil.instancia.limpar();
   navegador.pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const TelaBoasVindas()), (_) => false);

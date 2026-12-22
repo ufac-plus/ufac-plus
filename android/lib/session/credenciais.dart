@@ -187,6 +187,9 @@ String scriptCapturarLogin({required bool eticket}) {
 ''';
 }
 
+/// Quem pode avisar o app do login digitado: só a página de login da Ufac, nunca um conteúdo de fora embutido nela.
+final origensDoLogin = {r'https://(portal|sistemas)\.ufac\.br'};
+
 /// Depois de enviar o login automático, a página voltou para o login. Só é senha recusada quando a Ufac
 /// diz isso (Portal: `?error=` no endereço; eTICKET: mensagem de erro no formulário). Fora isso foi algo
 /// passageiro, e o login automático não pode ser desligado por causa dele (issue #26).

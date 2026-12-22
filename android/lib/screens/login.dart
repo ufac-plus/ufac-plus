@@ -291,6 +291,9 @@ class _TelaLoginState extends State<TelaLogin> {
                           initialUrlRequest: URLRequest(url: WebUri(_sistema.entrada)),
                           initialSettings: InAppWebViewSettings(
                             useShouldOverrideUrlLoading: true,
+                            javaScriptBridgeForMainFrameOnly: true,
+                            javaScriptHandlersForMainFrameOnly: true,
+                            javaScriptHandlersOriginAllowList: origensDoLogin,
                             supportZoom: true,
                             builtInZoomControls: true,
                             displayZoomControls: false,

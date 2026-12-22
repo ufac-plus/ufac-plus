@@ -162,6 +162,11 @@ class Sessao extends ChangeNotifier {
     await _cofre.deleteAll(); // inclui CPF e senha do login automático
     await metricasDoApp.limparConta();
     Credenciais.instancia.limparMemoria();
+    // Páginas guardadas pelo navegador interno. Se falhar, o resto da saída continua.
+    try {
+      await InAppWebViewController.clearAllCache();
+      await WebStorageManager.instance().deleteAllData();
+    } catch (_) {}
     _expirados.clear();
     _pulados.clear();
     portalPedeSenha = false;
