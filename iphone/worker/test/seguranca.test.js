@@ -7,7 +7,7 @@ import { chaveDe, dispararAgendados, inscrever, servicoDePush } from '../src/age
 import { paraBase64Url } from '../src/base64.js';
 import worker from '../src/index.js';
 import { zerarLimiteEmMemoria } from '../src/limite.js';
-import { LOGINS_POR_CPF, LOGINS_POR_IP } from '../src/login.js';
+import { LOGINS_POR_IP } from '../src/login.js';
 
 const PROD = 'https://ufac-plus-ios.pages.dev';
 const FIM = Date.UTC(2026, 10, 9, 23, 45);
@@ -98,52 +98,48 @@ describe('limite de tentativas de login', () => {
   const mandar = (caminho, body, { ip = '203.0.113.7', tipo = 'application/x-www-form-urlencoded', method = 'POST' } = {}) =>
     worker.fetch(new Request(`https://w.dev${caminho}`, { method, headers: { Origin: PROD, 'CF-Connecting-IP': ip, 'Content-Type': tipo }, body }), env);
 
-  test('o mesmo CPF para, mesmo trocando de IP; o eTICKET e outro CPF seguem', async () => {
-    for (let i = 0; i < LOGINS_POR_CPF; i++) expect((await mandar(PORTAL, `j_username=${cpfN(1)}&j_password=${i}`, { ip: `ip${i}` })).status).toBe(200);
-    const barrado = await mandar(PORTAL, `j_username=${cpfN(1)}&j_password=x`, { ip: 'outro' });
-    expect(barrado.status).toBe(429);
-    expect(barrado.headers.get('Access-Control-Allow-Origin')).toBe(PROD);
-    expect(ufac).toHaveBeenCalledTimes(LOGINS_POR_CPF);
-    expect((await mandar('/eticket/login/', 'cpf=000.000.000-01&password=x')).status).toBe(200);
-    expect((await mandar(PORTAL, `j_username=${cpfN(2)}&j_password=x`)).status).toBe(200);
-  });
-
   test('o mesmo IP para, mesmo trocando de CPF', async () => {
     for (let i = 0; i < LOGINS_POR_IP; i++) await mandar(PORTAL, `j_username=${cpfN(i)}&j_password=x`);
     expect((await mandar(PORTAL, `j_username=${cpfN(999)}&j_password=x`)).status).toBe(429);
     expect(ufac).toHaveBeenCalledTimes(LOGINS_POR_IP);
   });
 
-  test('atalhos para fugir do limite não chegam à Ufac', async () => {
-    const c = `j_username=${cpfN(1)}&j_password=x`;
-    expect((await mandar(`${PORTAL}?${c}`, undefined, { method: 'GET' })).status).toBe(405);
-    expect((await mandar(`${PORTAL}?j_username=${cpfN(3)}`, c)).status).toBe(400);
-    expect((await mandar(PORTAL, `${c}&j_username=${cpfN(2)}`)).status).toBe(400);
-    expect((await mandar(PORTAL, c, { tipo: 'text/plain' })).status).toBe(400);
-    expect((await mandar('/eticket/login/', 'password=x')).status).toBe(400);
-    expect((await mandar('/portal/aluno/%6A_security_check;x=1', 'j_password=x')).status).toBe(400);
+  test('o mesmo CPF em aparelhos diferentes não é barrado: o CPF não conta', async () => {
+    for (let i = 0; i < 10; i++) expect((await mandar(PORTAL, `j_username=${cpfN(1)}&j_password=${i}`, { ip: `ip${i}` })).status).toBe(200);
+    expect(ufac).toHaveBeenCalledTimes(10);
+  });
+
+  test('GET no login do Portal não chega à Ufac (fugiria do limite)', async () => {
+    expect((await mandar(`${PORTAL}?j_username=${cpfN(1)}&j_password=x`, undefined, { method: 'GET' })).status).toBe(405);
     expect(ufac).not.toHaveBeenCalled();
+  });
+
+  test('o 429 vem com CORS, para a versão web mostrar o aviso', async () => {
+    for (let i = 0; i < LOGINS_POR_IP; i++) await mandar(PORTAL, 'j_username=1&j_password=x');
+    const barrado = await mandar(PORTAL, 'j_username=1&j_password=x');
+    expect(barrado.status).toBe(429);
+    expect(barrado.headers.get('Access-Control-Allow-Origin')).toBe(PROD);
   });
 
   test('ler páginas (inclusive a de login) não gasta o limite', async () => {
     const limit = vi.fn(async () => ({ success: false }));
-    Object.assign(env, { LIMITE_LOGIN_IP: { limit }, LIMITE_LOGIN_CPF: { limit } });
+    env.LIMITE_LOGIN_IP = { limit };
     expect((await mandar('/eticket/login/', undefined, { method: 'GET' })).status).toBe(200);
     expect((await mandar('/portal/aluno/index.action', undefined, { method: 'GET' })).status).toBe(200);
     expect(limit).not.toHaveBeenCalled();
   });
 
-  test('o CPF não aparece na chave do contador e a senha segue intacta para a Ufac', async () => {
+  test('a chave do contador é só o IP e o pedido segue intacto para a Ufac', async () => {
     const limit = vi.fn(async () => ({ success: true }));
-    env.LIMITE_LOGIN_CPF = { limit };
+    env.LIMITE_LOGIN_IP = { limit };
     await mandar(PORTAL, `j_username=${cpfN(12345)}&j_password=a%26b%2B`);
-    expect(limit.mock.calls[0][0].key).toMatch(/^[\w-]{43}$/);
+    expect(limit.mock.calls[0][0].key).toBe('203.0.113.7');
     expect(new TextDecoder().decode(ufac.mock.calls[0][1].body)).toBe(`j_username=${cpfN(12345)}&j_password=a%26b%2B`);
   });
 
   test('wrangler.toml tem os mesmos números', () => {
     const toml = readFileSync(new URL('../wrangler.toml', import.meta.url), 'utf8');
     expect(toml).toMatch(new RegExp(`"LIMITE_LOGIN_IP"\\s+namespace_id = "\\d+"\\s+simple = \\{ limit = ${LOGINS_POR_IP}, period = 60 \\}`));
-    expect(toml).toMatch(new RegExp(`"LIMITE_LOGIN_CPF"\\s+namespace_id = "\\d+"\\s+simple = \\{ limit = ${LOGINS_POR_CPF}, period = 60 \\}`));
+    expect(toml).not.toContain('LIMITE_LOGIN_CPF');
   });
 });

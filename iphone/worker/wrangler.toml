@@ -29,16 +29,11 @@ name = "LIMITE_METRICAS"
 namespace_id = "1202"
 simple = { limit = 30, period = 60 }
 
-# Tentativas de login por IP e por CPF (src/login.js). O CPF vai só como resumo que não dá para desfazer.
+# Tentativas de login por aparelho (IP; src/login.js). O CPF não entra em contador nenhum.
 [[ratelimits]]
 name = "LIMITE_LOGIN_IP"
 namespace_id = "1203"
 simple = { limit = 120, period = 60 }
-
-[[ratelimits]]
-name = "LIMITE_LOGIN_CPF"
-namespace_id = "1204"
-simple = { limit = 6, period = 60 }
 
 # Inscrições de notificação por IP.
 [[ratelimits]]
