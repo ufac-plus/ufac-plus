@@ -116,7 +116,7 @@ footer{max-width:760px;margin:0 auto;padding:0 20px 48px;color:var(--sec);font-s
 
   <section>
     <h2>iPhone</h2>
-    <p>O Safari não deixa um app da web ler os sites da Ufac diretamente. Por isso, no iPhone, um pequeno <strong>repassador</strong> (Cloudflare Worker) leva os pedidos até a Ufac e devolve as respostas. O CPF e as senhas passam por ele só no login, em conexão cifrada, e seguem direto para a Ufac. Ele não grava nem registra o que passa (os registros ficam desligados), e a sessão da Ufac volta ao iPhone cifrada. Como ele roda na Cloudflare, ela trata dados técnicos da conexão, como o endereço IP. Para as notificações opcionais, ele guarda só o endereço de entrega e os horários dos avisos, sem notas, disciplinas ou cardápio.</p>
+    <p>O Safari não deixa um app da web ler os sites da Ufac diretamente. Por isso, no iPhone, um pequeno <strong>repassador</strong> (Cloudflare Worker) leva os pedidos até a Ufac e devolve as respostas. O CPF e as senhas passam por ele só no login, em conexão cifrada, e seguem direto para a Ufac. Ele não grava nem registra o que passa (os registros ficam desligados), e a sessão da Ufac volta ao iPhone cifrada. Como ele roda na Cloudflare, ela trata dados técnicos da conexão, como o endereço IP. Para as notificações opcionais, ele guarda só o endereço de entrega e os horários dos avisos, sem notas, disciplinas, cardápio ou títulos de livros.</p>
     <p>Os detalhes estão na <a href="https://ufac-plus-ios.pages.dev/privacidade/">política completa da versão para iPhone</a>, e o código do repassador fica em <a href="https://github.com/ufac-plus/ufac-plus/tree/main/iphone/worker"><code>iphone/worker</code></a>.</p>
   </section>
 
