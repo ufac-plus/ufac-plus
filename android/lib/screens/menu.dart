@@ -8,6 +8,7 @@ import '../data/lembrete_aula.dart';
 import '../data/lembrete_devolucao.dart';
 import '../data/lembrete_refeicao.dart';
 import '../data/editais.dart';
+import '../data/carteira.dart';
 import '../data/foto_perfil.dart';
 import '../data/perfil.dart';
 import '../data/preferencias.dart';
@@ -23,6 +24,7 @@ import '../theme/app_texto.dart';
 import '../ui/componentes.dart';
 import 'boas_vindas.dart';
 import 'calendario.dart';
+import 'carteira.dart';
 import 'classroom.dart';
 import 'configuracoes.dart';
 import 'mapa_campus.dart';
@@ -42,7 +44,7 @@ Future<void> confirmarSaida(BuildContext context) async {
     builder: (dialogo) => AlertDialog(
       title: const Text('Sair da conta?'),
       content: const Text(
-        'Sua sessão, os dados salvos, o número do QR e a foto serão apagados deste celular. '
+        'Sua sessão, os dados salvos, o número do QR, a foto e a carteira de estudante serão apagados deste celular. '
         'Depois é só entrar de novo com seu ID Ufac.',
       ),
       actions: [
@@ -66,6 +68,7 @@ Future<void> confirmarSaida(BuildContext context) async {
   RepositorioBiblioteca.instancia.limparCache();
   await RepositorioEditais.instancia.limparCache();
   await FotoPerfil.instancia.remover();
+  await CarteiraEstudante.instancia.remover();
   Preferencias.instancia.limpar();
   Perfil.instancia.limpar();
   navegador.pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const TelaBoasVindas()), (_) => false);
@@ -140,6 +143,15 @@ class TelaMenu extends StatelessWidget {
               BotaoRedondo(icone: Icons.close_rounded, descricao: 'Fechar', aoTocar: () => Navigator.of(context).pop()),
             ],
           ),
+          if (!professor)
+            ItemLista(
+              icone: Icons.badge_rounded,
+              corIcone: c.navAtivo,
+              fundoIcone: c.navAtivoFundo,
+              titulo: 'Carteira de estudante',
+              subtitulo: 'Guardada só neste celular',
+              aoTocar: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TelaCarteira())),
+            ),
           if (!professor)
             ItemLista(
               icone: Icons.article_rounded,

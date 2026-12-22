@@ -113,6 +113,10 @@ class _CascaState extends State<Casca> with WidgetsBindingObserver {
         : [
             TelaInicio(
               abrirRu: () => setState(() => _indice = 4),
+              abrirBiblioteca: () {
+                RepositorioBiblioteca.instancia.aoAbrirAba();
+                setState(() => _indice = 3);
+              },
               abrirNotas: () {
                 RepositorioPortal.instancia.verNovidades();
                 setState(() => _indice = 2);

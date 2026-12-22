@@ -8,7 +8,9 @@ import '../data/aviso_monitoria.dart';
 import '../data/calendario_academico.dart';
 import '../data/classroom.dart';
 import '../data/feriados.dart';
+import '../data/carteira.dart';
 import '../data/foto_perfil.dart';
+import '../data/inicio_cartoes.dart';
 import '../data/preferencias.dart';
 import '../data/cardapio.dart';
 import '../data/refeicoes.dart';
@@ -25,26 +27,33 @@ import '../ui/formatos.dart';
 import 'acoes_portal.dart';
 import 'aviso_faltas.dart';
 import 'calendario.dart';
+import 'carteira.dart';
 import 'classroom.dart';
 import 'compartilhar_app.dart';
+import 'editais.dart';
 import 'login.dart';
+import 'mapa_campus.dart';
 import 'menu.dart';
+import 'personalizar_inicio.dart';
 import 'ru.dart';
 import 'site_oficial.dart';
 
 class TelaInicio extends StatelessWidget {
-  const TelaInicio({super.key, required this.abrirRu, this.abrirNotas});
+  const TelaInicio({super.key, required this.abrirRu, this.abrirNotas, this.abrirBiblioteca});
 
   final VoidCallback abrirRu;
 
   /// Abre a aba Notas (faixa de nota nova).
   final VoidCallback? abrirNotas;
 
+  /// Abre a aba Biblioteca (cartão da Início personalizável).
+  final VoidCallback? abrirBiblioteca;
+
   @override
   Widget build(BuildContext context) {
     final c = context.cores;
     return ListenableBuilder(
-      listenable: RepositorioPortal.instancia,
+      listenable: Listenable.merge([RepositorioPortal.instancia, Preferencias.instancia]),
       builder: (context, _) => _construir(context, c, RepositorioPortal.instancia),
     );
   }
@@ -60,7 +69,6 @@ class TelaInicio extends StatelessWidget {
   Widget _construir(BuildContext context, AppCores c, RepositorioPortal portal) {
     final agora = DateTime.now();
     final identificacao = portal.identificacao;
-    final aula = proximaAula(portal.aulas ?? const [], agora);
     return ListaDaTela(
       aoAtualizar: () => _atualizar(context),
       children: [
@@ -110,9 +118,34 @@ class TelaInicio extends StatelessWidget {
               acao: BotaoContorno(texto: 'Entrar no Portal', cor: c.navAtivo, aoTocar: () => entrarNoPortal(context)),
             ),
           ),
-        const CartaoSaldo(tituloSaldo: 'Saldo no RU', compacto: true),
-        if (portal.aulas != null)
-          Cartao(
+        // Na ordem que a pessoa escolheu (Personalizar Início, issue #57).
+        for (final cartao in Preferencias.instancia.cartoesInicio) ?_cartao(context, cartao, portal, agora),
+        BotaoContorno(
+          texto: 'Personalizar Início',
+          icone: Icons.tune_rounded,
+          cor: c.navAtivo,
+          aoTocar: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TelaPersonalizarInicio())),
+        ),
+      ],
+    );
+  }
+
+  Widget? _cartao(BuildContext context, CartaoInicio cartao, RepositorioPortal portal, DateTime agora) {
+    final c = context.cores;
+    Widget atalho(String titulo, VoidCallback aoTocar) => ItemLista(
+      icone: cartao.icone,
+      corIcone: c.navAtivo,
+      fundoIcone: c.navAtivoFundo,
+      subtitulo: cartao.nome,
+      titulo: titulo,
+      aoTocar: aoTocar,
+    );
+    void abrir(Widget tela) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => tela));
+    final aula = proximaAula(portal.aulas ?? const [], agora);
+    return switch (cartao) {
+      CartaoInicio.saldo => const CartaoSaldo(tituloSaldo: 'Saldo no RU', compacto: true),
+      CartaoInicio.aula when portal.aulas == null => null,
+      CartaoInicio.aula => Cartao(
             child: aula == null
                 ? const EstadoVazio(icone: Icons.event_available_rounded, titulo: 'Sem aula nos próximos dias')
                 : Column(
@@ -133,10 +166,21 @@ class TelaInicio extends StatelessWidget {
                     ],
                   ),
           ),
-        const _CartaoAtividades(),
-        linhaProximaRefeicao(agora, abrirRu),
-      ],
-    );
+      CartaoInicio.classroom => const _CartaoAtividades(),
+      CartaoInicio.refeicao => linhaProximaRefeicao(agora, abrirRu),
+      CartaoInicio.carteira => ListenableBuilder(
+        listenable: CarteiraEstudante.instancia,
+        builder: (context, _) => atalho(
+          CarteiraEstudante.instancia.guardada ? 'Mostrar a carteira' : 'Guardar a carteira neste celular',
+          () => abrirCarteiraEmTelaCheia(context),
+        ),
+      ),
+      CartaoInicio.biblioteca when abrirBiblioteca == null => null,
+      CartaoInicio.biblioteca => atalho('Acervo e meus empréstimos', abrirBiblioteca!),
+      CartaoInicio.editais => atalho('Proaes, Prograd e Proex', () => abrir(TelaEditais())),
+      CartaoInicio.mapa => atalho('Prédios e setores do Campus Sede', () => abrir(const TelaMapaCampus())),
+      CartaoInicio.calendario => atalho('Matrícula, aulas e exames', () => abrir(const TelaCalendario())),
+    };
   }
 }
 

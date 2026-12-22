@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'data/faltas_anotadas.dart';
+import 'data/carteira.dart';
 import 'data/foto_perfil.dart';
 import 'data/metricas.dart';
 import 'data/perfil.dart';
@@ -67,6 +68,7 @@ Future<void> main() async {
       _semTravar('perfil', Perfil.instancia.carregar),
       _semTravar('sistemas', Sessao.instancia.carregarPulados),
       _semTravar('foto', FotoPerfil.instancia.carregar),
+      _semTravar('carteira', CarteiraEstudante.instancia.carregar),
       _semTravar('ru', RepositorioRu.instancia.carregarSalvos),
     ]);
     if (Perfil.instancia.ehProfessor) {

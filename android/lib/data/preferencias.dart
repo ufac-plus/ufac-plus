@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../config.dart';
+import 'inicio_cartoes.dart';
 import 'metricas.dart';
 
 /// Escolhas da pessoa. Ficam fora do cache, para "Limpar dados salvos" não apagá-las.
@@ -20,6 +21,10 @@ class Preferencias extends ChangeNotifier {
   static const _chaveAula = 'pref_avisar_aula';
   static const _chaveRefeicoes = 'pref_refeicoes_lembrete';
   static const _chaveSelo = 'pref_selo_icone';
+  static const _chaveCartoes = 'pref_cartoes_inicio';
+
+  /// Cartões da Início, na ordem escolhida (issue #57).
+  List<CartaoInicio> cartoesInicio = [...cartoesPadrao];
 
   ThemeMode tema = ThemeMode.system;
   bool avisarFeriados = true;
@@ -59,6 +64,7 @@ class Preferencias extends ChangeNotifier {
     lembrarRefeicao = await _cofre.read(key: _chaveLembrete) == 'sim';
     avisarAula = await _cofre.read(key: _chaveAula) == 'sim';
     seloIcone = await _cofre.read(key: _chaveSelo) == 'sim';
+    cartoesInicio = lerCartoes(await _cofre.read(key: _chaveCartoes));
     final salvas = await _cofre.read(key: _chaveRefeicoes);
     if (salvas != null) {
       refeicoesLembrete = Refeicao.values.where((r) => salvas.split(',').contains(r.name)).toSet();
@@ -127,6 +133,12 @@ class Preferencias extends ChangeNotifier {
     await _cofre.write(key: _chaveRefeicoes, value: novas.map((r) => r.name).join(','));
   }
 
+  Future<void> definirCartoesInicio(List<CartaoInicio> novos) async {
+    cartoesInicio = novos;
+    notifyListeners();
+    await _cofre.write(key: _chaveCartoes, value: gravarCartoes(novos));
+  }
+
   Future<void> definirCompartilharMetricas(bool novo) async {
     final gravar = metricasDoApp.escolher(novo);
     notifyListeners();
@@ -145,6 +157,7 @@ class Preferencias extends ChangeNotifier {
     avisarAula = false;
     seloIcone = false;
     refeicoesLembrete = {Refeicao.almoco};
+    cartoesInicio = [...cartoesPadrao];
     notifyListeners();
   }
 }
