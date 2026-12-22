@@ -36,6 +36,12 @@ Versão do MaisUfac para iPhone, como app da web instalável (PWA). Fica na past
 | Cartões de vidro | Cartões sólidos; vidro só nos controles que flutuam (abas, botões do topo, folhas, avisos) | O HIG do Liquid Glass pede vidro só na camada de controles; no conteúdo ele custa desempenho e atrapalha a leitura. |
 | Tamanhos fixos | Texto em `rem` sobre `-apple-system-body`: acompanha Ajustes › Tamanho do Texto, com teto nos tamanhos extremos | Dynamic Type do iPhone. |
 
+## Novidades da 1.19 (22/12/2026)
+- **Grade completa em Horários:** o botão "Ver grade completa" abre uma folha com a semana normal, de segunda a sexta (sábado e domingo só com aula), hoje em destaque e as faltas de cada disciplina. Tocar num dia fecha a folha e mostra esse dia na agenda. Não some no recesso: um aviso no topo diz quando as aulas voltam. Lógica em `web/src/lib/dominio/gradeCompleta.js`.
+- **Faltas em Horários:** no cartão "Agora", na linha do tempo e no detalhe da aula, com a mesma conta da aba Notas (o maior entre o portal e as anotadas). Vêm da última leitura das Notas, sem pedido novo à Ufac.
+- **Aviso do recesso na Início:** na véspera, "Amanhã começa o recesso acadêmico", com a data de volta às aulas; um prazo que acaba no mesmo dia vira uma frase do texto.
+- **Ícones:** carteirinha desenhada no lugar do "PDF" vermelho e engrenagem com dentes (parecia um sol).
+
 ## Novidades da 1.18 (21/12/2026)
 - **Aba Horários nova:** cartão "Agora" sempre sobre hoje (contagem até a aula, selo "Quase na hora" nos últimos 15 min, anel de progresso durante a aula, intervalo, "Aulas de hoje concluídas", e feriado, recesso ou dia livre com atalho para a próxima aula); pílulas dos 7 dias começando por hoje (deslizar troca o dia, botão "Hoje"); linha do tempo proporcional com a linha do "agora", buracos longos comprimidos e folha de detalhe da aula. Atualiza na virada de cada minuto, pausa em segundo plano e respeita Reduzir movimento. Lógica em `web/src/lib/dominio/horarioHoje.js`.
 - **Ícones novos na barra de abas:** Início, Horários, Notas e RU (Relatórios mantido), no aluno e no professor.

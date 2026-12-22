@@ -1927,6 +1927,164 @@ button.linha {
   flex-basis: 40%;
 }
 
+/* Faltas em Horários: texto, o que ainda cabe e a barra. */
+.hr-faltas {
+  display: block;
+  margin-top: var(--esp-2);
+  font-size: var(--fs-legenda);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.hr-faltas-linha {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--esp-2);
+}
+.hr-faltas-barra {
+  display: block;
+  height: 5px;
+  margin-top: 5px;
+  border-radius: 3px;
+  background: color-mix(in srgb, currentColor 22%, transparent);
+  overflow: hidden;
+}
+.hr-faltas-barra i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--green);
+}
+.hr-faltas.atencao .hr-faltas-barra i {
+  background: var(--accent-linha);
+}
+.hr-faltas.limite .hr-faltas-barra i {
+  background: var(--danger);
+}
+.hr-faltas.atencao,
+.hr-aula-faltas.atencao {
+  color: var(--chip-text);
+  font-weight: 600;
+}
+.hr-faltas.limite,
+.hr-aula-faltas.limite {
+  color: var(--danger);
+  font-weight: 600;
+}
+/* No cartão Agora o fundo é a cor da marca: tudo na cor do texto dele. */
+.hr-agora .hr-faltas {
+  margin-top: var(--esp-3);
+  color: var(--on-primary);
+}
+.hr-agora .hr-faltas .hr-faltas-barra i {
+  background: var(--on-primary);
+}
+/* Sobre o preenchimento da aula em andamento, o vermelho do escuro não chega a 4,5:1: mistura com o texto. */
+:root[data-tema='escuro'] .hr-aula.agora .hr-aula-faltas.limite {
+  color: color-mix(in srgb, var(--danger) 80%, var(--text));
+}
+.hr-aula-faltas {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: none;
+  font-size: var(--fs-legenda);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.hr-folha-faltas .apoio {
+  margin-top: var(--esp-2);
+}
+
+/* Grade completa. */
+.gr-folha {
+  gap: var(--esp-3);
+}
+.gr-topo {
+  align-items: flex-start;
+}
+.gr-aviso {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: 10px var(--esp-3);
+  border-radius: var(--raio-sm);
+  background: var(--chip-bg);
+  color: var(--chip-text);
+  font-size: var(--fs-legenda);
+  font-weight: 600;
+}
+.gr-aviso svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.gr-dias {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-radius: var(--raio-md);
+  background: var(--surface);
+  overflow: hidden;
+}
+.gr-dias li + li {
+  border-top: 0.5px solid var(--border);
+}
+.gr-dia {
+  display: flex;
+  gap: var(--esp-3);
+  width: 100%;
+  min-height: 48px;
+  padding: var(--esp-3);
+  text-align: left;
+}
+.gr-dia:focus-visible {
+  outline-offset: -3px; /* para dentro: a lista corta o que passa da borda */
+}
+.gr-dia.hoje {
+  background: var(--nav-active-bg);
+}
+.gr-quando {
+  flex: none;
+  width: 2.6em;
+  font-size: var(--fs-corpo);
+  font-weight: 700;
+}
+.gr-quando small {
+  display: block;
+  font-size: var(--fs-rotulo);
+}
+.gr-dia.hoje .gr-quando {
+  color: var(--nav-active);
+}
+.gr-aulas {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: var(--esp-3);
+}
+.gr-aula {
+  display: block;
+}
+.gr-nome {
+  display: block;
+  font-size: var(--fs-corpo);
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.gr-hora {
+  display: block;
+  font-size: var(--fs-legenda);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.gr-aula .hr-faltas {
+  margin-top: 4px;
+}
+
 /* Movimento reduzido: nada de animação infinita (pulso, respira, ping, onda) nem de rolar os números. */
 @media (prefers-reduced-motion: reduce) {
   .hr-pilula.hoje::before,
@@ -2806,11 +2964,25 @@ button.atalho {
   height: 100%;
   object-fit: cover;
 }
-.carteira-mini.pdf {
-  font-size: 11px;
-  font-weight: 800;
-  background: var(--danger-bg);
-  color: var(--danger);
+.carteirinha {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.carteirinha .cor-base {
+  fill: var(--primary);
+}
+.carteirinha .cor-faixa {
+  fill: var(--accent);
+}
+.carteirinha .cor-claro {
+  fill: var(--on-primary-muted);
+}
+.carteirinha .cor-linha {
+  fill: none;
+  stroke: var(--on-primary-muted);
+  stroke-width: 2.6;
+  stroke-linecap: round;
 }
 .carteira-miniatura {
   display: block;
@@ -2832,13 +3004,9 @@ button.atalho {
   gap: var(--esp-2);
   padding: var(--esp-3);
   border-radius: 12px;
-  background: var(--danger-bg);
-  color: var(--danger);
+  background: var(--nav-active-bg);
+  color: var(--nav-active);
   font-weight: 600;
-}
-.carteira-pdf svg {
-  width: 22px;
-  height: 22px;
 }
 .entradas-carteira {
   position: fixed;

@@ -409,11 +409,12 @@ test('capivara na Início, e a chave "Mostrar a capivara" nas Configurações ti
 });
 
 test('calendário acadêmico: aviso na véspera, tela pelo Menu e chave nas Configurações (issue #16)', async ({ page }) => {
-  // Terça, 22/12/2026: amanhã é o último dia do trancamento de 2026-2.
+  // Terça, 22/12/2026: amanhã começa o recesso (e acaba o trancamento de 2026-2).
   await page.clock.setFixedTime(new Date('2026-12-22T18:40:00-05:00'));
   await workerFalso(page);
   await entrar(page);
-  await expect(page.getByText('Amanhã é o último dia: Trancamento de matrícula')).toBeVisible();
+  await expect(page.getByText('Amanhã começa o recesso acadêmico')).toBeVisible();
+  await expect(page.getByText(/As aulas voltam em 16\/02\. Amanhã também é o último dia: Trancamento de matrícula/)).toBeVisible();
   await print(page, 'calendario-aviso-inicio');
   await page.getByRole('button', { name: 'Ver', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Calendário acadêmico' })).toBeVisible();
@@ -429,8 +430,82 @@ test('calendário acadêmico: aviso na véspera, tela pelo Menu e chave nas Conf
   await page.getByText('Avisar sobre o calendário acadêmico').click();
   await page.goto('/#/inicio');
   await expect(page.getByRole('heading', { name: 'Olá, Pessoa' })).toBeVisible();
-  await expect(page.getByText('Amanhã é o último dia')).toHaveCount(0);
+  await expect(page.getByText('Amanhã começa o recesso')).toHaveCount(0);
 });
+
+/** Troca o que está salvo no IndexedDB do app, para casos que as fixtures não cobrem. */
+const salvar = (page, chave, valor) => page.evaluate(([k, v]) => new Promise((ok, erro) => {
+  const r = indexedDB.open('ufacplus', 1);
+  r.onerror = () => erro(r.error);
+  r.onsuccess = () => {
+    const t = r.result.transaction('kv', 'readwrite');
+    t.objectStore('kv').put(v, k);
+    t.oncomplete = () => { r.result.close(); ok(); };
+    t.onerror = () => erro(t.error);
+  };
+}), [chave, valor]);
+
+const QUADRO = [
+  ['Direito Processual Penal II', 1, 1140, 1240], ['Direito Processual Penal II', 1, 1250, 1350],
+  ['Direito Civil VI', 2, 1140, 1240], ['Direito Empresarial II', 2, 1250, 1350],
+  ['Direito Processual Civil IV', 3, 1140, 1350],
+  ['Direito Ambiental', 4, 1140, 1240], ['Direito do Trabalho II', 4, 1250, 1350],
+].map(([disciplina, diaSemana, inicioMin, fimMin]) => ({ disciplina, diaSemana, inicioMin, fimMin, valeDe: '2026-10-26', valeAte: '2027-04-30' }));
+const FALTAS = [['Direito Processual Penal II', '2', 72], ['Direito Civil VI', '4', 72], ['Direito Empresarial II', '', 72], ['Direito Processual Civil IV', '13', 72], ['Direito Ambiental', '9', 36], ['Direito do Trabalho II', '6', null]];
+
+for (const tema of ['light', 'dark']) {
+  test(`grade completa com faltas, na véspera do recesso (${tema})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: tema });
+    await page.clock.setFixedTime(new Date('2026-12-22T18:18:00-05:00'));
+    await workerFalso(page);
+    await entrar(page);
+    const lidoEm = '2026-12-22T09:40:00-05:00';
+    const notas = { semestre: '2º Semestre / 2026', lidoEm, semestres: [], disciplinas: FALTAS.map(([disciplina, faltas, cargaHoraria]) => ({ disciplina, faltas, cargaHoraria, situacao: 'Matrícula', notas: [], resumo: [], media: '' })) };
+    await salvar(page, 'horarios', { aulas: QUADRO, lidoEm });
+    await page.getByRole('link', { name: 'Horários' }).click();
+    await page.getByRole('button', { name: 'Ver grade completa' }).click();
+    const folha = page.getByRole('dialog', { name: 'Grade completa' });
+    // Notas nunca lidas: convite, e nenhum número inventado.
+    await expect(folha.getByRole('button', { name: 'Abrir Notas para ver as faltas' })).toBeVisible();
+    await expect(folha.locator('.hr-faltas')).toHaveCount(0);
+    await folha.getByRole('button', { name: 'Fechar' }).click();
+    await expect(folha).toHaveCount(0);
+
+    // Notas lidas antes de a turma começar são do semestre passado: convite de novo.
+    await salvar(page, 'notas', { ...notas, lidoEm: '2026-10-01T09:40:00-05:00' });
+    await page.getByRole('button', { name: 'Ver grade completa' }).click();
+    await expect(folha.getByRole('button', { name: 'Abrir Notas para ver as faltas' })).toBeVisible();
+    await expect(folha.locator('.hr-faltas')).toHaveCount(0);
+    await folha.getByRole('button', { name: 'Fechar' }).click();
+    // Notas gravadas com Horários já aberta: a grade relê ao abrir.
+    await salvar(page, 'notas', notas);
+    await page.getByRole('button', { name: 'Ver grade completa' }).click();
+    await expect(folha.locator('.hr-faltas')).toHaveCount(5);
+    await folha.getByRole('button', { name: 'Fechar' }).click();
+    await expect(folha).toHaveCount(0);
+
+    await page.getByRole('link', { name: 'Início' }).click();
+    await page.getByRole('link', { name: 'Horários' }).click();
+    await expect(page.locator('.hr-agora')).toContainText('4 de 16 faltas');
+    await print(page, `horarios-faltas-${tema}`, { fullPage: true });
+    await page.getByRole('button', { name: 'Ver grade completa' }).click();
+    await expect(folha.getByText('Recesso acadêmico a partir de 23/12. As aulas voltam em 16/02.')).toBeVisible();
+    await expect(folha.getByRole('listitem')).toHaveCount(5);
+    await expect(folha.getByRole('button', { name: /^Terça\s*, Hoje/ })).toContainText('Faltas ainda não lançadas');
+    await expect(folha.getByRole('button', { name: /^Quinta/ })).toContainText('9 faltas, passou do limite de 8');
+    await expect(folha.getByText('19h às 20h40 · 20h50 às 22h30')).toBeVisible(); // dois blocos, uma linha
+    await print(page, `horarios-grade-${tema}`);
+    // Tocar na quinta fecha a folha e mostra a quinta na agenda (que, no recesso, diz que não há aula).
+    await folha.getByRole('button', { name: /^Quinta/ }).click();
+    await expect(folha).toHaveCount(0);
+    await expect(page.getByRole('tab', { name: /^Quinta, 24 de dezembro/ })).toHaveAttribute('aria-selected', 'true');
+    // Detalhe da aula de hoje.
+    await page.getByRole('button', { name: 'Voltar para hoje' }).click();
+    await page.getByRole('button', { name: /^Direito Civil VI, das 19h às 20h40.*4 de 16 faltas/ }).click();
+    await expect(page.getByRole('dialog').getByText(/Você ainda pode faltar 12 aulas/)).toBeVisible();
+    await print(page, `horarios-detalhe-${tema}`);
+  });
+}
 
 test('modo escuro', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
@@ -1010,6 +1085,13 @@ test('carteira de estudante: escolher foto, ver em tela cheia, trocar por PDF e 
   await page.goto('/#/carteira');
   await escolher('Escolher arquivo', { name: 'Digitalizado.pdf', mimeType: 'application/pdf', buffer: Buffer.from(pdf, 'utf8') });
   await expect(page.locator('.selo', { hasText: 'PDF guardado' })).toBeVisible();
+  await print(page, '65-carteira-pdf');
+  // Na Início, o PDF aparece como carteirinha desenhada (não mais a palavra "PDF" em vermelho).
+  await page.goto('/#/inicio');
+  await expect(page.locator('.carteira-mini .carteirinha')).toBeVisible();
+  await page.locator('.carteira-linha').scrollIntoViewIfNeeded();
+  await print(page, '66-inicio-carteira-pdf');
+  await page.goto('/#/carteira');
   await page.getByRole('button', { name: 'Mostrar em tela cheia' }).click();
   const telaPdf = page.getByRole('dialog', { name: 'Carteira de estudante' });
   await expect(telaPdf.locator('.carteira-pagina canvas')).toHaveCount(2);

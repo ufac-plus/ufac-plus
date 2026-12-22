@@ -3,7 +3,8 @@ import { apagarCarteira, ErroCarteira, guardarCarteira, urlDaCarteira } from '..
 import { renderizarPdfEmPaginas } from '../lib/pdfPaginas.js';
 
 export { urlDaCarteira };
-import { avisar, botaoRedondo, cabecalho, confirmar, html, ic, montar, notaRodape, remontar, vibrarLeve } from '../ui/componentes.js';
+import { avisar, botaoRedondo, cabecalho, confirmar, cru, html, ic, montar, notaRodape, remontar, vibrarLeve } from '../ui/componentes.js';
+import { carteirinha } from '../ui/icones.js';
 
 const NOME = 'Carteira de estudante';
 const ALT = 'Sua carteira de estudante';
@@ -110,7 +111,7 @@ export default async function carteira(tela, { voltar, acoes }) {
         ? html`<section class="cartao" aria-label="Carteira guardada">
             <div class="linha" style="margin-bottom:12px"><span class="selo verde">${ic('check')} ${c.pdf ? 'PDF guardado' : 'Carteira guardada'}</span></div>
             ${c.pdf
-              ? html`<div class="carteira-pdf">${ic('relatorios')}<span>PDF da carteira</span></div>
+              ? html`<div class="carteira-pdf"><span class="carteira-mini" aria-hidden="true">${cru(carteirinha())}</span><span>PDF da carteira</span></div>
                 <div class="apoio" style="margin-top:8px">Toque em “Mostrar em tela cheia” para ver todas as páginas (frente e verso).</div>`
               : html`<button class="carteira-miniatura tocavel" data-acao="mostrar" aria-label="Mostrar em tela cheia"><img src="${c.url}" alt="${ALT}"></button>`}
             <div class="pilha" style="gap:10px;margin-top:14px">

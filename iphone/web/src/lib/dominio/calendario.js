@@ -107,24 +107,56 @@ export const motivoSemAula = (dia) => feriadoSemAula(dia) ?? semAulaNoCalendario
 /** Não há aula no dia (feriado ou calendário acadêmico). */
 export const semAula = (dia) => motivoSemAula(dia) != null;
 
-const diaMes = (x) => `${String(x.getDate()).padStart(2, '0')}/${String(x.getMonth() + 1).padStart(2, '0')}`;
+/** "16/02" */
+export const diaMes = (x) => `${String(x.getDate()).padStart(2, '0')}/${String(x.getMonth() + 1).padStart(2, '0')}`;
 
 /** "26/10" ou "13/05 a 19/05". */
 export const periodoCurto = (e) => (ehPeriodo(e) ? `${diaMes(e.inicio)} a ${diaMes(e.fim)}` : diaMes(e.inicio));
 
-/** Aviso da véspera para a Início: começo de qualquer etapa e último dia de um prazo.
- *  Dias sem aula ficam com o aviso de feriado; o calendário não repete. */
+const maisDias = (x, n) => new Date(x.getFullYear(), x.getMonth(), x.getDate() + n);
+const feriasDoDia = (dia, lista) => lista.flatMap((s) => s.etapas).find((e) => e.tipo === 'ferias' && dentro(soDia(dia), e)) ?? null;
+
+/**
+ * O recesso ou as férias em curso, ou que começam em até `dias` dias. Períodos colados (recesso até 02/01, férias
+ * a partir de 03/01) contam como um só, e `volta` é o primeiro dia depois do último. `nome` é o do
+ * período de hoje ou, antes de começar, o do primeiro. Null
+ * se não houver.
+ */
+export function pausaDeAulas(agora, dias = 7, lista = SEMESTRES) {
+  let inicio = null;
+  for (let i = 0; i <= dias && !inicio; i++) if (feriasDoDia(maisDias(agora, i), lista)) inicio = maisDias(agora, i);
+  if (!inicio) return null;
+  while (feriasDoDia(maisDias(inicio, -1), lista)) inicio = maisDias(inicio, -1);
+  let volta = maisDias(inicio, 1);
+  while (feriasDoDia(volta, lista)) volta = maisDias(volta, 1);
+  return { nome: (feriasDoDia(agora, lista) ?? feriasDoDia(inicio, lista)).nome, inicio, volta };
+}
+
+/**
+ * Aviso da véspera para a Início: começo de qualquer etapa e último dia de um prazo. O recesso e as férias vêm
+ * primeiro (pedido de Matheus, 22/12/2026): o prazo que acaba no mesmo dia vira uma frase do texto.
+ * Dias sem aula ficam com o aviso de feriado; o calendário não repete.
+ */
 export function avisoCalendario(agora, lista = SEMESTRES) {
-  const amanha = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + 1).getTime();
+  const dia = maisDias(agora, 1).getTime();
+  const pausa = pausaDeAulas(agora, 1, lista);
+  if (pausa?.inicio.getTime() === dia) {
+    const recesso = /recesso/i.test(pausa.nome);
+    const prazos = lista.flatMap((s) => s.etapas).filter((e) => e.tipo === 'prazo' && e.fim.getTime() === dia).map((e) => e.nome);
+    return {
+      titulo: recesso ? `Amanhã começa o ${pausa.nome.toLowerCase()}` : 'Amanhã começam as férias',
+      texto: `Hoje é o último dia antes ${recesso ? 'do recesso' : 'das férias'}. As aulas voltam em ${diaMes(pausa.volta)}.${prazos.length ? ` Amanhã também é o último dia: ${prazos.join(', ')}.` : ''}`,
+    };
+  }
   for (const s of lista) {
     for (const e of s.etapas) {
-      if (e.tipo === 'semAula') continue;
-      if (e.inicio.getTime() === amanha) {
+      if (e.tipo === 'semAula' || e.tipo === 'ferias') continue; // férias coladas no recesso: já avisadas
+      if (e.inicio.getTime() === dia) {
         return ehPeriodo(e)
           ? { titulo: `Amanhã começa: ${e.nome}`, texto: `Vai até ${diaMes(e.fim)}. Calendário acadêmico ${s.nome}.` }
           : { titulo: `Amanhã: ${e.nome}`, texto: `Calendário acadêmico ${s.nome}.` };
       }
-      if (e.tipo === 'prazo' && e.fim.getTime() === amanha) {
+      if (e.tipo === 'prazo' && e.fim.getTime() === dia) {
         return { titulo: `Amanhã é o último dia: ${e.nome}`, texto: `Calendário acadêmico ${s.nome}.` };
       }
     }
