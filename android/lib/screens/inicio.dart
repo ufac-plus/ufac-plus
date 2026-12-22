@@ -23,6 +23,7 @@ import '../theme/app_medidas.dart';
 import '../theme/app_texto.dart';
 import '../ui/capivara.dart';
 import '../ui/componentes.dart';
+import '../ui/edicao_inicio.dart';
 import '../ui/formatos.dart';
 import 'acoes_portal.dart';
 import 'aviso_faltas.dart';
@@ -34,7 +35,6 @@ import 'editais.dart';
 import 'login.dart';
 import 'mapa_campus.dart';
 import 'menu.dart';
-import 'personalizar_inicio.dart';
 import 'ru.dart';
 import 'site_oficial.dart';
 
@@ -56,7 +56,7 @@ class TelaInicio extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.cores;
     return ListenableBuilder(
-      listenable: Listenable.merge([RepositorioPortal.instancia, Preferencias.instancia]),
+      listenable: Listenable.merge([RepositorioPortal.instancia, Preferencias.instancia, editandoInicio]),
       builder: (context, _) => _construir(context, c, RepositorioPortal.instancia),
     );
   }
@@ -72,6 +72,7 @@ class TelaInicio extends StatelessWidget {
   Widget _construir(BuildContext context, AppCores c, RepositorioPortal portal) {
     final agora = DateTime.now();
     final identificacao = portal.identificacao;
+    final editando = editandoInicio.value;
     return CapivaraNaTela(
       alvo: _chaveIdentificacao,
       ligada: Preferencias.instancia.mostrarCapivara && identificacao != null,
@@ -85,19 +86,21 @@ class TelaInicio extends StatelessWidget {
             CabecalhoTela(
               titulo: identificacao == null ? 'Olá' : 'Olá, ${identificacao.primeiroNome}',
               sobretitulo: formatarData(agora),
-              acoes: [
-                const BotaoCompartilharApp(),
-                BotaoRedondo(
-                  icone: Icons.notifications_rounded,
-                  descricao: 'Notificações',
-                  aoTocar: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const TelaSiteOficial(titulo: 'Avisos do RU', endereco: urlAvisosRu),
-                    ),
-                  ),
-                ),
-                BotaoRedondo(icone: Icons.menu_rounded, descricao: 'Menu', aoTocar: () => abrirMenu(context)),
-              ],
+              acoes: editando
+                  ? const [BotaoConcluirInicio()]
+                  : [
+                      const BotaoCompartilharApp(),
+                      BotaoRedondo(
+                        icone: Icons.notifications_rounded,
+                        descricao: 'Notificações',
+                        aoTocar: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const TelaSiteOficial(titulo: 'Avisos do RU', endereco: urlAvisosRu),
+                          ),
+                        ),
+                      ),
+                      BotaoRedondo(icone: Icons.menu_rounded, descricao: 'Menu', aoTocar: () => abrirMenu(context)),
+                    ],
             ),
           ),
           if (identificacao != null)
@@ -129,14 +132,18 @@ class TelaInicio extends StatelessWidget {
               ),
             ),
           // Na ordem que a pessoa escolheu (Personalizar Início, issue #57).
-          for (final cartao in Preferencias.instancia.cartoesInicio) ?_cartao(context, cartao, portal, agora),
-          BotaoContorno(
-            texto: 'Personalizar Início',
-            icone: Icons.tune_rounded,
-            cor: c.navAtivo,
-            aoTocar: () =>
-                Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TelaPersonalizarInicio())),
-          ),
+          // Personalizar Início acontece aqui mesmo: os cartões tremem e ganham − e alça (como no web app).
+          if (editando)
+            CartoesEditaveis(cartao: (cartao) => _cartao(context, cartao, portal, agora))
+          else ...[
+            for (final cartao in Preferencias.instancia.cartoesInicio) ?_cartao(context, cartao, portal, agora),
+            BotaoContorno(
+              texto: 'Personalizar Início',
+              icone: Icons.tune_rounded,
+              cor: c.navAtivo,
+              aoTocar: () => editandoInicio.value = true,
+            ),
+          ],
         ],
       ),
     );
