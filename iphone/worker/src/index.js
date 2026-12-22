@@ -6,7 +6,6 @@
 import { cancelar, dispararAgendados, inscrever } from './agenda.js';
 import { desconectar, renovar, trocar } from './google.js';
 import { dentroDe, dentroDoLimite, respostaMuitosPedidos } from './limite.js';
-import { conferirLogin } from './login.js';
 import { receberMetrica, resumoMetricas } from './metricas.js';
 import { paginaDoPainel } from './painel.js';
 import { listaDeOrigens } from './origens.js';
@@ -92,7 +91,7 @@ export default {
     } else if (url.pathname === '/google/desconectar' && pedido.method === 'POST') {
       resposta = await desconectar(env, await lerJson(pedido));
     } else {
-      resposta = (await conferirLogin(pedido, env)) ?? (await repassar(pedido, env));
+      resposta = await repassar(pedido, env);
     }
     return comCors(resposta, origem);
   },
