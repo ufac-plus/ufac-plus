@@ -68,7 +68,16 @@ List<Map<String, Object>> _avisos(DateTime dia, List<EmprestimoHistorico> empres
     for (final e in emprestimos)
       if (e.entrega case final p? when _dias(dia, p) >= 0 && _dias(dia, p) <= 7) _soDia(p),
   ]..sort();
-  if (prazos.isNotEmpty) {
+  // Livro atrasado (a Renovação ainda o lista) vem antes do prazo e nunca some sozinho (issue #49).
+  final atrasados = emprestimos.where((e) => e.atrasado(dia)).length;
+  if (atrasados > 0) {
+    avisos.add({
+      'i': 'livro',
+      't': atrasados == 1 ? 'Devolver livro' : 'Devolver $atrasados livros',
+      'v': 'atrasado',
+      'forte': true,
+    });
+  } else if (prazos.isNotEmpty) {
     avisos.add({
       'i': 'livro',
       't': prazos.length == 1 ? 'Devolver livro' : 'Devolver ${prazos.length} livros',

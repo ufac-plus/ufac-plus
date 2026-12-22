@@ -107,7 +107,32 @@ class EmprestimoHistorico {
 bool _mesmoMinuto(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month && a.day == b.day && a.hour == b.hour && a.minute == b.minute;
 
-/// Marca no histórico o que está na Renovação, casando pela data e hora da retirada (até o minuto).
+/// "Curso de exemplo : parte geral / Souza, Maria." e "Curso de exemplo: parte geral" viram o mesmo texto.
+String tituloNormalizado(String titulo) {
+  const comAcento = 'áàâãäéèêëíìîïóòôõöúùûüçÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇ';
+  const semAcento = 'aaaaaeeeeiiiiooooouuuucAAAAAEEEEIIIIOOOOOUUUUC';
+  var t = titulo.split(' / ').first.replaceFirst(RegExp(r'\s*/\s*$'), '');
+  t = String.fromCharCodes(t.runes.map((r) {
+    final i = comAcento.indexOf(String.fromCharCode(r));
+    return i < 0 ? r : semAcento.codeUnitAt(i);
+  }));
+  t = t
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .replaceAllMapped(RegExp(r'\s+([:;,.])'), (m) => m[1]!)
+      .replaceFirst(RegExp(r'\.$'), '')
+      .trim();
+  return t.toLowerCase();
+}
+
+/// Mesmo título: igual depois de normalizar, ou um é o outro sem o subtítulo ("Curso" e "Curso: parte geral").
+/// "Direito civil" e "Direito civil II" continuam diferentes.
+bool _mesmoTitulo(String a, String b) {
+  final x = tituloNormalizado(a), y = tituloNormalizado(b);
+  return x.isNotEmpty && y.isNotEmpty && (x == y || x.startsWith('$y:') || y.startsWith('$x:'));
+}
+
+/// Marca no histórico o que está na Renovação, casando pela data e hora da retirada (até o minuto) E pelo título:
+/// dois livros retirados no mesmo minuto não se confundem (issue #49, como o web app).
 /// [ativos] null (Renovação não lida): mantém o que a leitura [anterior] disse de cada livro.
 List<EmprestimoHistorico> cruzarComRenovacao(
   List<EmprestimoHistorico> historico,
@@ -118,7 +143,7 @@ List<EmprestimoHistorico> cruzarComRenovacao(
       for (final e in historico)
         e.comRenovacao(
           ativos != null
-              ? ativos.any((a) => _mesmoMinuto(a.retirada, e.retirada))
+              ? ativos.any((a) => _mesmoMinuto(a.retirada, e.retirada) && _mesmoTitulo(a.titulo, e.titulo))
               : anterior
                   ?.where((x) => x.titulo == e.titulo && _mesmoMinuto(x.retirada, e.retirada))
                   .firstOrNull
