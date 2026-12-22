@@ -12,6 +12,7 @@ import '../theme/app_cores.dart';
 import '../theme/app_medidas.dart';
 import '../theme/app_texto.dart';
 import '../ui/componentes.dart';
+import '../ui/icones_traco.dart';
 
 const _canalTela = MethodChannel('maisufac/tela');
 
@@ -131,7 +132,7 @@ class TelaCarteira extends StatelessWidget {
                           color: Colors.white,
                           alignment: Alignment.center,
                           child: carteira.pdf
-                              ? const Icon(Icons.picture_as_pdf_rounded, size: 64, color: Colors.black54)
+                              ? SizedBox(width: 220, child: Carteirinha(base: c.primaria, faixa: c.destaque, claro: c.sobrePrimariaSuave))
                               : Image.file(arquivo, key: ValueKey(carteira.versao), fit: BoxFit.contain),
                         ),
                       ),
@@ -275,6 +276,94 @@ class _CarteiraTelaCheiaState extends State<_CarteiraTelaCheia> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Miniatura da carteira: a foto, ou a carteirinha desenhada quando é PDF.
+class MiniaturaCarteira extends StatelessWidget {
+  const MiniaturaCarteira({super.key, this.largura = 64});
+  final double largura;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cores;
+    final carteira = CarteiraEstudante.instancia;
+    final arquivo = carteira.arquivo;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: SizedBox(
+        width: largura,
+        height: largura * 44 / 64,
+        child: arquivo == null || carteira.pdf
+            ? Carteirinha(base: c.primaria, faixa: c.destaque, claro: c.sobrePrimariaSuave)
+            : Image.file(
+                arquivo,
+                key: ValueKey(carteira.versao),
+                fit: BoxFit.cover,
+                cacheWidth: (largura * MediaQuery.devicePixelRatioOf(context)).round(),
+              ),
+      ),
+    );
+  }
+}
+
+/// Cartão da Início (como o web app): convite para guardar, ou a miniatura com "Mostrar carteira".
+class CartaoCarteira extends StatelessWidget {
+  const CartaoCarteira({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cores;
+    void abrirTela() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TelaCarteira()));
+    return ListenableBuilder(
+      listenable: CarteiraEstudante.instancia,
+      builder: (context, _) {
+        final guardada = CarteiraEstudante.instancia.guardada;
+        return Cartao(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  guardada
+                      ? const MiniaturaCarteira()
+                      : IconeQuadrado(icone: Icons.badge_rounded, cor: c.navAtivo, fundo: c.navAtivoFundo),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Carteira de estudante', style: AppTexto.corpoForte),
+                        Text(
+                          guardada ? 'Fica só neste celular' : 'Tire foto ou escolha uma imagem ou PDF. Fica só neste celular.',
+                          style: AppTexto.apoio.copyWith(color: c.secundario),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (guardada)
+                    BotaoRedondo(icone: Icons.settings_rounded, descricao: 'Trocar ou apagar a carteira', aoTocar: abrirTela),
+                ],
+              ),
+              const SizedBox(height: 12),
+              guardada
+                  ? BotaoContorno(
+                      texto: 'Mostrar carteira',
+                      icone: Icons.visibility_rounded,
+                      cor: c.navAtivo,
+                      aoTocar: () => abrirCarteiraEmTelaCheia(context),
+                    )
+                  : BotaoContorno(
+                      texto: 'Adicionar carteira de estudante',
+                      icone: Icons.add_rounded,
+                      cor: c.navAtivo,
+                      aoTocar: abrirTela,
+                    ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

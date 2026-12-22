@@ -81,4 +81,17 @@ void main() {
     // Notas lidas antes de a turma começar são do semestre passado.
     expect(faltasSemNumero(notas, seg, 'Civil', DateTime(2026, 3, 10)), SemFaltas.abrir);
   });
+
+  test('escala: vão longo comprimido, aula com altura mínima e colunas', () {
+    final l = [aula('A', 1, 8 * 60, 10 * 60), aula('B', 1, 10 * 60 + 10, 10 * 60 + 30), aula('C', 1, 19 * 60, 20 * 60)];
+    final e = EscalaDoDia.de(l)!;
+    expect(e.inicio, 7 * 60);
+    expect(e.fim, 21 * 60);
+    expect(e.vaos.map((v) => v.longo), [false, true]);
+    expect(e.vaos.last.y1 - e.vaos.last.y0, 64);
+    expect(e.y(10 * 60 + 30) - e.y(10 * 60 + 10), greaterThanOrEqualTo(64));
+    expect(e.horas.every((h) => h.min <= 10 * 60 + 30 || h.min >= 19 * 60), isTrue);
+    final c = colunasDasAulas([aula('X', 1, 600, 700), aula('Y', 1, 650, 750), aula('Z', 1, 800, 900)]);
+    expect(c.map((i) => (i.coluna, i.colunas)), [(0, 2), (1, 2), (0, 1)]);
+  });
 }

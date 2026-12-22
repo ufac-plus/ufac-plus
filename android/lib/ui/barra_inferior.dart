@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_cores.dart';
+import 'icones_traco.dart';
 
 class BarraInferior extends StatelessWidget {
   const BarraInferior({super.key, required this.indice, required this.aoEscolher, this.professor = false});
@@ -20,15 +21,15 @@ class BarraInferior extends StatelessWidget {
         onDestinationSelected: aoEscolher,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         destinations: [
-          const NavigationDestination(icon: Icon(Icons.home_rounded), label: 'Início'),
-          const NavigationDestination(icon: Icon(Icons.calendar_month_rounded), label: 'Horários'),
+          const NavigationDestination(icon: IconeTraco('abaInicio'), label: 'Início'),
+          const NavigationDestination(icon: IconeTraco('abaHorarios'), label: 'Horários'),
           professor
-              ? const NavigationDestination(icon: Icon(Icons.groups_rounded), label: 'Turmas')
-              : const NavigationDestination(icon: Icon(Icons.grading_rounded), label: 'Notas'),
+              ? const NavigationDestination(icon: IconeTraco('grupo'), label: 'Turmas')
+              : const NavigationDestination(icon: IconeTraco('abaNotas'), label: 'Notas'),
           professor
-              ? const NavigationDestination(icon: Icon(Icons.description_rounded), label: 'Relatórios')
-              : const NavigationDestination(icon: Icon(Icons.local_library_rounded), label: 'Biblioteca'),
-          const NavigationDestination(icon: Icon(Icons.restaurant_rounded), label: 'RU'),
+              ? const NavigationDestination(icon: IconeTraco('relatorios'), label: 'Relatórios')
+              : const NavigationDestination(icon: IconeTraco('livro'), label: 'Biblioteca'),
+          const NavigationDestination(icon: IconeTraco('abaRu'), label: 'RU'),
         ],
       ),
     );

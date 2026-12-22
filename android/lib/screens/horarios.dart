@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -36,9 +37,8 @@ class TelaHorarios extends StatefulWidget {
 }
 
 class _TelaHorariosState extends State<TelaHorarios> {
-  static const _dias = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
-  final _hoje = DateTime.now().weekday;
-  late int _dia = _hoje;
+  /// Dia escolhido nas pílulas: 0 é hoje, até 6.
+  int _sel = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -89,17 +89,26 @@ class _TelaHorariosState extends State<TelaHorarios> {
     final c = context.cores;
     final agora = DateTime.now();
     final hoje = DateTime(agora.year, agora.month, agora.day);
-    // O dia escolhido é o próximo com esse dia da semana, a partir de hoje: é a data que vale para o período da
-    // turma, os feriados, o recesso e as férias (issue #46).
-    final data = DateTime(hoje.year, hoje.month, hoje.day + (_dia - hoje.weekday + 7) % 7);
-    final ehHoje = data == hoje;
-    final motivo = motivoSemAula(data);
-    final doDia = ordenarAulas((todas ?? const <Aula>[]).where((a) => a.diaSemana == _dia && a.valeNoDia(data)));
-    final aulas = motivo != null ? <Aula>[] : doDia;
-    final semestre = professor ? prof.semestre : portal.identificacao?.semestre;
     final m = minutosDoDia(agora);
+    // 14 dias: as pílulas mostram 7; o resto acha a próxima aula do mesmo dia da semana seguinte. Feriado, recesso
+    // e férias já vêm sem aula (issue #46).
+    final semana = semanaDeAulas(todas ?? const <Aula>[], agora, dias: 14);
+    final sel = _sel.clamp(0, 6);
+    final d = semana[sel];
+    final ehHoje = sel == 0;
+    final semestre = professor ? prof.semestre : portal.identificacao?.semestre;
     final temAulas = todas != null && todas.isNotEmpty;
-    final fase = temAulas ? faseDoDia(semanaDeAulas(todas, agora, dias: 8), agora) : null;
+    final fase = temAulas ? faseDoDia(semana, agora) : null;
+    final lista = d.lista;
+    final proximaDeHoje =
+        ehHoje && fase != null && const {TipoFase.antes, TipoFase.poucos, TipoFase.intervalo}.contains(fase.tipo)
+        ? fase
+        : null;
+    final titulo = sel == 0
+        ? 'Hoje · ${_diaCurto(d.data)}'
+        : sel == 1
+        ? 'Amanhã · ${_diaCurto(d.data)}'
+        : _diaCurto(d.data);
     return ListaDaTela(
       aoAtualizar: () => professor ? atualizarProfessor(context) : atualizarPortal(context),
       children: [
@@ -115,24 +124,11 @@ class _TelaHorariosState extends State<TelaHorarios> {
           _CartaoAgora(
             fase: fase,
             faltas: fase.aula == null ? null : _faltasDe(fase.aula!.disciplina, fase.aula!.valeDe),
-            aoVerProxima: (d) => setState(() => _dia = d.weekday),
+            aoVerProxima: (data) {
+              final i = DateTime(data.year, data.month, data.day).difference(hoje).inDays;
+              if (i >= 0 && i < 7) setState(() => _sel = i);
+            },
           ),
-        Row(
-          children: [
-            for (var i = 0; i < 7; i++)
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 2),
-                  child: _ChipDia(
-                    nome: _dias[i],
-                    ativo: _dia == i + 1,
-                    hoje: _hoje == i + 1,
-                    aoTocar: () => setState(() => _dia = i + 1),
-                  ),
-                ),
-              ),
-          ],
-        ),
         if (todas == null)
           carregando
               ? const Skeleton(altura: 76, raio: AppMedidas.raioCartao)
@@ -147,40 +143,58 @@ class _TelaHorariosState extends State<TelaHorarios> {
                     ),
                   ),
                 )
-        else if (aulas.isEmpty)
-          Cartao(
-            child: EstadoVazio(
-              icone: Icons.event_available_rounded,
-              titulo: motivo ?? 'Sem aula neste dia',
-              texto: motivo == null ? null : '${formatarData(data)}: sem aula.',
-            ),
-          )
         else ...[
-          Text(
-            '${ehHoje ? 'Hoje' : formatarData(data)} · ${aulas.length == 1 ? '1 aula' : '${aulas.length} aulas'}',
-            style: AppTexto.rotulo.copyWith(color: c.secundario),
+          Semantics(
+            container: true,
+            label: 'Dias da semana',
+            child: Row(
+              children: [
+                for (var i = 0; i < 7; i++)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      child: _Pilula(
+                        dia: semana[i],
+                        hoje: i == 0,
+                        ativo: i == sel,
+                        aoTocar: () => setState(() => _sel = i),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
-          for (var i = 0; i < aulas.length; i++) ...[
-            if (i > 0 && aulas[i].inicioMin > aulas[i - 1].fimMin)
-              Padding(
-                padding: const EdgeInsets.only(left: 16),
-                child: Text(
-                  textoDoVao(aulas[i - 1].fimMin, aulas[i].inicioMin, agora: ehHoje ? m : null),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(child: Text(titulo, style: AppTexto.tituloCartao)),
+              if (lista.isNotEmpty)
+                Text(
+                  '${lista.length == 1 ? '1 aula' : '${lista.length} aulas'} · ${formatarHoraMin(lista.first.inicioMin)} às '
+                  '${formatarHoraMin(lista.map((a) => a.fimMin).reduce(max))}',
                   style: AppTexto.rotulo.copyWith(color: c.secundario),
                 ),
-              ),
-            _CartaoAula(
-              aula: aulas[i],
-              estado: ehHoje ? estadoDaAula(aulas[i], m) : null,
+            ],
+          ),
+          if (lista.isEmpty && ehHoje && temAulas)
+            // Hoje sem aula: o cartão Agora já diz isso e mostra a próxima aula.
+            Text('Toque em outro dia para ver as aulas.', style: AppTexto.apoio.copyWith(color: c.secundario))
+          else if (lista.isEmpty)
+            _vazioDoDia(context, semana, sel)
+          else
+            _LinhaDoTempo(
+              lista: lista,
+              ehHoje: ehHoje,
               minutos: m,
-              faltas: _faltasDe(aulas[i].disciplina, aulas[i].valeDe),
-              aoTocar: () => _abrirDetalhe(context, aulas[i], data, ehHoje ? m : null, todas),
+              proxima: proximaDeHoje?.aula,
+              falta: proximaDeHoje?.falta ?? 0,
+              faltasDe: (a) => _faltasDe(a.disciplina, a.valeDe),
+              aoTocar: (a) => _abrirDetalhe(context, a, d.data, ehHoje ? m : null, todas),
             ),
-          ],
         ],
         if (temAulas) ...[
           BotaoContorno(
-            texto: 'Grade completa',
+            texto: 'Ver grade completa',
             icone: Icons.grid_view_rounded,
             cor: c.navAtivo,
             aoTocar: () => _abrirGrade(context, todas, agora),
@@ -193,6 +207,27 @@ class _TelaHorariosState extends State<TelaHorarios> {
           ),
         ],
       ],
+    );
+  }
+
+  Widget _vazioDoDia(BuildContext context, List<DiaDeAulas> semana, int i) {
+    final d = semana[i];
+    final fds = d.data.weekday >= 6;
+    final p = proximaDepoisDoDia(semana, i);
+    final proxima = p == null
+        ? null
+        : 'Próxima aula: ${p.$1.disciplina}, ${_diaCurto(p.$2).toLowerCase()} às ${formatarHoraMin(p.$1.inicioMin)}.';
+    final titulo = d.motivo != null
+        ? (d.feriado ? 'Feriado · ${d.motivo}' : d.motivo!)
+        : fds
+        ? 'Fim de semana livre'
+        : 'Sem aula neste dia';
+    return Cartao(
+      child: EstadoVazio(
+        icone: d.motivo != null || fds ? Icons.event_available_rounded : Icons.schedule_rounded,
+        titulo: titulo,
+        texto: [if (d.motivo != null) 'Sem aulas neste dia.', ?proxima].join('\n'),
+      ),
     );
   }
 
@@ -323,7 +358,7 @@ class _TelaHorariosState extends State<TelaHorarios> {
                   InkWell(
                     onTap: () {
                       Navigator.of(folha).pop();
-                      setState(() => _dia = d.diaSemana);
+                      setState(() => _sel = (d.diaSemana - agora.weekday + 7) % 7);
                     },
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -452,27 +487,45 @@ class _CartaoAgora extends StatelessWidget {
                 fundo: c.verdeFundo,
               ),
             ),
-            const SizedBox(height: 8),
-            Text(a.disciplina, style: AppTexto.corpoForte),
-            const SizedBox(height: 4),
-            Text('Faltam ${contagemTexto(fase.resta)}', style: AppTexto.tituloCartao),
-            const SizedBox(height: 8),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(99),
-              child: LinearProgressIndicator(
-                value: fase.progresso,
-                minHeight: 8,
-                color: c.verde,
-                backgroundColor: c.verdeFundo,
-                semanticsLabel: 'Andamento da aula',
-                semanticsValue: '${(fase.progresso * 100).round()}%',
-              ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                SizedBox(
+                  width: 112,
+                  height: 112,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      CustomPaint(size: const Size.square(112), painter: _Anel(fase.progresso, c.verdeFundo, c.verde)),
+                      ExcludeSemantics(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text('faltam', style: AppTexto.rotulo.copyWith(color: c.secundario)),
+                            FittedBox(
+                              child: Text(_contagemDoAnel(fase.resta).$1, style: AppTexto.tituloCartao.copyWith(fontWeight: FontWeight.w800)),
+                            ),
+                            Text(_contagemDoAnel(fase.resta).$2, style: AppTexto.rotulo.copyWith(color: c.secundario)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(a.disciplina, style: AppTexto.corpoForte),
+                      Text('Termina às ${formatarHoraMin(a.fimMin)}', style: AppTexto.apoio.copyWith(color: c.secundario)),
+                      Text('${(fase.progresso * 100).round()}% da aula', style: AppTexto.apoio.copyWith(color: c.secundario)),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 6),
-            Text(
-              'Termina às ${formatarHoraMin(a.fimMin)} · ${(fase.progresso * 100).round()}% da aula',
-              style: AppTexto.apoio.copyWith(color: c.secundario),
-            ),
+            Semantics(label: 'Faltam ${contagemTexto(fase.resta)}, ${(fase.progresso * 100).round()}% da aula.', child: const SizedBox.shrink()),
             ?linhaFaltas,
           ],
         );
@@ -545,63 +598,424 @@ class _CartaoAgora extends StatelessWidget {
   }
 }
 
-/// Uma aula do dia: hoje com o estado (concluída, em andamento, começa em…), e as faltas da disciplina.
-class _CartaoAula extends StatelessWidget {
-  const _CartaoAula({required this.aula, required this.estado, required this.minutos, required this.faltas, required this.aoTocar});
+/// Pílula de um dia: dia da semana, número do dia e um ponto por aula (até 4); dia sem aula do calendário que
+/// teria aula leva um traço.
+class _Pilula extends StatelessWidget {
+  const _Pilula({required this.dia, required this.hoje, required this.ativo, required this.aoTocar});
+
+  final DiaDeAulas dia;
+  final bool hoje, ativo;
+  final VoidCallback aoTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cores;
+    final n = dia.lista.length;
+    final extra = dia.feriado
+        ? 'feriado, ${dia.motivo}'
+        : dia.motivo != null
+        ? 'sem aula, ${dia.motivo}'
+        : n == 0
+        ? 'sem aula'
+        : n == 1
+        ? '1 aula'
+        : '$n aulas';
+    final corTexto = ativo ? c.sobrePrimaria : (hoje ? c.navAtivo : c.texto);
+    return Semantics(
+      button: true,
+      selected: ativo,
+      label: '${formatarData(dia.data)}${hoje ? ', hoje' : ''}, $extra',
+      excludeSemantics: true,
+      child: Material(
+        color: ativo ? c.navAtivo : c.superficie,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(color: ativo ? c.navAtivo : (hoje ? c.navAtivo : c.borda)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: aoTocar,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 66),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      _sem3[dia.data.weekday - 1].toUpperCase(),
+                      style: AppTexto.rotulo.copyWith(fontSize: 10, color: ativo ? corTexto : c.secundario),
+                    ),
+                    Text('${dia.data.day}', style: AppTexto.corpoForte.copyWith(fontSize: 18, color: corTexto)),
+                    SizedBox(
+                      height: 6,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: dia.motivo != null && dia.teriaAula
+                            ? [Container(width: 10, height: 2, color: corTexto.withValues(alpha: 0.6))]
+                            : [
+                                for (var k = 0; k < min(4, n); k++)
+                                  Container(
+                                    width: 4,
+                                    height: 4,
+                                    margin: const EdgeInsets.symmetric(horizontal: 1),
+                                    decoration: BoxDecoration(color: corTexto, shape: BoxShape.circle),
+                                  ),
+                              ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Linha do tempo do dia (como o web app): horas à esquerda, um trilho, as aulas na altura do horário e, hoje, a
+/// linha do agora. Vão longo entre aulas é comprimido ("livre por 9h20"); o que já passou hoje encolhe.
+class _LinhaDoTempo extends StatelessWidget {
+  const _LinhaDoTempo({
+    required this.lista,
+    required this.ehHoje,
+    required this.minutos,
+    required this.proxima,
+    required this.falta,
+    required this.faltasDe,
+    required this.aoTocar,
+  });
+
+  final List<Aula> lista;
+  final bool ehHoje;
+  final int minutos;
+  final Aula? proxima;
+  final int falta;
+  final ({SituacaoFaltas situacao, int? restantes})? Function(Aula) faltasDe;
+  final ValueChanged<Aula> aoTocar;
+
+  Widget _fixo(BuildContext context, String quando) {
+    final c = context.cores;
+    return Row(
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          margin: const EdgeInsets.only(left: 49, right: 10),
+          decoration: BoxDecoration(color: c.destaque, shape: BoxShape.circle),
+        ),
+        Text('Agora ${formatarHoraMin(minutos)}', style: AppTexto.rotulo.copyWith(color: c.texto)),
+        Text(' · $quando', style: AppTexto.rotulo.copyWith(color: c.secundario)),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cores;
+    final esc = MediaQuery.textScalerOf(context).scale(10) / 10;
+    final m = minutos;
+    final e = EscalaDoDia.de(
+      lista,
+      pxMin: 1.7 * esc,
+      vaoMinPx: 30 * esc,
+      vaoLongoPx: 64 * esc,
+      aulaMinPx: 64 * esc,
+      passadoAte: ehHoje ? m : null,
+    )!;
+    final yAgora = ehHoje && m >= e.inicio && m <= e.fim ? e.y(m) : null;
+    final rotulo = AppTexto.rotulo.copyWith(color: c.secundario);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (ehHoje && m < e.inicio) ...[_fixo(context, 'antes das aulas'), const SizedBox(height: 10)],
+        SizedBox(
+          height: e.altura,
+          child: LayoutBuilder(
+            builder: (context, limites) {
+              const esquerda = 66.0;
+              final largura = limites.maxWidth - esquerda;
+              return Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned(left: 52, top: 0, bottom: 0, width: 2, child: ColoredBox(color: c.borda)),
+                  for (final h in e.horas)
+                    Positioned(
+                      left: 0,
+                      width: 42,
+                      top: h.y - 8 * esc,
+                      child: Opacity(
+                        opacity: yAgora != null && (h.y - yAgora).abs() < 20 ? 0 : 1,
+                        child: Text(formatarHoraMin(h.min), textAlign: TextAlign.right, style: rotulo, maxLines: 1),
+                      ),
+                    ),
+                  for (final v in e.vaos)
+                    if (!(ehHoje && m >= v.de && m < v.ate && !v.longo))
+                      Positioned(
+                        left: esquerda + 4,
+                        right: 0,
+                        top: v.y0,
+                        height: v.y1 - v.y0,
+                        child: Align(
+                          alignment: ehHoje && m >= v.de && m < v.ate
+                              ? (e.y(m) - v.y0 < (v.y1 - v.y0) / 2 ? Alignment.bottomLeft : Alignment.topLeft)
+                              : Alignment.centerLeft,
+                          child: Text(
+                            textoDoVao(v.de, v.ate, agora: ehHoje ? m : null),
+                            style: rotulo,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                  for (final item in colunasDasAulas(lista)) ...[
+                    Positioned(
+                      left: 48,
+                      top: e.y(item.aula.inicioMin) - 5,
+                      child: Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: ehHoje && estadoDaAula(item.aula, m) == EstadoAula.agora ? c.verde : c.superficie,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: ehHoje && estadoDaAula(item.aula, m) == EstadoAula.passada ? c.borda : c.navAtivo, width: 2),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: esquerda + largura * item.coluna / item.colunas,
+                      width: largura / item.colunas - (item.colunas > 1 ? 4 : 0),
+                      top: e.y(item.aula.inicioMin) + 2,
+                      height: max(36, e.y(item.aula.fimMin) - e.y(item.aula.inicioMin) - 4),
+                      child: _BlocoAula(
+                        aula: item.aula,
+                        estado: ehHoje ? estadoDaAula(item.aula, m) : EstadoAula.futura,
+                        minutos: m,
+                        proxima: identical(item.aula, proxima),
+                        logo: identical(item.aula, proxima) && falta <= minutosPoucos,
+                        alto: max(36, e.y(item.aula.fimMin) - e.y(item.aula.inicioMin) - 4),
+                        esc: esc,
+                        faltas: faltasDe(item.aula),
+                        aoTocar: () => aoTocar(item.aula),
+                      ),
+                    ),
+                  ],
+                  if (yAgora != null) ...[
+                    Positioned(
+                      left: 44,
+                      right: 0,
+                      top: yAgora - 1,
+                      height: 2,
+                      child: IgnorePointer(child: ColoredBox(color: c.destaque)),
+                    ),
+                    Positioned(
+                      left: 0,
+                      top: yAgora - 10 * esc,
+                      child: IgnorePointer(
+                        child: Container(
+                          constraints: const BoxConstraints(minWidth: 44),
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(color: c.destaque, borderRadius: BorderRadius.circular(99)),
+                          child: Text(
+                            formatarHoraMin(m),
+                            textAlign: TextAlign.center,
+                            style: AppTexto.rotulo.copyWith(color: c.sobreDestaque, fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              );
+            },
+          ),
+        ),
+        if (ehHoje && m > e.fim) ...[const SizedBox(height: 10), _fixo(context, 'aulas encerradas')],
+      ],
+    );
+  }
+}
+
+/// Uma aula na linha do tempo. Cartão baixo (aula curta ou já passada hoje) vira compacto: nome em uma linha e o
+/// horário; o estado segue no leitor de tela.
+class _BlocoAula extends StatelessWidget {
+  const _BlocoAula({
+    required this.aula,
+    required this.estado,
+    required this.minutos,
+    required this.proxima,
+    required this.logo,
+    required this.alto,
+    required this.esc,
+    required this.faltas,
+    required this.aoTocar,
+  });
 
   final Aula aula;
-  final EstadoAula? estado;
+  final EstadoAula estado;
   final int minutos;
+  final bool proxima, logo;
+  final double alto, esc;
   final ({SituacaoFaltas situacao, int? restantes})? faltas;
   final VoidCallback aoTocar;
 
   @override
   Widget build(BuildContext context) {
     final c = context.cores;
-    final passada = estado == EstadoAula.passada;
+    final m = minutos;
     final agora = estado == EstadoAula.agora;
-    final extra = switch (estado) {
-      EstadoAula.agora => 'em andamento · faltam ${contagemTexto(aula.fimMin - minutos)}',
-      EstadoAula.futura => 'começa em ${contagemTexto(aula.inicioMin - minutos)}',
-      EstadoAula.passada => 'concluída',
-      null => null,
-    };
-    return Opacity(
-      opacity: passada ? 0.6 : 1,
-      child: Cartao(
-        aoTocar: aoTocar,
-        child: Row(
-          children: [
-            IconeQuadrado(
-              icone: passada ? Icons.check_rounded : Icons.schedule_rounded,
-              cor: agora ? c.verde : c.navAtivo,
-              fundo: agora ? c.verdeFundo : c.navAtivoFundo,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(aula.disciplina, style: AppTexto.corpoForte),
-                  Text(
-                    [
-                      '${formatarHoraMin(aula.inicioMin)} às ${formatarHoraMin(aula.fimMin)}',
-                      ?extra,
-                    ].join(' · '),
-                    style: AppTexto.apoio.copyWith(color: agora ? c.verde : c.secundario),
+    final passada = estado == EstadoAula.passada;
+    final selo = agora
+        ? Selo(texto: 'Agora', cor: c.verde, fundo: c.verdeFundo)
+        : proxima
+        ? Selo(
+            texto: 'em ${contagemTexto(aula.inicioMin - m)}',
+            cor: logo ? c.sobreDestaque : c.navAtivo,
+            fundo: logo ? c.destaque : c.navAtivoFundo,
+          )
+        : passada
+        ? Selo(texto: 'Concluída', cor: c.secundario, fundo: c.fundo)
+        : null;
+    final falado = agora
+        ? ', em andamento, faltam ${contagemTexto(aula.fimMin - m)}'
+        : proxima
+        ? ', começa em ${contagemTexto(aula.inicioMin - m)}'
+        : passada
+        ? ', concluída'
+        : '';
+    final precisa = (agora ? 128 : (selo != null ? 108 : 88)) * esc;
+    final compacto = alto < precisa;
+    final mostraFaltas = faltas != null && !compacto && alto >= precisa + 20 * esc;
+    final progresso = agora ? (m - aula.inicioMin) / max(1, aula.fimMin - aula.inicioMin) : 0.0;
+    return Semantics(
+      button: true,
+      label:
+          '${aula.disciplina}, das ${formatarHoraMin(aula.inicioMin)} às ${formatarHoraMin(aula.fimMin)}$falado'
+          '${faltas == null ? '' : ', ${textoDasFaltas(faltas!)}'}. Abre os detalhes.',
+      excludeSemantics: true,
+      child: Opacity(
+        opacity: passada ? 0.6 : 1,
+        child: Material(
+          color: c.superficie,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: BorderSide(color: agora ? c.verde : (logo ? c.destaque : (proxima ? c.navAtivo : c.borda)), width: agora || proxima ? 1.5 : 1),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: aoTocar,
+            child: Stack(
+              children: [
+                if (agora)
+                  Positioned.fill(
+                    child: FractionallySizedBox(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: progresso.clamp(0, 1),
+                      child: ColoredBox(color: c.verdeFundo.withValues(alpha: 0.6)),
+                    ),
                   ),
-                  if (faltas != null)
-                    Text(textoDasFaltas(faltas!), style: AppTexto.rotulo.copyWith(color: c.secundario)),
-                ],
-              ),
+                Padding(
+                  padding: compacto ? const EdgeInsets.symmetric(horizontal: 12, vertical: 6) : const EdgeInsets.fromLTRB(14, 10, 14, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: compacto ? MainAxisAlignment.center : MainAxisAlignment.start,
+                    children: [
+                      if (!compacto && selo != null) ...[selo, const SizedBox(height: 4)],
+                      Text(
+                        aula.disciplina,
+                        style: AppTexto.corpoForte,
+                        maxLines: compacto ? 1 : 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        '${formatarHoraMin(aula.inicioMin)} – ${formatarHoraMin(aula.fimMin)} · ${duracaoTexto(aula.fimMin - aula.inicioMin)}',
+                        style: AppTexto.rotulo.copyWith(color: c.secundario),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      if (mostraFaltas)
+                        Text(
+                          textoDasFaltas(faltas!),
+                          style: AppTexto.rotulo.copyWith(
+                            color: faltas!.situacao.nivel == NivelFaltas.limite ? c.perigo : c.secundario,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      if (agora && !compacto) ...[
+                        const Spacer(),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(99),
+                                child: LinearProgressIndicator(
+                                  value: progresso.clamp(0, 1),
+                                  minHeight: 4,
+                                  color: c.verde,
+                                  backgroundColor: c.verdeFundo,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text('faltam ${contagemTexto(aula.fimMin - m)}', style: AppTexto.rotulo.copyWith(color: c.verde)),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
             ),
-            Icon(Icons.chevron_right_rounded, color: c.secundario),
-          ],
+          ),
         ),
       ),
     );
   }
 }
+
+/// Anel de progresso da aula em andamento, com a ponta redonda girando.
+class _Anel extends CustomPainter {
+  _Anel(this.progresso, this.trilha, this.cor);
+  final double progresso;
+  final Color trilha, cor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final centro = size.center(Offset.zero);
+    final raio = size.shortestSide / 2 - 8;
+    final traco = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 10
+      ..strokeCap = StrokeCap.round;
+    canvas.drawCircle(centro, raio, traco..color = trilha);
+    final ang = 2 * pi * progresso.clamp(0, 1);
+    canvas.drawArc(Rect.fromCircle(center: centro, radius: raio), -pi / 2, ang, false, traco..color = cor);
+    final ponta = centro + Offset(cos(-pi / 2 + ang), sin(-pi / 2 + ang)) * raio;
+    canvas.drawCircle(ponta, 7, Paint()..color = cor);
+    canvas.drawCircle(ponta, 3.5, Paint()..color = trilha);
+  }
+
+  @override
+  bool shouldRepaint(_Anel v) => v.progresso != progresso || v.cor != cor || v.trilha != trilha;
+}
+
+/// Contagem em duas partes para o centro do anel: "1 h 03" / "min", "42" / "min", "2" / "h".
+(String, String) _contagemDoAnel(int min) {
+  final m = max(0, min);
+  if (m < 60) return ('$m', 'min');
+  if (m % 60 == 0) return ('${m ~/ 60}', 'h');
+  return ('${m ~/ 60} h ${(m % 60).toString().padLeft(2, '0')}', 'min');
+}
+
+const _sem3 = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+
+/// "Ter, 22 dez".
+String _diaCurto(DateTime d) => '${_sem3[d.weekday - 1]}, ${d.day} ${_mesesCurtos[d.month - 1]}';
 
 /// Gera o .ics no celular e entrega ao Android: primeiro abre direto na agenda
 /// (Google Agenda e afins importam o arquivo); sem app que abra, oferece compartilhar.
@@ -632,37 +1046,4 @@ Future<void> _adicionarAAgenda(BuildContext context, List<Aula> aulas) async {
   }
   // Sem o fim do período no portal, as aulas repetem por 4 meses.
   if (ics.prazoPadrao) avisar('As aulas se repetem por 4 meses, porque o portal não informa o fim do período.');
-}
-
-class _ChipDia extends StatelessWidget {
-  const _ChipDia({required this.nome, required this.ativo, required this.hoje, required this.aoTocar});
-
-  final String nome;
-  final bool ativo, hoje;
-  final VoidCallback aoTocar;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cores;
-    return Material(
-      color: ativo ? c.navAtivoFundo : c.superficie,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppMedidas.raioBotao),
-        side: BorderSide(color: hoje ? c.navAtivo : c.borda),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: aoTocar,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: AppMedidas.toqueMinimo),
-          child: Center(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(nome, style: AppTexto.rotulo.copyWith(color: ativo ? c.navAtivo : c.secundario)),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }

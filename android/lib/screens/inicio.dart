@@ -8,7 +8,6 @@ import '../data/aviso_monitoria.dart';
 import '../data/calendario_academico.dart';
 import '../data/classroom.dart';
 import '../data/feriados.dart';
-import '../data/carteira.dart';
 import '../data/foto_perfil.dart';
 import '../data/inicio_cartoes.dart';
 import '../data/preferencias.dart';
@@ -171,13 +170,7 @@ class TelaInicio extends StatelessWidget {
           ),
       CartaoInicio.classroom => const _CartaoAtividades(),
       CartaoInicio.refeicao => linhaProximaRefeicao(agora, abrirRu),
-      CartaoInicio.carteira => ListenableBuilder(
-        listenable: CarteiraEstudante.instancia,
-        builder: (context, _) => atalho(
-          CarteiraEstudante.instancia.guardada ? 'Mostrar a carteira' : 'Guardar a carteira neste celular',
-          () => abrirCarteiraEmTelaCheia(context),
-        ),
-      ),
+      CartaoInicio.carteira => const CartaoCarteira(),
       CartaoInicio.biblioteca when abrirBiblioteca == null => null,
       CartaoInicio.biblioteca => atalho('Acervo e meus empréstimos', abrirBiblioteca!),
       CartaoInicio.editais => atalho('Proaes, Prograd e Proex', () => abrir(TelaEditais())),
