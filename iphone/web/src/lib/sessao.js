@@ -99,7 +99,6 @@ export async function entrar(perfil, cpf, senha, { etapa = 'ambos', aoProgredir 
     await apagar('semEticket'); // conectou o eTICKET: some o aviso das abas
   }
   await gravar('perfil', perfil);
-  await metricas.registrarConta(cpf);
   if (concluir) await gravar('loginConcluido', true);
 }
 

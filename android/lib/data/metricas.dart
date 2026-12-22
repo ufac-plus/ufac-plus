@@ -1,20 +1,17 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:isolate';
-import 'dart:typed_data';
+import 'dart:math';
 
-import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as caminho;
 import 'package:path_provider/path_provider.dart';
 
 import '../config.dart';
-import '../session/credenciais.dart';
 
 /// Métricas anônimas de uso (issue #25, decisão de Arthur e Matheus em 03/12/2026).
 /// Só dois avisos, ao sair do app: 'login' uma vez por conta e 'dia' uma vez por dia.
-/// Levam plataforma, versão, perfil, curso, período, as áreas usadas no dia (sim ou não) e um token
-/// irreversível derivado localmente do CPF (PBKDF2-HMAC-SHA256) para evitar contagem duplicada por
-/// reinstalação ou múltiplos aparelhos, sem nunca enviar CPF, nome ou matrícula.
+/// Levam plataforma, versão, perfil, curso, período, as áreas usadas no dia (sim ou não) e um número aleatório
+/// deste aparelho, para contar pessoas sem contar duas vezes a mesma. Ele não tem ligação nenhuma com o CPF
+/// (antes era tirado do CPF, e dava para voltar ao CPF testando todos): sorteado aqui, some no "Sair".
 /// O Worker assina o token por dimensão com chave secreta e soma contadores (iphone/worker/src/metricas.js).
 
 /// Mesma lista do Worker; outra área é ignorada.
@@ -23,32 +20,12 @@ const areasDeMetricas = {
   'historico', 'relatorios', 'classroom', 'editais', 'mapa', 'turmas',
 };
 
-const _salConta = 'maisufac:metricas:conta:v1';
-const _iteracoesPbkdf2 = 100000;
 final _tokenValido = RegExp(r'^[0-9a-f]{64}$');
 
-/// Deriva de forma síncrona um token hex de 64 caracteres a partir dos 11 dígitos do CPF (PBKDF2-HMAC-SHA256).
-String? derivarTokenContaSincrono(String cpf) {
-  final digitos = cpf.replaceAll(RegExp(r'\D'), '');
-  if (digitos.length != 11) return null;
-  final hmac = Hmac(sha256, utf8.encode(digitos));
-  final bloco1 = Uint8List.fromList([...utf8.encode(_salConta), 0, 0, 0, 1]);
-  var u = Uint8List.fromList(hmac.convert(bloco1).bytes);
-  final out = Uint8List.fromList(u);
-  for (var i = 1; i < _iteracoesPbkdf2; i++) {
-    u = Uint8List.fromList(hmac.convert(u).bytes);
-    for (var b = 0; b < 32; b++) {
-      out[b] ^= u[b];
-    }
-  }
-  return [for (final b in out) b.toRadixString(16).padLeft(2, '0')].join();
-}
-
-/// Deriva em um Isolate separado para não travar a interface do aplicativo.
-Future<String?> derivarTokenConta(String cpf) {
-  final digitos = cpf.replaceAll(RegExp(r'\D'), '');
-  if (digitos.length != 11) return Future.value(null);
-  return Isolate.run(() => derivarTokenContaSincrono(digitos));
+/// Número aleatório de 256 bits, em hex (o mesmo formato que o Worker já aceita).
+String sortearConta() {
+  final sorteio = Random.secure();
+  return [for (var i = 0; i < 32; i++) sorteio.nextInt(256).toRadixString(16).padLeft(2, '0')].join();
 }
 
 class DadosDoAviso {
@@ -70,10 +47,7 @@ Map<String, Object> montarAviso({
   'perfil': dados.perfil,
   if (dados.curso?.trim().isNotEmpty ?? false) 'curso': dados.curso!.trim(),
   if (dados.periodo?.trim().isNotEmpty ?? false) 'periodo': dados.periodo!.trim(),
-  if (conta != null && _tokenValido.hasMatch(conta)) ...{
-    'conta': conta,
-    if (loginJaContado) 'loginJaContado': true,
-  },
+  if (conta != null && _tokenValido.hasMatch(conta)) ...{'conta': conta, if (loginJaContado) 'loginJaContado': true},
   if (tipo == 'dia') 'areas': (areas.toList()..sort()),
 };
 
@@ -86,25 +60,24 @@ abstract class GuardaMetricas {
 typedef EnviarAviso = Future<bool> Function(Map<String, Object> aviso);
 
 class Metricas {
-  Metricas({
-    required this.guarda,
-    required this.enviar,
-    DateTime Function()? agora,
-    Future<String?> Function()? lerCpfSalvo,
-  }) : _agora = agora ?? DateTime.now,
-       _lerCpfSalvo = lerCpfSalvo;
+  Metricas({required this.guarda, required this.enviar, DateTime Function()? agora, String Function()? sortear})
+    : _agora = agora ?? DateTime.now,
+      _sortear = sortear ?? sortearConta;
 
   static const _login = 'metricas_login_enviado';
   static const _diaEnviado = 'metricas_dia_enviado';
   static const _areas = 'metricas_areas';
-  static const _conta = 'metricas_conta_token';
+  static const _conta = 'metricas_aparelho';
+
+  /// O código antigo, tirado do CPF: apagado ao abrir esta versão (mesmo com as estatísticas desligadas).
+  static const _contaDoCpf = 'metricas_conta_token';
   static const _desligado = 'metricas_desligado';
   static const _visto = 'metricas_aviso_visto';
 
   final GuardaMetricas guarda;
   final EnviarAviso enviar;
   final DateTime Function() _agora;
-  final Future<String?> Function()? _lerCpfSalvo;
+  final String Function() _sortear;
 
   /// Chave "Compartilhar estatísticas anônimas de uso" das Configurações.
   bool ligado = true;
@@ -121,6 +94,7 @@ class Metricas {
   Future<void> _ler() async {
     ligado = await guarda.ler(_desligado) == null;
     avisoVisto = await guarda.ler(_visto) != null;
+    if (await guarda.ler(_contaDoCpf) != null) await guarda.gravar(_contaDoCpf, null);
     carregado = true;
   }
 
@@ -134,23 +108,19 @@ class Metricas {
     if (!compartilhar) await guarda.gravar(_areas, null);
   }
 
-  Future<String?> registrarConta(String cpf) async {
-    await carregar();
-    final token = await derivarTokenConta(cpf);
-    if (token == null) return null;
-    final anterior = await guarda.ler(_conta);
-    if (anterior != null && anterior != token) {
-      await guarda.gravar(_login, null);
-      await guarda.gravar(_diaEnviado, null);
-      await guarda.gravar(_areas, null);
-    }
-    await guarda.gravar(_conta, token);
-    return token;
+  /// O número deste aparelho; sorteia na primeira vez (e depois de cada "Sair").
+  Future<String> _contaDoAparelho() async {
+    final salvo = await guarda.ler(_conta);
+    if (salvo != null && _tokenValido.hasMatch(salvo)) return salvo;
+    final novo = _sortear();
+    await guarda.gravar(_conta, novo);
+    return novo;
   }
 
   Future<void> limparConta() async {
     await carregar();
     await guarda.gravar(_conta, null);
+    await guarda.gravar(_contaDoCpf, null);
     await guarda.gravar(_login, null);
     await guarda.gravar(_diaEnviado, null);
     await guarda.gravar(_areas, null);
@@ -198,27 +168,17 @@ class Metricas {
   }
 
   Future<void> _enviarSaida(DadosDoAviso dados) async {
-    var conta = await guarda.ler(_conta);
-    if (conta == null && _lerCpfSalvo != null) {
-      final cpf = await _lerCpfSalvo();
-      if (cpf != null) conta = await registrarConta(cpf);
-    }
+    final conta = await _contaDoAparelho();
     final statusLogin = await guarda.ler(_login);
     if (statusLogin == null) {
       if (!await _tentar(montarAviso(tipo: 'login', dados: dados, conta: conta))) return;
-      await guarda.gravar(_login, conta != null ? '2' : '1');
+      await guarda.gravar(_login, '2');
     }
     final hoje = _hoje;
     if (await guarda.ler(_diaEnviado) == hoje) return;
-    final loginJaContado = conta != null && await guarda.ler(_login) == '1';
+    final loginJaContado = await guarda.ler(_login) == '1'; // login mandado por versão antiga, sem conta
     if (await _tentar(
-      montarAviso(
-        tipo: 'dia',
-        dados: dados,
-        areas: await _areasDeHoje(),
-        conta: conta,
-        loginJaContado: loginJaContado,
-      ),
+      montarAviso(tipo: 'dia', dados: dados, areas: await _areasDeHoje(), conta: conta, loginJaContado: loginJaContado),
     )) {
       await guarda.gravar(_diaEnviado, hoje);
       if (loginJaContado) await guarda.gravar(_login, '2');
@@ -275,8 +235,4 @@ Future<bool> enviarAvisoAoWorker(Map<String, Object> aviso) async {
 }
 
 /// A instância do app.
-final metricasDoApp = Metricas(
-  guarda: GuardaEmArquivo(),
-  enviar: enviarAvisoAoWorker,
-  lerCpfSalvo: () => Credenciais.instancia.cpfSalvo(),
-);
+final metricasDoApp = Metricas(guarda: GuardaEmArquivo(), enviar: enviarAvisoAoWorker);

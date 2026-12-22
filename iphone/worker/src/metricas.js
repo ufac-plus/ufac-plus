@@ -1,8 +1,8 @@
 // Métricas anônimas de uso (issue #25), do Android e do iPhone.
-// Cada conta UFAC é contada uma única vez (1 usuário por conta, nunca por aparelho ou dia repetido).
-// O app deriva localmente um token irreversível do CPF (PBKDF2-HMAC-SHA256) e o Worker aplica
-// HMAC-SHA256 com segredo próprio e escopo separado por dimensão (e por área), impedindo
-// força bruta offline e qualquer cruzamento SQL entre dimensões no banco D1.
+// Cada aparelho é contado uma única vez: o app sorteia um número aleatório de 256 bits (sem ligação com o
+// CPF; até 22/12/2026 era tirado do CPF, e dava para voltar ao CPF testando todos) e o apaga no "Sair".
+// O Worker aplica HMAC-SHA256 com segredo próprio e escopo separado por dimensão (e por área), impedindo
+// qualquer cruzamento SQL entre dimensões no banco D1.
 import { dentroDoLimite, respostaMuitosPedidos } from './limite.js';
 
 const TIPOS = ['dia', 'login'];

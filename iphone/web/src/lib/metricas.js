@@ -1,11 +1,10 @@
 // Métricas anônimas de uso (issue #25, decisão de Arthur e Matheus em 03/12/2026). Mesmas regras do Android.
 // Só dois avisos, ao sair do app: 'login' uma vez por conta e 'dia' uma vez por dia.
-// Levam plataforma, versão, perfil, curso, período, as áreas usadas no dia (sim ou não) e um token
-// irreversível derivado localmente do CPF (PBKDF2-HMAC-SHA256) para evitar contagem duplicada por
-// reinstalação ou múltiplos aparelhos, sem nunca enviar CPF, nome ou matrícula.
+// Levam plataforma, versão, perfil, curso, período, as áreas usadas no dia (sim ou não) e um número aleatório
+// deste aparelho, para contar pessoas sem contar duas vezes a mesma. Ele não tem ligação nenhuma com o CPF
+// (antes era tirado do CPF, e dava para voltar ao CPF testando todos): sorteado aqui, some no "Sair".
 // O Worker assina o token por dimensão com chave secreta e soma contadores (worker/src/metricas.js).
 import { WORKER_URL } from './config.js';
-import { cpfSalvo } from './credenciais.js';
 
 /** Mesma lista do Worker; outra área é ignorada. */
 export const AREAS = new Set(['inicio', 'horarios', 'notas', 'biblioteca', 'ru', 'qr', 'recarga', 'historico', 'relatorios', 'classroom', 'editais', 'mapa', 'turmas']);
@@ -13,29 +12,22 @@ export const AREAS = new Set(['inicio', 'horarios', 'notas', 'biblioteca', 'ru',
 const LOGIN = 'metricas_login_enviado';
 const DIA_ENVIADO = 'metricas_dia_enviado';
 const AREAS_DO_DIA = 'metricas_areas';
-const CONTA = 'metricas_conta_token';
+const CONTA = 'metricas_aparelho';
+// O código antigo, tirado do CPF: apagado ao abrir esta versão (mesmo com as estatísticas desligadas) e nunca mais enviado.
+const CONTA_DO_CPF = 'metricas_conta_token';
 // A escolha mora aqui (localStorage), fora do IndexedDB que o "Sair" apaga: quem desligou continua desligado.
 const DESLIGADO = 'metricas_desligado';
 const AVISO_VISTO = 'metricas_aviso_visto';
 
-const SAL_CONTA = 'maisufac:metricas:conta:v1';
-const ITERACOES_PBKDF2 = 100_000;
 const TOKEN_VALIDO = /^[0-9a-f]{64}$/;
 
 const texto = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 
-/** Deriva localmente um token hex de 64 caracteres a partir dos 11 dígitos do CPF (PBKDF2-HMAC-SHA256). */
-export async function derivarTokenConta(cpf) {
-  const digitos = String(cpf ?? '').replace(/\D/g, '');
-  if (digitos.length !== 11 || !globalThis.crypto?.subtle) return null;
-  const enc = new TextEncoder();
-  const chave = await crypto.subtle.importKey('raw', enc.encode(digitos), 'PBKDF2', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits(
-    { name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(SAL_CONTA), iterations: ITERACOES_PBKDF2 },
-    chave,
-    256,
-  );
-  return [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, '0')).join('');
+/** Número aleatório de 256 bits, em hex (o mesmo formato que o Worker já aceita). */
+export function sortearConta() {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 export function montarAviso(tipo, { versao, perfil, curso, periodo, conta, loginJaContado } = {}, areas = new Set()) {
@@ -53,8 +45,9 @@ export function montarAviso(tipo, { versao, perfil, curso, periodo, conta, login
 const diaLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /** `guarda`: { ler(k), gravar(k, v) } síncrono; gravar null apaga. `enviar(aviso)` → true se o Worker aceitou. */
-export function criarMetricas({ guarda, enviar, agora = () => new Date(), lerCpfSalvo = async () => null }) {
+export function criarMetricas({ guarda, enviar, agora = () => new Date(), sortear = sortearConta }) {
   const hoje = () => diaLocal(agora());
+  if (guarda.ler(CONTA_DO_CPF) !== null) guarda.gravar(CONTA_DO_CPF, null);
   let enviando = null;
 
   function areasDeHoje() {
@@ -76,21 +69,19 @@ export function criarMetricas({ guarda, enviar, agora = () => new Date(), lerCpf
     if (!compartilhar) guarda.gravar(AREAS_DO_DIA, null);
   }
 
-  async function registrarConta(cpf) {
-    const token = await derivarTokenConta(cpf).catch(() => null);
-    if (!token) return null;
-    const anterior = guarda.ler(CONTA);
-    if (anterior && anterior !== token) {
-      guarda.gravar(LOGIN, null);
-      guarda.gravar(DIA_ENVIADO, null);
-      guarda.gravar(AREAS_DO_DIA, null);
+  /** O número deste aparelho; sorteia na primeira vez (e depois de cada "Sair"). */
+  function contaDoAparelho() {
+    let conta = guarda.ler(CONTA);
+    if (!conta || !TOKEN_VALIDO.test(conta)) {
+      conta = sortear();
+      guarda.gravar(CONTA, conta);
     }
-    guarda.gravar(CONTA, token);
-    return token;
+    return conta;
   }
 
   function limparConta() {
     guarda.gravar(CONTA, null);
+    guarda.gravar(CONTA_DO_CPF, null);
     guarda.gravar(LOGIN, null);
     guarda.gravar(DIA_ENVIADO, null);
     guarda.gravar(AREAS_DO_DIA, null);
@@ -98,19 +89,15 @@ export function criarMetricas({ guarda, enviar, agora = () => new Date(), lerCpf
 
   async function enviarSaida(dados) {
     if (!guarda.ler(DESLIGADO) === false || !guarda.ler(AVISO_VISTO)) return;
-    let conta = guarda.ler(CONTA);
-    if (!conta) {
-      const cpf = await lerCpfSalvo().catch(() => null);
-      if (cpf) conta = await registrarConta(cpf);
-    }
+    const conta = contaDoAparelho();
     const statusLogin = guarda.ler(LOGIN);
     if (!statusLogin) {
       if (!(await tentar(montarAviso('login', { ...dados, conta })))) return;
-      guarda.gravar(LOGIN, conta ? '2' : '1');
+      guarda.gravar(LOGIN, '2');
     }
     const dia = hoje();
     if (guarda.ler(DIA_ENVIADO) === dia) return;
-    const loginJaContado = Boolean(conta && guarda.ler(LOGIN) === '1');
+    const loginJaContado = guarda.ler(LOGIN) === '1'; // login mandado por versão antiga, sem conta
     if (await tentar(montarAviso('dia', { ...dados, conta, loginJaContado }, areasDeHoje()))) {
       guarda.gravar(DIA_ENVIADO, dia);
       if (loginJaContado) guarda.gravar(LOGIN, '2');
@@ -136,7 +123,6 @@ export function criarMetricas({ guarda, enviar, agora = () => new Date(), lerCpf
       if (valor === false && !guarda.ler(AVISO_VISTO)) escolher(false);
     },
 
-    registrarConta,
     limparConta,
 
     usouArea(area) {
@@ -190,4 +176,4 @@ async function enviarAoWorker(aviso) {
   return r.ok;
 }
 
-export const metricas = criarMetricas({ guarda: guardaLocal, enviar: enviarAoWorker, lerCpfSalvo: cpfSalvo });
+export const metricas = criarMetricas({ guarda: guardaLocal, enviar: enviarAoWorker });

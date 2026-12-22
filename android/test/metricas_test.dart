@@ -45,7 +45,10 @@ void main() {
     expect(aviso['plataforma'], 'android');
     expect(aviso['areas'], ['notas', 'ru']);
     expect(montarAviso(tipo: 'login', dados: _dados).containsKey('areas'), isFalse);
-    final semCurso = montarAviso(tipo: 'dia', dados: const DadosDoAviso(versao: '0.1.16', perfil: 'professor'));
+    final semCurso = montarAviso(
+      tipo: 'dia',
+      dados: const DadosDoAviso(versao: '0.1.16', perfil: 'professor'),
+    );
     expect(semCurso.containsKey('curso'), isFalse);
     expect(semCurso.containsKey('periodo'), isFalse);
   });
@@ -126,34 +129,35 @@ void main() {
     });
   });
 
-  group('token de conta única (PBKDF2), migração e concorrência', () {
-    test('derivarTokenConta gera vetor determinístico de 64 hex minúsculos sem expor o CPF', () async {
-      expect(
-        derivarTokenContaSincrono('123.456.789-09'),
-        '8350aa50bbf25ebeface32cd1bdf64dca2f96d228415a809efdef7c8ffed9f54',
-      );
-      expect(
-        await derivarTokenConta('123.456.789-09'),
-        '8350aa50bbf25ebeface32cd1bdf64dca2f96d228415a809efdef7c8ffed9f54',
-      );
-      expect(derivarTokenContaSincrono('123'), isNull);
-      expect(await derivarTokenConta(''), isNull);
+  group('número aleatório do aparelho (sem ligação com o CPF), migração e concorrência', () {
+    test('sortearConta: 64 hex minúsculos, diferente a cada sorteio', () {
+      final a = sortearConta();
+      expect(a, matches(RegExp(r'^[0-9a-f]{64}$')));
+      expect(sortearConta(), isNot(a));
     });
 
-    test('registrarConta inclui o token nos avisos login e dia e nunca o CPF', () async {
-      await metricas.registrarConta('123.456.789-09');
+    test('o mesmo número vai no login e no dia, e continua igual nos dias seguintes', () async {
       await metricas.aoSairDoApp(_dados);
-      expect(enviados, hasLength(2));
-      for (final a in enviados) {
-        expect(a['conta'], '8350aa50bbf25ebeface32cd1bdf64dca2f96d228415a809efdef7c8ffed9f54');
-        expect(a.toString(), isNot(contains('12345678909')));
-      }
+      agora = DateTime(2026, 12, 4, 9);
+      await metricas.aoSairDoApp(_dados);
+      expect(enviados, hasLength(3));
+      expect(enviados.map((a) => a['conta']).toSet(), hasLength(1));
+      expect(enviados.first['conta'], matches(RegExp(r'^[0-9a-f]{64}$')));
+    });
+
+    test('o código antigo, tirado do CPF, é apagado ao abrir e nunca vai no aviso', () async {
+      final g = _GuardaEmMemoria();
+      g.valores['metricas_conta_token'] = '8350aa50bbf25ebeface32cd1bdf64dca2f96d228415a809efdef7c8ffed9f54';
+      g.valores['metricas_desligado'] = '1'; // mesmo com as estatísticas desligadas
+      await Metricas(guarda: g, enviar: (_) async => true, agora: () => agora).carregar();
+      expect(g.valores.containsKey('metricas_conta_token'), isFalse);
     });
 
     test('migração de versão antiga: envia loginJaContado: true no primeiro dia e depois omite', () async {
       final g = _GuardaEmMemoria();
       g.valores['metricas_aviso_visto'] = '1';
       g.valores['metricas_login_enviado'] = '1';
+      g.valores['metricas_conta_token'] = '8350aa50bbf25ebeface32cd1bdf64dca2f96d228415a809efdef7c8ffed9f54';
       final migrado = Metricas(
         guarda: g,
         enviar: (a) async {
@@ -161,12 +165,12 @@ void main() {
           return true;
         },
         agora: () => agora,
-        lerCpfSalvo: () async => '12345678909',
+        sortear: () => 'a' * 64,
       );
       await migrado.aoSairDoApp(_dados);
       expect(enviados, hasLength(1));
       expect(enviados.single['tipo'], 'dia');
-      expect(enviados.single['conta'], '8350aa50bbf25ebeface32cd1bdf64dca2f96d228415a809efdef7c8ffed9f54');
+      expect(enviados.single['conta'], 'a' * 64);
       expect(enviados.single['loginJaContado'], isTrue);
 
       agora = DateTime(2026, 12, 4, 9);
@@ -175,13 +179,18 @@ void main() {
       expect(enviados.last.containsKey('loginJaContado'), isFalse);
     });
 
-    test('limparConta apaga o token da conta mas preserva a escolha de privacidade', () async {
+    test('Sair apaga o número (o próximo login sorteia outro) mas preserva a escolha de privacidade', () async {
+      await metricas.aoSairDoApp(_dados);
+      final primeiro = enviados.first['conta'];
       await metricas.escolher(false);
-      await metricas.registrarConta('12345678909');
       await metricas.limparConta();
-      expect(guarda.valores.containsKey('metricas_conta_token'), isFalse);
+      expect(guarda.valores.containsKey('metricas_aparelho'), isFalse);
       expect(metricas.ligado, isFalse);
       expect(metricas.avisoVisto, isTrue);
+      await metricas.escolher(true);
+      enviados.clear();
+      await metricas.aoSairDoApp(_dados);
+      expect(enviados.first['conta'], isNot(primeiro));
     });
 
     test('chamadas concorrentes a aoSairDoApp não disparam envios duplicados', () async {
@@ -198,7 +207,6 @@ void main() {
         },
         agora: () => agora,
       );
-      await conc.registrarConta('12345678909');
       await Future.wait([conc.aoSairDoApp(_dados), conc.aoSairDoApp(_dados)]);
       expect(disparos, 2);
       expect(enviados.map((a) => a['tipo']), ['login', 'dia']);

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
 import '../config.dart';
-import '../data/metricas.dart';
 import '../data/rede.dart';
 import '../session/credenciais.dart';
 import '../session/regras_sessao.dart';
@@ -104,7 +103,6 @@ class _TelaLoginState extends State<TelaLogin> {
     final digitado = _digitado;
     _digitado = null;
     if (digitado != null) {
-      await metricasDoApp.registrarConta(digitado.$1);
       if (_lembrar) {
         await Credenciais.instancia.guardar(digitado.$1, digitado.$2, eticket: _sistema == Sistema.eticket);
       }
