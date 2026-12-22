@@ -50,6 +50,12 @@ void main() {
   test('sessao caida vira null, nunca um PDF invalido', () async {
     expect(await baixarPdf(em('/login'), 'SESSAO=1'), isNull);
   });
+  test('página no lugar do PDF volta com o endereço final, para mostrar o motivo (#47)', () async {
+    final r = (await baixarPdfOuPagina(em('/login'), 'SESSAO=1'))!;
+    expect(r.pdf, isNull);
+    expect(r.pagina, '<html>login</html>');
+    expect(r.urlFinal!.path, '/html');
+  });
   test('erro do servidor vira null', () async {
     expect(await baixarPdf(em('/erro'), 'SESSAO=1'), isNull);
   });

@@ -53,7 +53,12 @@ class RepositorioRu extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> aplicarPagina(PaginaLida pagina) async {
+  // "Sair" e "Limpar dados" mudam a geração: uma leitura que termina depois não grava de volta o QR, o saldo, o
+  // cardápio nem o histórico de quem saiu (issue #48). O número do QR dá acesso ao saldo.
+  int _geracao = 0;
+
+  Future<void> aplicarPagina(PaginaLida pagina, {int? geracao}) async {
+    if (geracao != null && geracao != _geracao) return;
     final conteudo = pagina.html;
     if (pagina.resultado != ResultadoVerificacao.ativa || conteudo == null) {
       falhou = pagina.resultado == ResultadoVerificacao.semResposta;
@@ -76,7 +81,9 @@ class RepositorioRu extends ChangeNotifier {
   }
 
   Future<void> _lerCardapio() async {
+    final geracao = _geracao;
     final pagina = await Sessao.instancia.lerEMarcar(Sistema.eticket, url: urlCardapio);
+    if (geracao != _geracao) return;
     final conteudo = pagina.html;
     final textos = conteudo == null ? null : lerEticketCardapio(conteudo);
     falhouCardapio = textos == null;
@@ -95,8 +102,9 @@ class RepositorioRu extends ChangeNotifier {
     if (!Sessao.instancia.conectado(Sistema.eticket)) return;
     carregando = true;
     notifyListeners();
+    final geracao = _geracao;
     final pagina = await lerInicio();
-    await aplicarPagina(pagina);
+    await aplicarPagina(pagina, geracao: geracao);
     if (pagina.resultado == ResultadoVerificacao.ativa &&
         (forcarCardapio || cardapioPendente(_cardapio, DateTime.now()))) {
       await _lerCardapio();
@@ -118,12 +126,13 @@ class RepositorioRu extends ChangeNotifier {
   /// Lê os dois históricos, só quando a pessoa abre essa tela (regra 5).
   Future<ResultadoHistorico> atualizarHistorico() async {
     final sessao = Sessao.instancia;
+    final geracao = _geracao;
     final recargasPag = await sessao.lerEMarcar(Sistema.eticket, url: urlHistorico);
     if (recargasPag.resultado == ResultadoVerificacao.expirada) return ResultadoHistorico.sessaoExpirada;
     final refeicoesPag = await sessao.lerEMarcar(Sistema.eticket, url: urlHistoricoRefeicoes);
     final recargas = recargasPag.html == null ? null : lerHistoricoRecargas(recargasPag.html!);
     final refeicoes = refeicoesPag.html == null ? null : lerHistoricoRefeicoes(refeicoesPag.html!);
-    if (recargas == null || refeicoes == null) return ResultadoHistorico.falhou;
+    if (recargas == null || refeicoes == null || geracao != _geracao) return ResultadoHistorico.falhou;
     historico = HistoricoRu(lidoEm: DateTime.now(), refeicoes: refeicoes, recargas: recargas);
     await Banco.gravar(_chaveHistorico, jsonEncode(historico!.paraMapa()));
     notifyListeners();
@@ -134,6 +143,7 @@ class RepositorioRu extends ChangeNotifier {
 
   /// "Limpar dados salvos": apaga o cache, mas o QR e o saldo continuam.
   Future<void> limparCache() async {
+    _geracao++;
     _cardapio = null;
     historico = null;
     await Banco.apagarTudo();
@@ -141,6 +151,7 @@ class RepositorioRu extends ChangeNotifier {
   }
 
   Future<void> limpar() async {
+    _geracao++;
     numeroQr = null;
     saldo = null;
     atualizadoEm = null;

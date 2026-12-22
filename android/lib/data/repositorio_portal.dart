@@ -116,15 +116,17 @@ class RepositorioPortal extends ChangeNotifier {
 
   Future<ResultadoPortal> _ler() async {
     final sessao = Sessao.instancia;
+    // "Sair" no meio da leitura: nada do que chegar depois volta ao cofre nem ao banco (issue #48).
+    final geracao = _geracao;
     final inicio = await sessao.lerEMarcar(Sistema.portal);
     if (inicio.resultado == ResultadoVerificacao.expirada) return ResultadoPortal.sessaoExpirada;
     final id = inicio.html == null ? null : lerIdInterno(inicio.html!);
-    if (id == null) return ResultadoPortal.falhou;
+    if (id == null || geracao != _geracao) return ResultadoPortal.falhou;
     await _guardarId(id);
 
     final relatorios = await sessao.lerEMarcar(Sistema.portal, url: urlRelatorios(id));
     final dados = relatorios.html == null ? null : lerIdentificacao(relatorios.html!);
-    if (dados == null) return ResultadoPortal.falhou;
+    if (dados == null || geracao != _geracao) return ResultadoPortal.falhou;
     identificacao = dados.identificacao;
     matricula = dados.matricula;
     await _cofre.write(key: _chaveMatricula, value: dados.matricula);
@@ -139,6 +141,7 @@ class RepositorioPortal extends ChangeNotifier {
       if (doSemestre == null) return ResultadoPortal.falhou;
       lidas = doSemestre;
     }
+    if (geracao != _geracao) return ResultadoPortal.falhou;
     aulas = lidas;
     await Banco.gravar(_chaveAulas, jsonEncode(lidas.map((a) => a.paraMapa()).toList()));
     // Horários novos refazem os avisos de "Próxima aula" (issue #34).

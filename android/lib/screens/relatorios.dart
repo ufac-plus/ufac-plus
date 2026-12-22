@@ -35,7 +35,7 @@ class TelaRelatorios extends StatelessWidget {
       children: [
         CabecalhoTela(
           titulo: 'Relatórios',
-          subtitulo: id == null ? null : '${id.curso} · ${id.periodo}º período · ${semestreCurto(id.semestre)}',
+          subtitulo: id == null ? null : '${id.curso} · ${id.periodo}º período · ${semestreParaMostrar(id.semestre, RepositorioPortal.instancia.semestreDasNotas)}',
           acoes: [
             comVoltar
                 ? BotaoRedondo(
@@ -130,6 +130,15 @@ class _LinhaRelatorioState extends State<_LinhaRelatorio> {
         );
       case StatusPdf.semConexao:
         _avisar(context, 'Não consegui falar com o Portal agora. Confira sua internet.');
+      case StatusPdf.naoGerado:
+        _avisar(
+          context,
+          fraseDoPdfQueFalhou(
+            widget.relatorio.acao,
+            resultado.mensagem,
+            RepositorioPortal.instancia.identificacao?.semestre,
+          ),
+        );
       case StatusPdf.pronto:
         if (visualizar) {
           navegador.push(

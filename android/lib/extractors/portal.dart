@@ -150,6 +150,32 @@ List<DisciplinaDoSemestre> _disciplinasDoBloco(Element tabela) {
   return disciplinas;
 }
 
+/// Mensagem que o Portal mostra quando devolve uma página no lugar do PDF (ex.: aluno sem matrícula no período).
+/// Procura as caixas de mensagem do Struts/ASTEN ou um alert('...'); sem elas, null (nunca o texto da página
+/// inteira, que pode trazer nome e matrícula). Como o web app (issue #47).
+String? mensagemDoPortal(String pagina) {
+  if (pagina.isEmpty) return null;
+  final doc = html.parse(pagina);
+  final caixa = doc.querySelector(
+    '.actionError, .actionMessage, .errorMessage, .mensagemErro, .mensagem-erro, .msgErro, .erro, .error, .alert, '
+    '#mensagem, .mensagem',
+  );
+  var texto = caixa == null ? '' : _limpo(caixa.text);
+  if (texto.isEmpty) {
+    for (final s in doc.querySelectorAll('script')) {
+      final m = RegExp(r'''alert\(\s*(['"])(.+?)\1\s*\)''').firstMatch(s.text);
+      if (m != null) {
+        texto = _limpo(m[2]!);
+        break;
+      }
+    }
+  }
+  if (texto.isEmpty || texto.length > 200 || RegExp(r'\d{3}\.?\d{3}\.?\d{3}-?\d{2}|\d{11}').hasMatch(texto)) {
+    return null;
+  }
+  return texto;
+}
+
 /// Ids das turmas do semestre mais recente da página de Notas, para pedir o quadro de horários delas (issue #45).
 List<String> turmasDoSemestreAtual(List<ListaDeNotas> semestres) => {
   for (final d in semestres.firstOrNull?.disciplinas ?? const <DisciplinaDoSemestre>[])

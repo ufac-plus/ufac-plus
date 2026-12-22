@@ -209,7 +209,7 @@ class _CartaoIdentificacao extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 flex: 4,
-                child: _BlocoDado(rotulo: 'Semestre', valor: semestreCurto(identificacao.semestre)),
+                child: _BlocoDado(rotulo: 'Semestre', valor: semestreParaMostrar(identificacao.semestre, RepositorioPortal.instancia.semestreDasNotas)),
               ),
             ],
           ),

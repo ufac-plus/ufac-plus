@@ -188,6 +188,19 @@ ProximaAula? proximaAula(List<Aula> aulas, DateTime agora) {
   return null;
 }
 
+/// "DPLE / 2027" (Período Letivo Especial): o "Período de Matrícula" do Portal já não é um semestre comum.
+bool ehPeriodoEspecial(String? semestre) => RegExp(r'^\s*D?PLE\b', caseSensitive: false).hasMatch(semestre ?? '');
+
+/// Semestre para mostrar ao lado do curso (issue #47). No fim do semestre o Portal troca o "Período de Matrícula"
+/// pelo período especial (em 15/12/2026, "DPLE / 2027") enquanto as aulas ainda correm: aí vale o semestre mais
+/// recente das Notas. Sem Notas salvas, "Período especial / 2027".
+String semestreParaMostrar(String semestreMatricula, String? semestreNotas) {
+  if (!ehPeriodoEspecial(semestreMatricula)) return semestreCurto(semestreMatricula);
+  if (semestreNotas != null) return semestreCurto(semestreNotas);
+  final ano = RegExp(r'(\d{4})').firstMatch(semestreMatricula)?[1];
+  return ano == null ? 'Período especial' : 'Período especial / $ano';
+}
+
 /// "2° Semestre / 2026" vira "2º / 2026".
 String semestreCurto(String semestre) {
   final m = RegExp(r'(\d+)\D+(\d{4})').firstMatch(semestre);
