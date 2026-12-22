@@ -22,6 +22,10 @@ class Preferencias extends ChangeNotifier {
   static const _chaveRefeicoes = 'pref_refeicoes_lembrete';
   static const _chaveSelo = 'pref_selo_icone';
   static const _chaveCartoes = 'pref_cartoes_inicio';
+  static const _chaveCapivara = 'pref_mostrar_capivara';
+
+  /// Capivara em cima do cartão de identificação (issue #58). Ligada por padrão, como no web app.
+  bool mostrarCapivara = true;
 
   /// Cartões da Início, na ordem escolhida (issue #57).
   List<CartaoInicio> cartoesInicio = [...cartoesPadrao];
@@ -65,6 +69,7 @@ class Preferencias extends ChangeNotifier {
     avisarAula = await _cofre.read(key: _chaveAula) == 'sim';
     seloIcone = await _cofre.read(key: _chaveSelo) == 'sim';
     cartoesInicio = lerCartoes(await _cofre.read(key: _chaveCartoes));
+    mostrarCapivara = await _cofre.read(key: _chaveCapivara) != 'nao';
     final salvas = await _cofre.read(key: _chaveRefeicoes);
     if (salvas != null) {
       refeicoesLembrete = Refeicao.values.where((r) => salvas.split(',').contains(r.name)).toSet();
@@ -133,6 +138,12 @@ class Preferencias extends ChangeNotifier {
     await _cofre.write(key: _chaveRefeicoes, value: novas.map((r) => r.name).join(','));
   }
 
+  Future<void> definirMostrarCapivara(bool novo) async {
+    mostrarCapivara = novo;
+    notifyListeners();
+    await _cofre.write(key: _chaveCapivara, value: novo ? 'sim' : 'nao');
+  }
+
   Future<void> definirCartoesInicio(List<CartaoInicio> novos) async {
     cartoesInicio = novos;
     notifyListeners();
@@ -158,6 +169,7 @@ class Preferencias extends ChangeNotifier {
     seloIcone = false;
     refeicoesLembrete = {Refeicao.almoco};
     cartoesInicio = [...cartoesPadrao];
+    mostrarCapivara = true;
     notifyListeners();
   }
 }

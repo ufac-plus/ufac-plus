@@ -22,6 +22,7 @@ import '../session/sessao.dart';
 import '../theme/app_cores.dart';
 import '../theme/app_medidas.dart';
 import '../theme/app_texto.dart';
+import '../ui/capivara.dart';
 import '../ui/componentes.dart';
 import '../ui/formatos.dart';
 import 'acoes_portal.dart';
@@ -95,7 +96,9 @@ class TelaInicio extends StatelessWidget {
           ),
         ),
         if (identificacao != null)
-          _CartaoIdentificacao(identificacao: identificacao, matricula: portal.matricula)
+          Preferencias.instancia.mostrarCapivara
+              ? ComCapivara(cartao: _CartaoIdentificacao(identificacao: identificacao, matricula: portal.matricula))
+              : _CartaoIdentificacao(identificacao: identificacao, matricula: portal.matricula)
         else if (portal.carregando)
           const Cartao(
             child: Column(

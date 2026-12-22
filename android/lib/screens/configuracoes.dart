@@ -204,6 +204,15 @@ class TelaConfiguracoes extends StatelessWidget {
                       ],
                     ),
                   ),
+                  _LinhaChave(
+                    icone: Icons.pets_rounded,
+                    cor: c.chipTexto,
+                    fundo: c.chipFundo,
+                    titulo: 'Mostrar a capivara',
+                    apoio: 'Em cima do cartão da Início. Toque, arraste ou deixe ela dormir',
+                    valor: prefs.mostrarCapivara,
+                    aoMudar: prefs.definirMostrarCapivara,
+                  ),
                 ],
               ),
 
