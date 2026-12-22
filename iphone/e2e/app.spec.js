@@ -1089,6 +1089,13 @@ test('carteira de estudante: escolher foto, ver em tela cheia, trocar por PDF e 
   // Na Início, o PDF aparece como carteirinha desenhada (não mais a palavra "PDF" em vermelho).
   await page.goto('/#/inicio');
   await expect(page.locator('.carteira-mini .carteirinha')).toBeVisible();
+  // O desenho ocupa a moldura inteira: sem borda nem fundo branco sobrando nas laterais.
+  const encaixe = await page.locator('.carteira-mini').evaluate((m) => {
+    const a = m.getBoundingClientRect();
+    const b = m.querySelector('.cor-base').getBoundingClientRect();
+    return [b.left - a.left, a.right - b.right, b.top - a.top, a.bottom - b.bottom];
+  });
+  for (const sobra of encaixe) expect(sobra).toBeLessThanOrEqual(0.01);
   await page.locator('.carteira-linha').scrollIntoViewIfNeeded();
   await print(page, '66-inicio-carteira-pdf');
   await page.goto('/#/carteira');

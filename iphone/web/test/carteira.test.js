@@ -175,5 +175,6 @@ test('carteira em PDF aparece como carteirinha desenhada, sem o "PDF" em vermelh
   const { carteirinha, icone } = await import('../src/ui/icones.js');
   expect(carteirinha()).toMatch(/^<svg class="carteirinha"/);
   expect(carteirinha()).not.toContain('PDF');
+  expect(carteirinha()).toContain('class="cor-base capivara"'); // o avatar da foto
   expect(icone('engrenagem')).not.toContain('M12 3.5v2.2'); // os raios soltos pareciam um sol
 });

@@ -59,6 +59,9 @@ export function icone(nome, rotulo) {
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" ${aria}>${P[nome] ?? ''}</svg>`;
 }
 
-/** Carteirinha desenhada (faixa, foto e linhas de texto), nas cores do perfil: o lugar da miniatura quando a carteira é um PDF. */
+/**
+ * Carteirinha desenhada (faixa, foto e linhas de texto), nas cores do perfil: o lugar da miniatura quando a carteira
+ * é um PDF. A foto é um avatar genérico com o perfil de uma capivara.
+ */
 export const carteirinha = () =>
-  '<svg class="carteirinha" viewBox="0 0 64 44" aria-hidden="true"><rect class="cor-base" width="64" height="44"/><rect class="cor-faixa" y="7" width="64" height="4"/><rect class="cor-claro" x="8" y="17" width="15" height="19" rx="3"/><circle class="cor-base" cx="15.5" cy="24" r="3.2"/><path class="cor-base" d="M10 36c.5-4 2.6-6 5.5-6s5 2 5.5 6z"/><path class="cor-linha" d="M30 20.5h25M30 27.5h19M30 34.5h11"/></svg>';
+  '<svg class="carteirinha" viewBox="0 0 64 44" aria-hidden="true"><rect class="cor-base" width="64" height="44"/><rect class="cor-faixa" y="7" width="64" height="4"/><rect class="cor-claro" x="7" y="15.5" width="18" height="22" rx="3"/><path class="cor-base capivara" d="M7 38v-4c0-4.5 1-8.2 2.9-11-.6-1.6 0-3.1 1.3-3.1 1 0 1.6.7 1.7 1.5 2.2-.4 4.5-.3 6.6.2 2.4.6 3.8 1.8 3.8 3.9v2.7c0 2.1-1.3 3.2-3.4 3.2-.9 0-1.7 0-2.4.2 2.8 1 4.6 3.2 5.1 6.4z"/><circle class="cor-claro" cx="15.3" cy="24.2" r=".85"/><rect class="cor-claro" x="21.05" y="24.35" width=".9" height="1.8" rx=".45"/><path class="cor-linha" d="M31.5 20.5h24M31.5 27.5h18M31.5 34.5h10"/></svg>';
