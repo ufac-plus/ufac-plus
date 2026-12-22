@@ -153,9 +153,9 @@ describe('recesso, férias e dias sem aula', async () => {
 describe('pausaDeAulas', async () => {
   const { pausaDeAulas } = await import('../src/lib/dominio/calendario.js');
   test('junta recesso e férias e diz quando as aulas voltam', () => {
-    for (const hoje of [new Date(2026, 11, 22), new Date(2026, 11, 28), new Date(2027, 1, 9)]) {
+    for (const [hoje, nome] of [[new Date(2026, 11, 22), 'Recesso acadêmico'], [new Date(2026, 11, 28), 'Recesso acadêmico'], [new Date(2027, 0, 20), 'Férias']]) {
       const p = pausaDeAulas(hoje);
-      expect(p.nome).toBe('Recesso acadêmico');
+      expect(p.nome).toBe(nome); // o do dia, quando já começou
       expect(ts(p.inicio)).toBe(ts(new Date(2026, 11, 23)));
       expect(ts(p.volta)).toBe(ts(new Date(2027, 1, 16)));
     }

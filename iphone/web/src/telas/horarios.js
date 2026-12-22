@@ -5,7 +5,7 @@ import { gerarIcs } from '../lib/dominio/agenda.js';
 import { diaMes, pausaDeAulas } from '../lib/dominio/calendario.js';
 import { encontrosDaDisciplina, encontrosQueCabem, frasePlanoDeFaltas } from '../lib/dominio/faltasAnotadas.js';
 import { DIAS, MESES, dataISO, deDataISO, diaDaSemana, formatarDataCurta, formatarHoraMin, rotuloAtualizado } from '../lib/dominio/formatos.js';
-import { faltasDaDisciplina, gradeDaSemana, textoDasFaltas } from '../lib/dominio/gradeCompleta.js';
+import { faltasDaDisciplina, faltasSemNumero, gradeDaSemana, textoDasFaltas } from '../lib/dominio/gradeCompleta.js';
 import {
   MINUTOS_POUCOS,
   colunasDasAulas,
@@ -167,7 +167,7 @@ function botaoProxima(p) {
 
 function cartaoAgora(f, semana, faltasDe) {
   const a = f.aula;
-  const s = a ? faltasDe(a.disciplina) : null;
+  const s = a ? faltasDe(a) : null;
   const faltas = s ? linhaDeFaltas(s) : '';
   let dentro;
   if (f.tipo === 'antes' || f.tipo === 'poucos' || f.tipo === 'intervalo') {
@@ -303,7 +303,7 @@ function linhaDoTempo(semana, i, agora, f, faltasDe) {
     // Cartão baixo demais para selo, 2 linhas de nome e horário: vira compacto (o estado segue no aria-label).
     const compacto = alto < (estado === 'agora' ? 128 : selo ? 108 : 88) * esc;
     // As faltas só entram onde cabe mais uma linha; no cartão baixo ficam no aria-label e no detalhe.
-    const s = faltasDe(a.disciplina);
+    const s = faltasDe(a);
     const mostraFaltas = s && !compacto && alto >= ((estado === 'agora' ? 128 : selo ? 108 : 88) + 20) * esc;
     if (s) falado += `, ${faltasEmTexto(s)}`;
     const posicao = `top:${(y0 + 2).toFixed(1)}px;height:${alto.toFixed(1)}px;--col:${coluna};--cols:${colunas}`;
@@ -317,7 +317,7 @@ function linhaDoTempo(semana, i, agora, f, faltasDe) {
             ${selo}
             <span class="hr-aula-nome">${a.disciplina}</span>
             <span class="hr-aula-meta">${hm(a.inicioMin)} – ${hm(a.fimMin)} · ${duracaoTexto(a.fimMin - a.inicioMin)}</span>
-            ${mostraFaltas ? html`<span class="hr-aula-faltas ${s.nivel}">${textoDasFaltas(s).texto}</span>` : ''}
+            ${mostraFaltas ? html`<span class="hr-aula-faltas ${s.nivel}">${s.nivel === 'limite' ? `${s.faltas} faltas · limite ${s.permitidas}` : textoDasFaltas(s).texto}</span>` : ''}
             ${estado === 'agora' ? html`<span class="hr-aula-pe"><span class="hr-barra"><i></i></span><span class="hr-resta">faltam ${contagemTexto(a.fimMin - m)}</span></span>` : ''}
           </span>
         </button>
@@ -359,9 +359,15 @@ const fmtData = (iso) => {
 };
 
 /** Faltas no detalhe da aula: a barra e o planejador das Notas, ou por que ainda não há número. */
-function faltasNoDetalhe(s, disciplina, aulas, temNotas) {
+const SEM_NUMERO = {
+  abrir: 'Abra a aba Notas para as faltas aparecerem aqui.',
+  ausente: 'Não achei esta disciplina nas suas Notas.',
+  naoLancadas: 'O portal ainda não informa faltas desta disciplina.',
+};
+
+function faltasNoDetalhe(s, disciplina, aulas, motivo) {
   if (!s) {
-    return html`<div class="hr-folha-faltas"><div class="rotulo">Faltas</div><div class="apoio">${temNotas ? 'O portal ainda não informa faltas desta disciplina.' : 'Abra a aba Notas uma vez para as faltas aparecerem aqui.'}</div></div>`;
+    return html`<div class="hr-folha-faltas"><div class="rotulo">Faltas</div><div class="apoio">${SEM_NUMERO[motivo]}</div></div>`;
   }
   const plano = frasePlanoDeFaltas(s.restantes, encontrosQueCabem(s.restantes, encontrosDaDisciplina(aulas, disciplina, new Date())));
   return html`<div class="hr-folha-faltas"><div class="rotulo">Faltas</div>${linhaDeFaltas(s)}${plano ? html`<div class="apoio">${plano} É uma estimativa.</div>` : ''}</div>`;
@@ -407,20 +413,24 @@ function abrirDetalhe(aula, d, ehHoje, agora, professor, faltas) {
 
 const horariosTexto = (d) => d.horarios.map((h) => `${hm(h.inicioMin)} às ${hm(h.fimMin)}`).join(' · ');
 
-function linhaDaGrade(d, faltasDe, professor, temNotas) {
-  const s = faltasDe(d.disciplina);
+function linhaDaGrade(d, faltasDe, motivoDe) {
+  // Turma que ainda vai começar não tem faltas a mostrar.
+  const s = d.comecaEm ? null : faltasDe(d);
+  const motivo = s || d.comecaEm ? '' : motivoDe(d);
+  const semNumero = { naoLancadas: 'Faltas ainda não lançadas', ausente: 'Não achei nas suas Notas' }[motivo];
   return html`<span class="gr-aula">
     <span class="gr-nome">${d.disciplina}</span><span class="oculto-leitor">, </span>
     <span class="gr-hora">${horariosTexto(d)}</span>
     ${d.comecaEm ? html`<span class="oculto-leitor">, </span><span class="gr-hora">a partir de ${fmtData(d.comecaEm)}</span>` : ''}
-    ${s ? html`<span class="oculto-leitor">, </span>${linhaDeFaltas(s)}` : !professor && temNotas ? html`<span class="oculto-leitor">, </span><span class="gr-hora">Faltas ainda não lançadas</span>` : ''}
+    ${s ? html`<span class="oculto-leitor">, </span>${linhaDeFaltas(s)}` : semNumero ? html`<span class="oculto-leitor">, </span><span class="gr-hora">${semNumero}</span>` : ''}
   </span>`;
 }
 
 /** A semana normal inteira numa folha; tocar num dia fecha e mostra esse dia na agenda. */
-function abrirGrade({ aulas, agora, faltasDe, professor, notas, aoEscolherDia, aoAbrirNotas }) {
+function abrirGrade({ aulas, agora, faltasDe, motivoDe, notas, aoEscolherDia, aoAbrirNotas }) {
   const grade = gradeDaSemana(aulas, agora);
   const pausa = pausaDeAulas(agora);
+  const convite = grade.some((d) => d.disciplinas.some((x) => !x.comecaEm && motivoDe(x) === 'abrir'));
   const semAulas = grade.every((d) => !d.disciplinas.length);
   const { folha, fechar } = abrirFolha(html`<div class="pilha gr-folha">
     <div class="linha gr-topo">
@@ -431,11 +441,11 @@ function abrirGrade({ aulas, agora, faltasDe, professor, notas, aoEscolherDia, a
     ${semAulas
       ? html`<p class="apoio">Nenhuma aula no seu quadro de horários agora.</p>`
       : html`<ul class="gr-dias" role="list">${grade.map((d) => html`<li>
-          <button class="gr-dia tocavel ${d.hoje ? 'hoje' : ''}" data-gr="dia" data-valor="${d.indice}">
+          <button class="gr-dia tocavel ${d.hoje ? 'hoje' : ''}" data-gr="dia" data-valor="${d.diaSemana}">
             <span class="gr-quando"><span aria-hidden="true">${d.nome.slice(0, 3)}</span><span class="oculto-leitor">${d.nome}</span>${d.hoje ? html`<span class="oculto-leitor">, </span><small>Hoje</small>` : ''}<span class="oculto-leitor">: </span></span>
-            <span class="gr-aulas">${d.disciplinas.length ? d.disciplinas.map((x) => linhaDaGrade(x, faltasDe, professor, !!notas)) : html`<span class="gr-hora">Sem aula</span>`}</span>
+            <span class="gr-aulas">${d.disciplinas.length ? d.disciplinas.map((x, k) => html`${k ? html`<span class="oculto-leitor">; </span>` : ''}${linhaDaGrade(x, faltasDe, motivoDe)}`) : html`<span class="gr-hora">Sem aula</span>`}</span>
           </button></li>`)}</ul>`}
-    ${!professor && !notas && !semAulas ? html`<button class="botao largo claro tocavel" data-gr="notas">${ic('abaNotas')} Abrir Notas para ver as faltas</button>` : ''}
+    ${convite ? html`<button class="botao largo claro tocavel" data-gr="notas">${ic('abaNotas')} Abrir Notas para ver as faltas</button>` : ''}
   </div>`);
   folha.addEventListener('click', (e) => {
     const alvo = e.target.closest('[data-gr]');
@@ -454,7 +464,11 @@ export default async function horarios(tela, { ir, perfil, acoes }) {
   let semanaAtual = null;
   let notasAtuais = null; // Notas salvas e faltas anotadas, só do aluno: nenhum pedido novo ao portal
   let anotacoesAtuais = {};
-  const faltasDe = (disciplina) => faltasDaDisciplina(notasAtuais, anotacoesAtuais, disciplina);
+  const faltasDe = (turma) => faltasDaDisciplina(notasAtuais, anotacoesAtuais, turma);
+  const motivoDe = (turma) => (professor ? '' : faltasSemNumero(notasAtuais, turma));
+  const lerFaltas = async () => {
+    if (!professor) [notasAtuais, anotacoesAtuais] = await Promise.all([ler('notas'), lerTodasAnotacoes()]);
+  };
   let sel = 0; // índice do dia escolhido em semanaAtual (0 = hoje)
   let diaDoDesenho = ''; // quando vira o dia (meia-noite), redesenha tudo
   let chaveAnunciada = '';
@@ -468,7 +482,7 @@ export default async function horarios(tela, { ir, perfil, acoes }) {
     // Sem nada lido ainda, null (e não []), para cair no esqueleto/vazio e não afirmar "sem aula".
     const aulas = professor ? (dados ? aulasDoProfessor(dados.turmas ?? []) : null) : dados?.aulas;
     aulasAtuais = aulas;
-    if (!professor) [notasAtuais, anotacoesAtuais] = await Promise.all([ler('notas'), lerTodasAnotacoes()]);
+    await lerFaltas();
     const hojeISO = dataISO(agora);
     if (hojeISO !== diaDoDesenho) sel = 0; // virou o dia: a semana recomeça em hoje
     diaDoDesenho = hojeISO;
@@ -573,16 +587,22 @@ export default async function horarios(tela, { ir, perfil, acoes }) {
     pegar(`#hr-aba-${sel}`)?.focus({ preventScroll: true });
   };
   acoes['hr-ir'] = (el) => irParaDia(Number(el.dataset.valor));
-  acoes['hr-grade'] = () => {
-    if (!aulasAtuais) return;
-    abrirGrade({ aulas: aulasAtuais, agora: new Date(), faltasDe, professor, notas: notasAtuais, aoEscolherDia: irParaDia, aoAbrirNotas: () => ir('notas') });
+  acoes['hr-grade'] = async () => {
+    await lerFaltas(); // as Notas podem ter terminado de ler depois que esta tela foi desenhada
+    if (!aulasAtuais || !tela.isConnected || document.querySelector('.folha')) return;
+    abrirGrade({ aulas: aulasAtuais, agora: new Date(), faltasDe, motivoDe, notas: notasAtuais,
+      // Pelo dia da semana, na hora do toque: o dia pode ter virado com a folha aberta.
+      aoEscolherDia: (diaSemana) => irParaDia(semanaAtual.findIndex((d) => diaDaSemana(d.data) === diaSemana)),
+      aoAbrirNotas: () => ir('notas') });
   };
-  acoes['hr-aula'] = (el) => {
+  acoes['hr-aula'] = async (el) => {
+    await lerFaltas();
+    if (!tela.isConnected || document.querySelector('.folha')) return;
     const [i, k] = el.dataset.valor.split(':').map(Number);
     const d = semanaAtual?.[i];
     const aula = d && ordenarAulas(d.lista)[k];
     if (!aula) return;
-    const faltas = professor ? '' : faltasNoDetalhe(faltasDe(aula.disciplina), aula.disciplina, aulasAtuais, !!notasAtuais);
+    const faltas = professor ? '' : faltasNoDetalhe(faltasDe(aula), aula.disciplina, aulasAtuais, motivoDe(aula));
     abrirDetalhe(aula, d, i === 0, new Date(), professor, faltas);
   };
 

@@ -1979,7 +1979,16 @@ button.linha {
 .hr-agora .hr-faltas .hr-faltas-barra i {
   background: var(--on-primary);
 }
+/* Sobre o preenchimento da aula em andamento, o vermelho do escuro não chega a 4,5:1: mistura com o texto. */
+:root[data-tema='escuro'] .hr-aula.agora .hr-aula-faltas.limite {
+  color: color-mix(in srgb, var(--danger) 80%, var(--text));
+}
 .hr-aula-faltas {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: none;
   font-size: var(--fs-legenda);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -2030,6 +2039,9 @@ button.linha {
   min-height: 48px;
   padding: var(--esp-3);
   text-align: left;
+}
+.gr-dia:focus-visible {
+  outline-offset: -3px; /* para dentro: a lista corta o que passa da borda */
 }
 .gr-dia.hoje {
   background: var(--nav-active-bg);

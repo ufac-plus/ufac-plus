@@ -118,7 +118,8 @@ const feriasDoDia = (dia, lista) => lista.flatMap((s) => s.etapas).find((e) => e
 
 /**
  * O recesso ou as férias em curso, ou que começam em até `dias` dias. Períodos colados (recesso até 02/01, férias
- * a partir de 03/01) contam como um só: `nome` é o do primeiro e `volta`, o primeiro dia depois do último. Null
+ * a partir de 03/01) contam como um só, e `volta` é o primeiro dia depois do último. `nome` é o do
+ * período de hoje ou, antes de começar, o do primeiro. Null
  * se não houver.
  */
 export function pausaDeAulas(agora, dias = 7, lista = SEMESTRES) {
@@ -128,7 +129,7 @@ export function pausaDeAulas(agora, dias = 7, lista = SEMESTRES) {
   while (feriasDoDia(maisDias(inicio, -1), lista)) inicio = maisDias(inicio, -1);
   let volta = maisDias(inicio, 1);
   while (feriasDoDia(volta, lista)) volta = maisDias(volta, 1);
-  return { nome: feriasDoDia(inicio, lista).nome, inicio, volta };
+  return { nome: (feriasDoDia(agora, lista) ?? feriasDoDia(inicio, lista)).nome, inicio, volta };
 }
 
 /**

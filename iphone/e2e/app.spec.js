@@ -460,6 +460,7 @@ for (const tema of ['light', 'dark']) {
     await workerFalso(page);
     await entrar(page);
     const lidoEm = '2026-12-22T09:40:00-05:00';
+    const notas = { semestre: '2º Semestre / 2026', lidoEm, semestres: [], disciplinas: FALTAS.map(([disciplina, faltas, cargaHoraria]) => ({ disciplina, faltas, cargaHoraria, situacao: 'Matrícula', notas: [], resumo: [], media: '' })) };
     await salvar(page, 'horarios', { aulas: QUADRO, lidoEm });
     await page.getByRole('link', { name: 'Horários' }).click();
     await page.getByRole('button', { name: 'Ver grade completa' }).click();
@@ -470,7 +471,19 @@ for (const tema of ['light', 'dark']) {
     await folha.getByRole('button', { name: 'Fechar' }).click();
     await expect(folha).toHaveCount(0);
 
-    await salvar(page, 'notas', { semestre: '2º Semestre / 2026', lidoEm, semestres: [], disciplinas: FALTAS.map(([disciplina, faltas, cargaHoraria]) => ({ disciplina, faltas, cargaHoraria, situacao: 'Matrícula', notas: [], resumo: [], media: '' })) });
+    // Notas lidas antes de a turma começar são do semestre passado: convite de novo.
+    await salvar(page, 'notas', { ...notas, lidoEm: '2026-10-01T09:40:00-05:00' });
+    await page.getByRole('button', { name: 'Ver grade completa' }).click();
+    await expect(folha.getByRole('button', { name: 'Abrir Notas para ver as faltas' })).toBeVisible();
+    await expect(folha.locator('.hr-faltas')).toHaveCount(0);
+    await folha.getByRole('button', { name: 'Fechar' }).click();
+    // Notas gravadas com Horários já aberta: a grade relê ao abrir.
+    await salvar(page, 'notas', notas);
+    await page.getByRole('button', { name: 'Ver grade completa' }).click();
+    await expect(folha.locator('.hr-faltas')).toHaveCount(5);
+    await folha.getByRole('button', { name: 'Fechar' }).click();
+    await expect(folha).toHaveCount(0);
+
     await page.getByRole('link', { name: 'Início' }).click();
     await page.getByRole('link', { name: 'Horários' }).click();
     await expect(page.locator('.hr-agora')).toContainText('4 de 16 faltas');
