@@ -71,7 +71,7 @@ class TelaCarteira extends StatelessWidget {
           final arquivo = carteira.arquivo;
           final opcoes = [
             BotaoContorno(
-              texto: 'Tirar foto',
+              texto: 'Escanear com a câmera',
               icone: Icons.photo_camera_rounded,
               cor: c.navAtivo,
               aoTocar: () => _guardar(context, () => carteira.guardarFoto(context, camera: true)),
@@ -156,6 +156,12 @@ class TelaCarteira extends StatelessWidget {
                   aoTocar: () => _apagar(context),
                 ),
               ],
+              // Como a dica do scanner do iPhone no web app: o Drive endireita e recorta a folha sozinho.
+              Text(
+                'Para recortar e endireitar sozinho: no app Google Drive, toque em + › Digitalizar, salve o PDF '
+                'e use "Escolher PDF".',
+                style: AppTexto.rotulo.copyWith(color: c.secundario),
+              ),
               Text(
                 'A carteira não sai deste celular: o app não envia para a Ufac, para o nosso servidor nem para '
                 'ninguém. "Sair da conta" apaga.',
