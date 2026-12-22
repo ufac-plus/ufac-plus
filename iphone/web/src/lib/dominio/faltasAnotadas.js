@@ -6,6 +6,11 @@ import { dataISO, diaDaSemana } from './formatos.js';
 /** Hora-aula de 50 min: o portal lança uma falta por período (P1, P2…) da chamada. */
 const MINUTOS_HORA_AULA = 50;
 
+export const chaveDaAnotacao = (semestre, disciplina) => `${semestre}|${nomeDeDisciplinaComparavel(disciplina)}`;
+
+/** Anotações de uma disciplina já lidas de `lerTodasAnotacoes`, sem ir ao banco. */
+export const anotacoesDe = (todas, semestre, disciplina) => todas?.[chaveDaAnotacao(semestre, disciplina)] ?? [];
+
 export const totalAnotado = (anotacoes) =>
   (anotacoes ?? []).reduce((soma, a) => soma + (Number.isInteger(a.quantidade) && a.quantidade > 0 ? a.quantidade : 0), 0);
 

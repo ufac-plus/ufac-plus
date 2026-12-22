@@ -482,3 +482,6 @@ Arthur e Matheus decidiram coletar métricas mínimas para acompanhar o uso, sem
 - **Regras:** o cartão fala sempre de hoje; "Quase na hora" com 15 min ou menos; "Intervalo" só quando o buraco entre aulas é de até 90 min (acima disso é "livre por"); buracos longos são comprimidos na linha do tempo; aulas sobrepostas lado a lado; sem sala (o portal não informa). A tela se atualiza só na virada do minuto, para quando o app sai da tela e o leitor de tela só anuncia mudança de fase.
 - **Barra de abas:** ícones redesenhados de Início, Horários (calendário), Notas (barras) e RU (garfo e faca); Relatórios mantém o seu.
 - Testado por Matheus no celular numa demonstração sem login com dados fictícios, antes de publicar.
+
+## 2026-12-22: web 1.19, grade completa com faltas e aviso do recesso
+Pedido de Matheus. A grade é uma folha com lista por dia, e não uma tabela com colunas, porque no celular os nomes das disciplinas ficariam cortados. Mostra a semana normal mesmo no recesso. As faltas usam as Notas já salvas, sem pedido novo à Ufac; sem Notas lidas, há um convite para abrir a aba. Na véspera do recesso ou das férias, esse aviso vem antes do fim de prazo, que vira frase secundária.

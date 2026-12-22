@@ -3,6 +3,8 @@ const P = {
   // Barra de abas (desenho das demonstrações da aba Horários, 21/12/2026).
   abaInicio: '<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/>',
   abaHorarios: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  // Semana em colunas (Ver grade completa).
+  quadroSemana: '<rect x="3.5" y="4.5" width="17" height="15.5" rx="3"/><path d="M3.5 9.5h17M9.2 9.5V20M14.8 9.5V20"/>',
   abaNotas: '<path d="M5 20V10M12 20V4M19 20v-7"/>',
   abaRu: '<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2.5 1.5-3.5 4-3.5 7h3.5"/>',
   inicio: '<path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-6h-6v6H5.5A1.5 1.5 0 0 1 4 19z"/>',
@@ -27,7 +29,7 @@ const P = {
   baixar: '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/>',
   compartilhar: '<path d="M12 15V4M8 7.5 12 4l4 3.5"/><path d="M8 11H6.5A1.5 1.5 0 0 0 5 12.5v6A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-6a1.5 1.5 0 0 0-1.5-1.5H16"/>',
   sair: '<path d="M14 4.5H7A1.5 1.5 0 0 0 5.5 6v12A1.5 1.5 0 0 0 7 19.5h7"/><path d="M11 12h9.5M17 8.5l3.5 3.5-3.5 3.5"/>',
-  engrenagem: '<circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M20.5 12h-2.2M5.7 12H3.5M18 6l-1.6 1.6M7.6 16.4 6 18M18 18l-1.6-1.6M7.6 7.6 6 6"/>',
+  engrenagem: '<path d="M10.16 5.35L10.44 2.93L13.56 2.93L13.84 5.35L15.4 6L17.31 4.49L19.51 6.69L18 8.6L18.65 10.16L21.07 10.44L21.07 13.56L18.65 13.84L18 15.4L19.51 17.31L17.31 19.51L15.4 18L13.84 18.65L13.56 21.07L10.44 21.07L10.16 18.65L8.6 18L6.69 19.51L4.49 17.31L6 15.4L5.35 13.84L2.93 13.56L2.93 10.44L5.35 10.16L6 8.6L4.49 6.69L6.69 4.49L8.6 6z"/><circle cx="12" cy="12" r="2.9"/>',
   camera: '<rect x="3.5" y="6.5" width="17" height="13" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M9 6.5 10.5 4h3L15 6.5"/>',
   historico: '<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4 4.5v3.5h3.5"/><path d="M12 8v4.5l3 1.5"/>',
   livro: '<path d="M4.5 5.5c2.5-1 5-1 7.5.5v14c-2.5-1.5-5-1.5-7.5-.5zM19.5 5.5c-2.5-1-5-1-7.5.5v14c2.5-1.5 5-1.5 7.5-.5z"/>',
@@ -56,3 +58,7 @@ export function icone(nome, rotulo) {
   const aria = rotulo ? `role="img" aria-label="${rotulo}"` : 'aria-hidden="true"';
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" ${aria}>${P[nome] ?? ''}</svg>`;
 }
+
+/** Carteirinha desenhada (faixa, foto e linhas de texto), nas cores do perfil: o lugar da miniatura quando a carteira é um PDF. */
+export const carteirinha = () =>
+  '<svg class="carteirinha" viewBox="0 0 64 44" aria-hidden="true"><rect class="cor-base" width="64" height="44"/><rect class="cor-faixa" y="7" width="64" height="4"/><rect class="cor-claro" x="8" y="17" width="15" height="19" rx="3"/><circle class="cor-base" cx="15.5" cy="24" r="3.2"/><path class="cor-base" d="M10 36c.5-4 2.6-6 5.5-6s5 2 5.5 6z"/><path class="cor-linha" d="M30 20.5h25M30 27.5h19M30 34.5h11"/></svg>';

@@ -170,3 +170,10 @@ describe('ler e apagar', () => {
     expect(await lerCarteira()).toBeNull();
   });
 });
+
+test('carteira em PDF aparece como carteirinha desenhada, sem o "PDF" em vermelho; engrenagem tem dentes', async () => {
+  const { carteirinha, icone } = await import('../src/ui/icones.js');
+  expect(carteirinha()).toMatch(/^<svg class="carteirinha"/);
+  expect(carteirinha()).not.toContain('PDF');
+  expect(icone('engrenagem')).not.toContain('M12 3.5v2.2'); // os raios soltos pareciam um sol
+});

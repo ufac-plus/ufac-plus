@@ -2,7 +2,10 @@ import { ler } from '../lib/armazenamento.js';
 import { atualizarHorarios, atualizarProfessor } from '../lib/dados.js';
 import { semanaDeAulas } from '../lib/dominio/academico.js';
 import { gerarIcs } from '../lib/dominio/agenda.js';
+import { diaMes, pausaDeAulas } from '../lib/dominio/calendario.js';
+import { encontrosDaDisciplina, encontrosQueCabem, frasePlanoDeFaltas } from '../lib/dominio/faltasAnotadas.js';
 import { DIAS, MESES, dataISO, deDataISO, diaDaSemana, formatarDataCurta, formatarHoraMin, rotuloAtualizado } from '../lib/dominio/formatos.js';
+import { faltasDaDisciplina, gradeDaSemana, textoDasFaltas } from '../lib/dominio/gradeCompleta.js';
 import {
   MINUTOS_POUCOS,
   colunasDasAulas,
@@ -18,6 +21,7 @@ import {
   rotuloContagem,
 } from '../lib/dominio/horarioHoje.js';
 import { aulasDoProfessor } from '../lib/dominio/professor.js';
+import { lerTodasAnotacoes } from '../lib/faltasAnotadas.js';
 import { sincronizarAgenda } from '../lib/push.js';
 import {
   abrirFolha,
@@ -123,6 +127,23 @@ function textoDaFase(f) {
   }
 }
 
+// ---------- Faltas (a mesma conta da aba Notas) ----------
+
+const faltasEmTexto = (s) => {
+  const { texto, extra } = textoDasFaltas(s);
+  return extra ? `${texto}, ${extra}` : texto;
+};
+
+/** "4 de 16 faltas · cabem mais 12" e a barra. Para o leitor de tela vai só o texto. */
+function linhaDeFaltas(s) {
+  const { texto, extra } = textoDasFaltas(s);
+  const largura = Math.min(100, (s.faltas / (s.permitidas + 1)) * 100);
+  return html`<span class="hr-faltas ${s.nivel}">
+    <span class="hr-faltas-linha"><span>${texto}</span>${extra ? html`<span class="hr-faltas-extra"><span class="oculto-leitor">, </span>${extra}</span>` : ''}</span>
+    <span class="hr-faltas-barra" aria-hidden="true"><i style="width:${largura.toFixed(1)}%"></i></span>
+  </span>`;
+}
+
 // ---------- Cartão Agora (sempre sobre hoje) ----------
 
 const RAIO = 50;
@@ -144,8 +165,10 @@ function botaoProxima(p) {
   </button>`;
 }
 
-function cartaoAgora(f, semana) {
+function cartaoAgora(f, semana, faltasDe) {
   const a = f.aula;
+  const s = a ? faltasDe(a.disciplina) : null;
+  const faltas = s ? linhaDeFaltas(s) : '';
   let dentro;
   if (f.tipo === 'antes' || f.tipo === 'poucos' || f.tipo === 'intervalo') {
     // Faltando pouco, o destaque vale também no intervalo (não só antes da primeira aula).
@@ -159,7 +182,8 @@ function cartaoAgora(f, semana) {
       </div>
       <p class="oculto-leitor">Começa em ${duracaoFalada(f.falta)}.</p>
       <div class="hr-disc">${a.disciplina}</div>
-      <div class="hr-pe">${hm(a.inicioMin)} às ${hm(a.fimMin)} · ${duracaoTexto(a.fimMin - a.inicioMin)} de aula</div>`;
+      <div class="hr-pe">${hm(a.inicioMin)} às ${hm(a.fimMin)} · ${duracaoTexto(a.fimMin - a.inicioMin)} de aula</div>
+      ${faltas}`;
   } else if (f.tipo === 'andamento') {
     const partes = rotuloContagem(f.resta);
     // No anel cabe uma linha: a última unidade vai embaixo ("1 h 03" / "min").
@@ -182,7 +206,8 @@ function cartaoAgora(f, semana) {
           <div class="hr-pe">${Math.round(f.progresso * 100)}% da aula</div>
         </div>
       </div>
-      <p class="oculto-leitor">Faltam ${duracaoFalada(f.resta)}, ${Math.round(f.progresso * 100)}% da aula.</p>`;
+      <p class="oculto-leitor">Faltam ${duracaoFalada(f.resta)}, ${Math.round(f.progresso * 100)}% da aula.</p>
+      ${faltas}`;
   } else {
     let icone = ic('calendario');
     let titulo = 'Sem aula hoje';
@@ -237,7 +262,7 @@ function vazioDoDia(semana, i) {
   return html`<div class="cartao hr-vazio"><span class="hr-vazio-ic">${fds ? ic('calendario') : ic('horarios')}</span><div class="hr-vazio-titulo">${fds ? 'Fim de semana livre' : 'Sem aula neste dia'}</div>${proxima}</div>`;
 }
 
-function linhaDoTempo(semana, i, agora, f) {
+function linhaDoTempo(semana, i, agora, f, faltasDe) {
   const d = semana[i];
   const lista = ordenarAulas(d.lista);
   const titulo = i === 0 ? `Hoje · ${diaCurto(d.data)}` : i === 1 ? `Amanhã · ${diaCurto(d.data)}` : diaCurto(d.data);
@@ -277,6 +302,10 @@ function linhaDoTempo(semana, i, agora, f) {
     const alto = Math.max(36, y1 - y0 - 4);
     // Cartão baixo demais para selo, 2 linhas de nome e horário: vira compacto (o estado segue no aria-label).
     const compacto = alto < (estado === 'agora' ? 128 : selo ? 108 : 88) * esc;
+    // As faltas só entram onde cabe mais uma linha; no cartão baixo ficam no aria-label e no detalhe.
+    const s = faltasDe(a.disciplina);
+    const mostraFaltas = s && !compacto && alto >= ((estado === 'agora' ? 128 : selo ? 108 : 88) + 20) * esc;
+    if (s) falado += `, ${faltasEmTexto(s)}`;
     const posicao = `top:${(y0 + 2).toFixed(1)}px;height:${alto.toFixed(1)}px;--col:${coluna};--cols:${colunas}`;
     return html`
       <span class="hr-no ${estado}" aria-hidden="true" style="top:${y0.toFixed(1)}px"></span>
@@ -288,6 +317,7 @@ function linhaDoTempo(semana, i, agora, f) {
             ${selo}
             <span class="hr-aula-nome">${a.disciplina}</span>
             <span class="hr-aula-meta">${hm(a.inicioMin)} – ${hm(a.fimMin)} · ${duracaoTexto(a.fimMin - a.inicioMin)}</span>
+            ${mostraFaltas ? html`<span class="hr-aula-faltas ${s.nivel}">${textoDasFaltas(s).texto}</span>` : ''}
             ${estado === 'agora' ? html`<span class="hr-aula-pe"><span class="hr-barra"><i></i></span><span class="hr-resta">faltam ${contagemTexto(a.fimMin - m)}</span></span>` : ''}
           </span>
         </button>
@@ -328,7 +358,16 @@ const fmtData = (iso) => {
   return d ? `${d.getDate()} de ${MESES[d.getMonth()].slice(0, 3)}` : '';
 };
 
-function abrirDetalhe(aula, d, ehHoje, agora, professor) {
+/** Faltas no detalhe da aula: a barra e o planejador das Notas, ou por que ainda não há número. */
+function faltasNoDetalhe(s, disciplina, aulas, temNotas) {
+  if (!s) {
+    return html`<div class="hr-folha-faltas"><div class="rotulo">Faltas</div><div class="apoio">${temNotas ? 'O portal ainda não informa faltas desta disciplina.' : 'Abra a aba Notas uma vez para as faltas aparecerem aqui.'}</div></div>`;
+  }
+  const plano = frasePlanoDeFaltas(s.restantes, encontrosQueCabem(s.restantes, encontrosDaDisciplina(aulas, disciplina, new Date())));
+  return html`<div class="hr-folha-faltas"><div class="rotulo">Faltas</div>${linhaDeFaltas(s)}${plano ? html`<div class="apoio">${plano} É uma estimativa.</div>` : ''}</div>`;
+}
+
+function abrirDetalhe(aula, d, ehHoje, agora, professor, faltas) {
   const m = minutosDoDia(agora);
   // No professor a disciplina vem como "Disciplina · Turma" (aulasDoProfessor): a turma ganha linha própria.
   const corte = professor ? aula.disciplina.lastIndexOf(' · ') : -1;
@@ -357,10 +396,54 @@ function abrirDetalhe(aula, d, ehHoje, agora, professor) {
       ${turma ? html`<div><div class="rotulo">Turma</div><div class="valor">${turma}</div></div>` : ''}
       ${periodo ? html`<div><div class="rotulo">Período</div><div class="valor">${periodo}</div></div>` : ''}
     </div>
+    ${faltas}
     ${notaRodape('O portal não informa a sala das aulas.')}
     <button class="botao largo claro" data-hr-fechar>Fechar</button>
   </div>`);
   folha.querySelector('[data-hr-fechar]').addEventListener('click', fechar);
+}
+
+// ---------- Grade completa ----------
+
+const horariosTexto = (d) => d.horarios.map((h) => `${hm(h.inicioMin)} às ${hm(h.fimMin)}`).join(' · ');
+
+function linhaDaGrade(d, faltasDe, professor, temNotas) {
+  const s = faltasDe(d.disciplina);
+  return html`<span class="gr-aula">
+    <span class="gr-nome">${d.disciplina}</span><span class="oculto-leitor">, </span>
+    <span class="gr-hora">${horariosTexto(d)}</span>
+    ${d.comecaEm ? html`<span class="oculto-leitor">, </span><span class="gr-hora">a partir de ${fmtData(d.comecaEm)}</span>` : ''}
+    ${s ? html`<span class="oculto-leitor">, </span>${linhaDeFaltas(s)}` : !professor && temNotas ? html`<span class="oculto-leitor">, </span><span class="gr-hora">Faltas ainda não lançadas</span>` : ''}
+  </span>`;
+}
+
+/** A semana normal inteira numa folha; tocar num dia fecha e mostra esse dia na agenda. */
+function abrirGrade({ aulas, agora, faltasDe, professor, notas, aoEscolherDia, aoAbrirNotas }) {
+  const grade = gradeDaSemana(aulas, agora);
+  const pausa = pausaDeAulas(agora);
+  const semAulas = grade.every((d) => !d.disciplinas.length);
+  const { folha, fechar } = abrirFolha(html`<div class="pilha gr-folha">
+    <div class="linha gr-topo">
+      <div class="cresce"><h2>Grade completa</h2><div class="apoio">${notas?.lidoEm ? rotuloAtualizado(notas.lidoEm, agora).replace('Atualizado', 'Faltas atualizadas') : 'Sua semana normal de aulas'}</div></div>
+      <button class="botao-redondo claro tocavel" data-gr="fechar" aria-label="Fechar">${ic('fechar')}</button>
+    </div>
+    ${pausa ? html`<div class="gr-aviso">${ic('calendario')}<span>${pausa.nome} ${pausa.inicio > agora ? `a partir de ${diaMes(pausa.inicio)}` : 'em curso'}. As aulas voltam em ${diaMes(pausa.volta)}.</span></div>` : ''}
+    ${semAulas
+      ? html`<p class="apoio">Nenhuma aula no seu quadro de horários agora.</p>`
+      : html`<ul class="gr-dias" role="list">${grade.map((d) => html`<li>
+          <button class="gr-dia tocavel ${d.hoje ? 'hoje' : ''}" data-gr="dia" data-valor="${d.indice}">
+            <span class="gr-quando"><span aria-hidden="true">${d.nome.slice(0, 3)}</span><span class="oculto-leitor">${d.nome}</span>${d.hoje ? html`<span class="oculto-leitor">, </span><small>Hoje</small>` : ''}<span class="oculto-leitor">: </span></span>
+            <span class="gr-aulas">${d.disciplinas.length ? d.disciplinas.map((x) => linhaDaGrade(x, faltasDe, professor, !!notas)) : html`<span class="gr-hora">Sem aula</span>`}</span>
+          </button></li>`)}</ul>`}
+    ${!professor && !notas && !semAulas ? html`<button class="botao largo claro tocavel" data-gr="notas">${ic('abaNotas')} Abrir Notas para ver as faltas</button>` : ''}
+  </div>`);
+  folha.addEventListener('click', (e) => {
+    const alvo = e.target.closest('[data-gr]');
+    if (!alvo) return;
+    fechar();
+    if (alvo.dataset.gr === 'dia') aoEscolherDia(Number(alvo.dataset.valor));
+    if (alvo.dataset.gr === 'notas') aoAbrirNotas();
+  });
 }
 
 // ---------- Tela ----------
@@ -369,6 +452,9 @@ export default async function horarios(tela, { ir, perfil, acoes }) {
   let falha = '';
   let aulasAtuais = null; // guardadas no desenho, para o toque gerar o .ics sem esperar (o Safari exige o toque "quente")
   let semanaAtual = null;
+  let notasAtuais = null; // Notas salvas e faltas anotadas, só do aluno: nenhum pedido novo ao portal
+  let anotacoesAtuais = {};
+  const faltasDe = (disciplina) => faltasDaDisciplina(notasAtuais, anotacoesAtuais, disciplina);
   let sel = 0; // índice do dia escolhido em semanaAtual (0 = hoje)
   let diaDoDesenho = ''; // quando vira o dia (meia-noite), redesenha tudo
   let chaveAnunciada = '';
@@ -382,6 +468,7 @@ export default async function horarios(tela, { ir, perfil, acoes }) {
     // Sem nada lido ainda, null (e não []), para cair no esqueleto/vazio e não afirmar "sem aula".
     const aulas = professor ? (dados ? aulasDoProfessor(dados.turmas ?? []) : null) : dados?.aulas;
     aulasAtuais = aulas;
+    if (!professor) [notasAtuais, anotacoesAtuais] = await Promise.all([ler('notas'), lerTodasAnotacoes()]);
     const hojeISO = dataISO(agora);
     if (hojeISO !== diaDoDesenho) sel = 0; // virou o dia: a semana recomeça em hoje
     diaDoDesenho = hojeISO;
@@ -403,10 +490,11 @@ export default async function horarios(tela, { ir, perfil, acoes }) {
       ${!aulas
         ? html`<div class="cartao">${carregando ? esqueleto(4) : vazio('horarios', 'Ainda não li seus horários', 'Puxe para baixo para tentar de novo.')}</div>`
         : html`
-          <section class="cartao tingido hr-agora">${cartaoAgora(f, semanaAtual)}</section>
+          <section class="cartao tingido hr-agora">${cartaoAgora(f, semanaAtual, faltasDe)}</section>
+          <button class="botao claro largo tocavel" data-acao="hr-grade" aria-haspopup="dialog">${ic('quadroSemana')} Ver grade completa</button>
           <div class="hr-dias-faixa">${pilulas(semanaAtual.slice(0, 7), sel)}</div>
           <section class="hr-palco" id="hr-painel" role="tabpanel" aria-labelledby="hr-aba-${sel}">
-            <div class="hr-dia">${linhaDoTempo(semanaAtual, sel, agora, f)}</div>
+            <div class="hr-dia">${linhaDoTempo(semanaAtual, sel, agora, f, faltasDe)}</div>
           </section>`}
       ${aulas?.length ? html`<button class="botao claro largo tocavel" data-acao="agenda">${ic('calendario')} Adicionar ao Calendário</button>` : ''}
       ${aulas ? notaRodape('O portal não informa a sala das aulas.') : ''}
@@ -428,17 +516,17 @@ export default async function horarios(tela, { ir, perfil, acoes }) {
     if (cartao) {
       if (chave !== chaveAnunciada) {
         // Mudou a fase: conteúdo novo entra com um leve movimento, e o leitor de tela ouve só isto.
-        montar(cartao, cartaoAgora(f, semanaAtual));
+        montar(cartao, cartaoAgora(f, semanaAtual, faltasDe));
         cartao.querySelector('.hr-agora-in')?.classList.add('hr-troca');
         anunciar(textoDaFase(f));
         chaveAnunciada = chave;
       } else {
-        remontar(cartao, cartaoAgora(f, semanaAtual)); // mexe só nos números, no anel e nas classes
+        remontar(cartao, cartaoAgora(f, semanaAtual, faltasDe)); // mexe só nos números, no anel e nas classes
       }
     }
     if (sel === 0) {
       const dia = pegar('.hr-dia');
-      if (dia) remontar(dia, linhaDoTempo(semanaAtual, 0, agora, f));
+      if (dia) remontar(dia, linhaDoTempo(semanaAtual, 0, agora, f, faltasDe));
     }
   }
 
@@ -456,7 +544,7 @@ export default async function horarios(tela, { ir, perfil, acoes }) {
     pegar('.hr-palco')?.setAttribute('aria-labelledby', `hr-aba-${sel}`);
     const dia = pegar('.hr-dia');
     if (dia) {
-      montar(dia, linhaDoTempo(semanaAtual, sel, agora, f));
+      montar(dia, linhaDoTempo(semanaAtual, sel, agora, f, faltasDe));
       // Desliza do lado para onde se foi (fade só, com movimento reduzido).
       const quadros = semMovimento()
         ? [{ opacity: 0 }, { opacity: 1 }]
@@ -479,16 +567,23 @@ export default async function horarios(tela, { ir, perfil, acoes }) {
   };
   acoes['hr-dia'] = (el) => escolherDia(Number(el.dataset.valor), { foco: true });
   acoes['hr-hoje'] = () => escolherDia(0, { foco: true });
-  acoes['hr-ir'] = (el) => {
-    escolherDia(Number(el.dataset.valor));
+  const irParaDia = (i) => {
+    escolherDia(i);
     pegar('.hr-dias-faixa')?.scrollIntoView({ behavior: semMovimento() ? 'auto' : 'smooth', block: 'start' });
     pegar(`#hr-aba-${sel}`)?.focus({ preventScroll: true });
+  };
+  acoes['hr-ir'] = (el) => irParaDia(Number(el.dataset.valor));
+  acoes['hr-grade'] = () => {
+    if (!aulasAtuais) return;
+    abrirGrade({ aulas: aulasAtuais, agora: new Date(), faltasDe, professor, notas: notasAtuais, aoEscolherDia: irParaDia, aoAbrirNotas: () => ir('notas') });
   };
   acoes['hr-aula'] = (el) => {
     const [i, k] = el.dataset.valor.split(':').map(Number);
     const d = semanaAtual?.[i];
     const aula = d && ordenarAulas(d.lista)[k];
-    if (aula) abrirDetalhe(aula, d, i === 0, new Date(), professor);
+    if (!aula) return;
+    const faltas = professor ? '' : faltasNoDetalhe(faltasDe(aula.disciplina), aula.disciplina, aulasAtuais, !!notasAtuais);
+    abrirDetalhe(aula, d, i === 0, new Date(), professor, faltas);
   };
 
   // Pílulas como abas: setas trocam o dia, Home volta para hoje, End vai ao último.

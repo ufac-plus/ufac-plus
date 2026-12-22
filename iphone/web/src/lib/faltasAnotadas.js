@@ -1,19 +1,16 @@
 // Faltas anotadas pelo aluno, guardadas só neste iPhone (IndexedDB), por semestre e disciplina.
 // "Limpar dados salvos" não apaga (não vêm da Ufac, não dá para ler de novo); "Sair" apaga, como todo o resto.
 import { gravar, ler } from './armazenamento.js';
-import { nomeDeDisciplinaComparavel } from './dominio/academico.js';
+import { anotacoesDe, chaveDaAnotacao as chaveDe } from './dominio/faltasAnotadas.js';
+
+export { anotacoesDe };
 
 const CHAVE = 'faltasAnotadas';
 export const MAXIMO_POR_DIA = 8;
 
-const chaveDe = (semestre, disciplina) => `${semestre}|${nomeDeDisciplinaComparavel(disciplina)}`;
-
 export async function lerTodasAnotacoes() {
   return (await ler(CHAVE)) ?? {};
 }
-
-/** Anotações de uma disciplina já lidas de `lerTodasAnotacoes`, sem ir ao banco. */
-export const anotacoesDe = (todas, semestre, disciplina) => todas[chaveDe(semestre, disciplina)] ?? [];
 
 export async function lerAnotacoes(semestre, disciplina) {
   return anotacoesDe(await lerTodasAnotacoes(), semestre, disciplina);

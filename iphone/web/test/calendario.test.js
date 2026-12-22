@@ -25,8 +25,19 @@ test('semestre atual vai até o fim dos exames', () => {
 
 describe('aviso na véspera', () => {
   test('começo de uma etapa', () => expect(avisoCalendario(new Date(2027, 4, 12, 20)).titulo).toBe('Amanhã: Início das aulas'));
-  test('último dia do trancamento', () =>
-    expect(avisoCalendario(new Date(2026, 11, 22)).titulo).toBe('Amanhã é o último dia: Trancamento de matrícula'));
+  test('véspera do recesso: vale o recesso, com a volta às aulas, e o prazo que acaba junto fica no texto', () => {
+    const a = avisoCalendario(new Date(2026, 11, 22, 18));
+    expect(a.titulo).toBe('Amanhã começa o recesso acadêmico');
+    expect(a.texto).toBe('Hoje é o último dia antes do recesso. As aulas voltam em 16/02. Amanhã também é o último dia: Trancamento de matrícula.');
+  });
+  test('véspera das férias', () => {
+    const a = avisoCalendario(new Date(2027, 4, 5));
+    expect(a.titulo).toBe('Amanhã começam as férias');
+    expect(a.texto).toBe('Hoje é o último dia antes das férias. As aulas voltam em 13/05.');
+  });
+  test('férias coladas no recesso não avisam de novo', () => expect(avisoCalendario(new Date(2027, 0, 2))).toBeNull());
+  test('último dia de um prazo, fora do recesso', () =>
+    expect(avisoCalendario(new Date(2027, 6, 14)).titulo).toBe('Amanhã é o último dia: Trancamento de matrícula'));
   test('período avisa até quando vai', () => {
     const a = avisoCalendario(new Date(2027, 4, 2));
     expect(a.titulo).toBe('Amanhã começa: Exames finais');
@@ -136,5 +147,22 @@ describe('recesso, férias e dias sem aula', async () => {
   test('montarAgenda manda as pausas do recesso com o aviso de aula ligado', () => {
     const a = montarAgenda({ prefs: ligado, aulas, agora: new Date(2026, 11, 15, 10) });
     expect(a.pausas.some((p) => p.t === 'ferias')).toBe(true);
+  });
+});
+
+describe('pausaDeAulas', async () => {
+  const { pausaDeAulas } = await import('../src/lib/dominio/calendario.js');
+  test('junta recesso e férias e diz quando as aulas voltam', () => {
+    for (const hoje of [new Date(2026, 11, 22), new Date(2026, 11, 28), new Date(2027, 1, 9)]) {
+      const p = pausaDeAulas(hoje);
+      expect(p.nome).toBe('Recesso acadêmico');
+      expect(ts(p.inicio)).toBe(ts(new Date(2026, 11, 23)));
+      expect(ts(p.volta)).toBe(ts(new Date(2027, 1, 16)));
+    }
+  });
+  test('só avisa com até 7 dias de antecedência e some na volta', () => {
+    expect(pausaDeAulas(new Date(2026, 11, 16))).not.toBeNull();
+    expect(pausaDeAulas(new Date(2026, 11, 15))).toBeNull();
+    expect(pausaDeAulas(new Date(2027, 1, 16))).toBeNull();
   });
 });

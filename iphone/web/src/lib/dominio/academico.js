@@ -132,6 +132,9 @@ export function notasDaDisciplina(notas, disciplina) {
 /** O portal chama de "Matrícula" a disciplina em andamento. */
 export const situacaoApresentavel = (s) => (s === 'Matrícula' ? 'Cursando' : s);
 
+/** Disciplina que o portal já deu por encerrada (aprovado, reprovado, dispensa…): não há mais faltas a planejar. */
+export const disciplinaEncerrada = (situacao) => /aprovad|reprovad|dispens|aproveitad|trancad|cancelad/i.test(String(situacao ?? ''));
+
 /** O total de uma coluna "Nota 1" é o último item. */
 export const totalDaNota = (nota) => (nota.itens.length ? nota.itens[nota.itens.length - 1].valor : '');
 

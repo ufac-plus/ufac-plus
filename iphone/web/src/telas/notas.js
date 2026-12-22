@@ -1,6 +1,6 @@
 import { apagar, ler } from '../lib/armazenamento.js';
 import { atualizarNotas, atualizarSemestre, listaDeSemestres, precisaLer, semestreEmCache } from '../lib/dados.js';
-import { exameDaDisciplina, formatarNota, semestreCurto, situacaoApresentavel, situacaoFaltas, totalDaNota } from '../lib/dominio/academico.js';
+import { disciplinaEncerrada, exameDaDisciplina, formatarNota, semestreCurto, situacaoApresentavel, situacaoFaltas, totalDaNota } from '../lib/dominio/academico.js';
 import { encontrosDaDisciplina, encontrosQueCabem, faltasCombinadas, faltasQueCabem, frasePlanoDeFaltas, sugestaoDeFaltas, totalAnotado } from '../lib/dominio/faltasAnotadas.js';
 import { juntarNovidades, temNovidade } from '../lib/dominio/novidadesNotas.js';
 import { dataISO, deDataISO, formatarDataCurta, formatarPercentual, rotuloAtualizado } from '../lib/dominio/formatos.js';
@@ -26,9 +26,7 @@ function blocoFaltas(d, i, anotacoes, podeAnotar, aulas) {
     ? 'Estimativa: não consegui ler a carga horária desta disciplina.'
     : `Frequência ${s.frequencia}% · carga de ${s.cargaHoraria} h · a ${s.permitidas + 1}ª falta reprova`;
   // Planejador (só no semestre atual): quantas faltas ainda cabem e, pelos Horários, quantos dias de aula isso dá.
-  // Disciplina já encerrada no portal (aprovado, reprovado, dispensa…): não há mais faltas a planejar.
-  const encerrada = /aprovad|reprovad|dispens|aproveitad|trancad|cancelad/i.test(String(d.situacao ?? ''));
-  const restantes = podeAnotar && !encerrada ? faltasQueCabem(s) : null;
+  const restantes = podeAnotar && !disciplinaEncerrada(d.situacao) ? faltasQueCabem(s) : null;
   const plano = frasePlanoDeFaltas(restantes, encontrosQueCabem(restantes, encontrosDaDisciplina(aulas, d.disciplina, new Date())));
   const origem = !c.anotadas
     ? ''

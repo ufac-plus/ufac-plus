@@ -12,6 +12,7 @@ import { formatarData, formatarHoraMin, formatarPrazoCurto, rotuloAtualizado } f
 import { AVISO_REPETIDO, cardapioValeEm, itensDoCardapio, proximaRefeicao, refeicaoRepetida } from '../lib/dominio/refeicoes.js';
 import { atualizarSelo, lerPrefs, sincronizarAgenda } from '../lib/push.js';
 import { abreFora, anunciar, avisar, barraCompacta, botaoRedondo, cabecalho, cru, esqueleto, faixa, html, ic, montar, puxarParaAtualizar, remontar, vazio, vibrarLeve } from '../ui/componentes.js';
+import { carteirinha } from '../ui/icones.js';
 import { cartaoSaldo, escolherFoto, expirado, semEticket, faixaExpirada, faixaDeFalhas, fotoOuIniciais, fraseDeFalha, soletrar } from './comum.js';
 import { abrirQr } from './qr.js';
 import { montarCapivara } from '../ui/capivara.js';
@@ -40,7 +41,7 @@ function cartaoCarteira(carteira) {
   return html`<section class="cartao" aria-labelledby="rotulo-carteira">
     <div class="linha carteira-linha">
       ${carteira.pdf
-        ? html`<span class="carteira-mini pdf" aria-hidden="true">PDF</span>`
+        ? html`<span class="carteira-mini" aria-hidden="true">${cru(carteirinha())}</span>`
         : html`<span class="carteira-mini" aria-hidden="true"><img src="${carteira.url}" alt=""></span>`}
       <div class="cresce"><h2 class="titulo-item" id="rotulo-carteira" style="margin:0">Carteira de estudante</h2><div class="apoio">Fica só neste iPhone</div></div>
       <button class="botao-redondo claro tocavel" data-acao="carteira-adicionar" aria-label="Trocar ou apagar a carteira">${ic('engrenagem')}</button>
