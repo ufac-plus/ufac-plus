@@ -5,7 +5,8 @@
 // Classroom: /google/* só troca e renova a autorização (ver src/google.js); o conteúdo vai do Google direto ao iPhone.
 import { cancelar, dispararAgendados, inscrever } from './agenda.js';
 import { desconectar, renovar, trocar } from './google.js';
-import { dentroDoLimite, respostaMuitosPedidos } from './limite.js';
+import { dentroDe, dentroDoLimite, respostaMuitosPedidos } from './limite.js';
+import { conferirLogin } from './login.js';
 import { receberMetrica, resumoMetricas } from './metricas.js';
 import { paginaDoPainel } from './painel.js';
 import { listaDeOrigens } from './origens.js';
@@ -30,6 +31,8 @@ function comCors(resposta, origem) {
   r.headers.set('Vary', 'Origin');
   return r;
 }
+
+const INSCRICOES_POR_IP = 120; // mesmo número do wrangler.toml (o app reenvia a agenda a cada abertura)
 
 async function lerJson(pedido) {
   try {
@@ -71,6 +74,11 @@ export default {
       resposta = await receberMetrica(pedido, env);
     } else if (url.pathname.startsWith('/google/') && !(await dentroDoLimite(pedido, env))) {
       resposta = respostaMuitosPedidos();
+    } else if (
+      (url.pathname === '/push/inscrever' || url.pathname === '/push/cancelar') &&
+      !(await dentroDe('push', pedido.headers.get('CF-Connecting-IP') ?? 'sem-ip', env.LIMITE_PUSH, INSCRICOES_POR_IP))
+    ) {
+      resposta = respostaMuitosPedidos();
     } else if (url.pathname === '/push/chave') {
       resposta = Response.json({ chave: env.VAPID_PUBLICA });
     } else if (url.pathname === '/push/inscrever' && pedido.method === 'POST') {
@@ -84,7 +92,7 @@ export default {
     } else if (url.pathname === '/google/desconectar' && pedido.method === 'POST') {
       resposta = await desconectar(env, await lerJson(pedido));
     } else {
-      resposta = await repassar(pedido, env);
+      resposta = (await conferirLogin(pedido, env)) ?? (await repassar(pedido, env));
     }
     return comCors(resposta, origem);
   },

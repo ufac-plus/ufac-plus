@@ -45,6 +45,8 @@ export async function assinaturaVapid(endpoint, { publica, privada, assunto }, a
   return `vapid t=${cabecalho}.${corpo}.${paraBase64Url(assinatura)}, k=${publica}`;
 }
 
+const PRAZO_MS = 10_000; // um serviço que não responde não pode segurar a fila
+
 /** Envia um push. Devolve o status do serviço da Apple/Google (404/410 = inscrição morta). */
 export async function enviarPush(inscricao, mensagem, vapid, fetcher = fetch) {
   const corpo = await cifrarMensagem(inscricao, JSON.stringify(mensagem));
@@ -58,6 +60,8 @@ export async function enviarPush(inscricao, mensagem, vapid, fetcher = fetch) {
       Urgency: 'high',
     },
     body: corpo,
+    redirect: 'manual', // nunca segue para outro endereço
+    signal: AbortSignal.timeout(PRAZO_MS),
   });
   return resposta.status;
 }
