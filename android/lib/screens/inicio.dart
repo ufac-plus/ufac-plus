@@ -106,9 +106,16 @@ class TelaInicio extends StatelessWidget {
           ),
           if (identificacao != null)
             // A capivara senta na borda de cima deste cartão (issue #58).
-            KeyedSubtree(
-              key: _chaveIdentificacao,
-              child: _CartaoIdentificacao(identificacao: identificacao, matricula: portal.matricula),
+            // Com ela ligada, o cartão desce um pouco para ela não encostar nos botões do cabeçalho.
+            Padding(
+              padding: EdgeInsets.only(top: Preferencias.instancia.mostrarCapivara
+                    ? espacoDaCapivara(comNome: Preferencias.instancia.nomeCapivara.isNotEmpty)
+                    : 0,
+              ),
+              child: KeyedSubtree(
+                key: _chaveIdentificacao,
+                child: _CartaoIdentificacao(identificacao: identificacao, matricula: portal.matricula),
+              ),
             )
           else if (portal.carregando)
             const Cartao(

@@ -4,6 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../config.dart';
 import 'inicio_cartoes.dart';
 import 'metricas.dart';
+import 'nome_capivara.dart';
 
 /// Escolhas da pessoa. Ficam fora do cache, para "Limpar dados salvos" não apagá-las.
 class Preferencias extends ChangeNotifier {
@@ -23,6 +24,7 @@ class Preferencias extends ChangeNotifier {
   static const _chaveSelo = 'pref_selo_icone';
   static const _chaveCartoes = 'pref_cartoes_inicio';
   static const _chaveCapivara = 'pref_mostrar_capivara';
+  static const _chaveNomeCapivara = 'pref_nome_capivara';
   static const _chaveNotasNovas = 'pref_avisar_notas';
 
   /// Faixa "Nova nota em…" na Início (issue #52). Ligada por padrão, como no web app.
@@ -30,6 +32,9 @@ class Preferencias extends ChangeNotifier {
 
   /// Capivara em cima do cartão de identificação (issue #58). Ligada por padrão, como no web app.
   bool mostrarCapivara = true;
+
+  /// Nome que aparece acima da cabeça dela; vazio não mostra nada. Fica só neste celular.
+  String nomeCapivara = '';
 
   /// Cartões da Início, na ordem escolhida (issue #57).
   List<CartaoInicio> cartoesInicio = [...cartoesPadrao];
@@ -74,6 +79,7 @@ class Preferencias extends ChangeNotifier {
     seloIcone = await _cofre.read(key: _chaveSelo) == 'sim';
     cartoesInicio = lerCartoes(await _cofre.read(key: _chaveCartoes));
     mostrarCapivara = await _cofre.read(key: _chaveCapivara) != 'nao';
+    nomeCapivara = limparNomeCapivara(await _cofre.read(key: _chaveNomeCapivara));
     avisarNotasNovas = await _cofre.read(key: _chaveNotasNovas) != 'nao';
     final salvas = await _cofre.read(key: _chaveRefeicoes);
     if (salvas != null) {
@@ -155,6 +161,12 @@ class Preferencias extends ChangeNotifier {
     await _cofre.write(key: _chaveCapivara, value: novo ? 'sim' : 'nao');
   }
 
+  Future<void> definirNomeCapivara(String novo) async {
+    nomeCapivara = limparNomeCapivara(novo);
+    notifyListeners();
+    await _cofre.write(key: _chaveNomeCapivara, value: nomeCapivara);
+  }
+
   Future<void> definirCartoesInicio(List<CartaoInicio> novos) async {
     cartoesInicio = novos;
     notifyListeners();
@@ -181,6 +193,7 @@ class Preferencias extends ChangeNotifier {
     refeicoesLembrete = {Refeicao.almoco};
     cartoesInicio = [...cartoesPadrao];
     mostrarCapivara = true;
+    nomeCapivara = '';
     avisarNotasNovas = true;
     notifyListeners();
   }

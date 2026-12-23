@@ -1,35 +1,59 @@
-// Capivara mascote da Início (issue #58): estados e física, sem tela. Porte de iphone/web/src/lib/capivara.js, com
-// as mesmas constantes e regras. Coordenadas em px da tela da Início: x é o meio da capivara e y é onde ficam as
-// patas. O poleiro é a borda de cima do cartão de identificação; ela anda entre poleiro.min e poleiro.max.
+// Capivara mascote da Início (issue #58): estados, física e poses, sem tela. A base é a capivara do Matheus para o web app
+// (iphone/web/src/lib/capivara.js); a versão 16-bit e os ajustes vieram da demo (demo-capivara/).
+// Coordenadas em px da tela da Início: x é o meio da capivara e y é onde ficam as patas. O poleiro é a borda de cima
+// do cartão de identificação; ela anda entre poleiro.min e poleiro.max.
 import 'dart:math';
 
 const _gravidade = 1800.0; // px/s²
 const _quedaParaquedas = 70.0; // px/s
 const _andar = 22.0; // px/s
-const _sono = 30.0; // s parada sem ninguém mexer até cochilar
+const _sono = 30.0; // s sem ninguém mexer até dormir
 const _chanceAndar = 0.12; // por segundo
-const _chanceCochilo = 0.01; // por segundo, cochilo fora de hora
+const _chanceTruque = 0.06; // por segundo: uma graça a cada ~15 s parada
+const _chanceVirar = 0.15; // por segundo
 const _chanceAcordar = 0.02; // por segundo, depois de dormir um tempo
-const _velocidadeMax = 2500.0;
-const _margem = 14.0; // distância mínima da beira da tela
-const _topo = 40.0; // não some pelo alto da tela
-const _alturaParaquedas = 70.0; // abre o paraquedas se estiver mais alto que isso acima do poleiro
-const tonturaCapivara = 3.0; // s
-const _toquesParaTonta = 4;
-const _chanceTruque = 0.06; // por segundo: uma animação sorteada a cada ~15 s parada
+const _velocidadeMax = 2500.0; // px/s
+const _parede = 28.0; // distância mínima da beira da tela
+const _teto = 40.0;
+const _alturaParaquedas = 70.0; // abre se estiver caindo mais alto que isso acima do poleiro
+const _tontura = 3.0; // s
+const _toquesParaTonta = 4; // em 1,5 s
+const _viradasParaTonta = 4;
+const _velocidadeVirada = 300.0; // px/s
 const _irritacaoBrava = 8.0;
+const _irritacaoToque = 1.0;
+const _irritacaoSacudida = 2.5;
 const _brava = 4.0; // s
-const pularMortal = 560.0; // px/s
-const duracaoCapivara = {'caixa': 4.0, 'danca': 3.2, 'bocejo': 1.8};
+const _puloMortal = 560.0; // px/s
+const _impulsoMortal = 0.12; // s agachada antes de pular
 const _jetpackSubida = 220.0; // px/s
-const jetpackIgnicao = 0.4; // s pairando enquanto o motor pega
+const jetpackIgnicao = 0.4; // s com o motor engasgando
+const duracaoCapivara = {
+  'feliz': 1.33,
+  'acordando': 0.9,
+  'caixa': 3.7,
+  'danca': 3.2,
+  'bocejo': 1.8,
+  'baralho': 3.75,
+  'speedrun': 4.0,
+  'paciencia': 5.0,
+};
+const discoDesce = 1.2; // s
+const _discoFora = -10.0; // y do disco antes de aparecer
 
+// Modos em que ela não está apoiada no cartão.
 const _noAr = {'arrastada', 'voando', 'paraquedas', 'jetpack', 'abduzida'};
-// Ocupada demais para reagir a toque (o OVNI chegando, o mortal no ar).
-const _surda = {..._noAr, 'ovni', 'mortal'};
 
-/// Animações que ela faz sozinha, com o peso do sorteio (o OVNI é raro de propósito).
-const truquesCapivara = [('caixa', 3), ('danca', 3), ('coracao', 3), ('bocejo', 3), ('mortal', 2), ('ovni', 1)];
+/// As secretas, que saem de cima do cartão: quem diz o que aparece na tela é [cenaCapivara].
+const secretasCapivara = ['speedrun', 'comecome', 'paciencia', 'setas'];
+// Modos em que o toque não faz nada (o disco chegando, o mortal no meio).
+const _surda = {..._noAr, ...secretasCapivara, 'ovni', 'mortal'};
+
+/// O que ela faz sozinha, com o peso do sorteio (as secretas são as mais raras).
+const truquesCapivara = [
+  ('caixa', 6), ('danca', 6), ('coracao', 6), ('bocejo', 6), ('baralho', 6), ('mortal', 4), ('ovni', 2), //
+  ('speedrun', 1), ('comecome', 1), ('paciencia', 1), ('setas', 1),
+];
 
 typedef Sorte = double Function();
 
@@ -40,7 +64,7 @@ String escolherTruque([Sorte? sorte]) {
     if (r < peso) return nome;
     r -= peso;
   }
-  return truquesCapivara.last.$1;
+  return truquesCapivara.first.$1;
 }
 
 class Poleiro {
@@ -49,31 +73,41 @@ class Poleiro {
 }
 
 class Ovni {
-  Ovni({required this.x, required this.y, required this.alvoY});
-  double x, y, alvoY, vx = 0;
-  bool sumida = false;
+  Ovni({required this.x, required this.y});
+  double x, y, vx = 0;
+  bool sumiu = false;
+}
+
+/// Onde o dedo pegou nela e o último ponto usado para medir a velocidade.
+class _Pegada {
+  _Pegada(this.dx, this.dy, this.x, this.y);
+  final double dx, dy;
+  double x, y, t = 0;
 }
 
 class Capivara {
-  Capivara({required Poleiro poleiro, required this.largura, this.calma = false})
-    : poleiro = poleiro,
-      x = poleiro.x,
-      y = poleiro.y;
+  Capivara({required this.poleiro, required this.largura, this.calma = false}) : x = poleiro.x, y = poleiro.y;
 
-  String modo = 'sentada';
+  String modo = 'parada';
   double t = 0, relogio = 0, ocioso = 0;
   double x, y, vx = 0, vy = 0;
   int dir = 1;
   Poleiro poleiro;
   double largura;
-  final bool calma;
+  bool calma;
   double? alvoX;
-  ({double dx, double dy})? pegada;
+  _Pegada? _pegada;
   int viradas = 0;
+  double _sentido = 0;
   List<double> toques = [];
   double tontura = 0, irritacao = 0, brava = 0;
   Ovni? ovni;
-  int giro = 1;
+
+  /// Acabou de dar um mortal: levanta os braços depois de pousar.
+  bool comemora = false;
+
+  /// O "feliz" com coração.
+  bool coracao = false;
 
   void mudar(String novo) {
     modo = novo;
@@ -81,401 +115,571 @@ class Capivara {
   }
 
   bool get noAr => _noAr.contains(modo);
+
+  bool get emCena => secretasCapivara.contains(modo);
+
+  /// Não está ali para ser tocada: o OVNI já levou, ou está numa cena secreta.
+  bool get sumida => emCena || modo == 'abduzida' && (ovni?.sumiu ?? false);
 }
 
 double _limitar(double v, double a, double b) => max(a, min(b, v));
 
-// Pulinho no próprio poleiro (feliz, assustada).
+// Com a página rolada, o cartão sai por cima da tela e o teto sobe junto.
+double _tetoDe(Capivara c) => min(_teto, c.poleiro.y - 100);
+
+double _discoAlto(Capivara c) => max(34, c.poleiro.y - 90);
+
+// Volta para cima do cartão antes de começar uma animação de chão.
+void _apoiar(Capivara c) {
+  c.x = _limitar(c.x, c.poleiro.min, c.poleiro.max);
+  c.y = c.poleiro.y;
+  c.vx = 0;
+  c.vy = 0;
+  c.ovni = null;
+  c.comemora = false;
+}
+
+// Pulo no próprio lugar. Devolve true quando está no chão.
 bool _pular(Capivara c, double dt) {
   if (c.y >= c.poleiro.y && c.vy >= 0) return true;
   c.vy += _gravidade * dt;
   c.y += c.vy * dt;
-  if (c.y >= c.poleiro.y) {
-    c.y = c.poleiro.y;
-    c.vy = 0;
-    return true;
-  }
-  return false;
-}
-
-Capivara fazerTruque(Capivara c, String nome) {
-  c.ocioso = 0;
+  if (c.y < c.poleiro.y) return false;
   c.y = c.poleiro.y;
   c.vy = 0;
-  if (nome == 'coracao') {
-    c.vy = -220;
-    c.mudar('feliz');
-  } else if (nome == 'mortal') {
-    c.vy = -pularMortal;
-    c.giro = -c.dir; // de costas, como um mortal de verdade
-    c.mudar('mortal');
-  } else if (nome == 'ovni') {
-    c.ovni = Ovni(x: c.x, y: -40, alvoY: max(24, c.poleiro.y - 110));
-    c.mudar('ovni');
-  } else {
-    c.mudar(nome);
+  return true;
+}
+
+void _pousar(Capivara c, {bool comemora = false}) {
+  _apoiar(c);
+  c.comemora = comemora;
+  c.mudar('pousando');
+}
+
+/// Começa uma animação agora (no sorteio ou no toque).
+Capivara fazerTruque(Capivara c, String nome) {
+  _apoiar(c);
+  c.tontura = 0;
+  switch (nome) {
+    case 'coracao' || 'feliz':
+      c.coracao = nome == 'coracao';
+      c.vy = -220;
+      c.mudar('feliz');
+    case 'tonta':
+      c.tontura = _tontura;
+      c.mudar('tonta');
+    case 'brava':
+      c.brava = _brava;
+      c.mudar('brava');
+    case 'ovni':
+      c.ovni = Ovni(x: c.x, y: _discoFora);
+      c.mudar('ovni');
+    default: // caixa, baralho, secretas, danca, bocejo, mortal, dormindo, parada
+      c.mudar(nome);
   }
   return c;
 }
 
-// Encher o saco dela: passa do limite, fica brava.
+// Encher o saco dela. Devolve true se ela ficou (ou já estava) brava.
 bool _irritar(Capivara c, double quanto) {
-  c.irritacao += quanto;
   if (c.modo == 'brava') {
     c.brava = min(_brava + 2, c.brava + 0.5);
     return true;
   }
-  if (c.irritacao < _irritacaoBrava || c.noAr) return false;
-  c.brava = _brava;
-  c.tontura = 0;
-  c.y = c.poleiro.y;
-  c.vy = 0;
-  c.mudar('brava');
+  c.irritacao += quanto;
+  if (c.irritacao < _irritacaoBrava || _surda.contains(c.modo)) return false;
+  fazerTruque(c, 'brava');
   return true;
 }
 
-void _pousar(Capivara c) {
-  c.y = c.poleiro.y;
-  c.x = _limitar(c.x, c.poleiro.min, c.poleiro.max);
+void _ligarJetpack(Capivara c) {
+  c.alvoX = _limitar(c.x, c.poleiro.min, c.poleiro.max);
   c.vx = 0;
   c.vy = 0;
-  c.ocioso = 0;
-  c.mudar('pousando');
+  c.mudar('jetpack');
+}
+
+// Volta do alto, já de paraquedas, em cima do cartão.
+void _voltarDoAlto(Capivara c) {
+  c.ovni = null;
+  c.x = _limitar(c.x, c.poleiro.min, c.poleiro.max);
+  c.y = min(-10, c.poleiro.y - 150);
+  c.vx = 0;
+  c.vy = _quedaParaquedas;
+  c.mudar('paraquedas');
 }
 
 Capivara passoCapivara(Capivara c, double dt, [Sorte? sorte]) {
   final s = sorte ?? Random().nextDouble;
   c.t += dt;
   c.relogio += dt;
-  if (!c.noAr && c.modo != 'dormindo') c.ocioso += dt;
+  if (c.modo != 'arrastada' && c.modo != 'dormindo') c.ocioso += dt;
   if (c.modo != 'brava') c.irritacao = max(0, c.irritacao - 0.5 * dt);
 
   switch (c.modo) {
-    case 'sentada':
+    case 'parada':
+      if (c.calma || dt <= 0) break; // movimento reduzido: nada acontece sozinho
       if (c.ocioso >= _sono) {
         c.mudar('dormindo');
         break;
       }
-      // Um sorteio só por quadro: andar, fazer uma graça, cochilar ou olhar para o lado.
-      final andar = c.calma ? 0.0 : _chanceAndar * dt;
-      final truque = andar + (c.calma ? 0.0 : _chanceTruque * dt);
-      final cochilo = truque + _chanceCochilo * dt;
-      final r = s();
-      if (r < andar) {
+      // Um sorteio só por quadro: andar, fazer uma graça ou olhar para o outro lado.
+      final r = s() / dt;
+      if (r < _chanceAndar) {
         c.alvoX = c.poleiro.min + s() * (c.poleiro.max - c.poleiro.min);
         c.mudar('andando');
-      } else if (r < truque) {
+      } else if (r < _chanceAndar + _chanceTruque) {
         fazerTruque(c, escolherTruque(s));
-      } else if (r < cochilo) {
-        c.mudar('dormindo');
-      } else if (r < cochilo + 0.15 * dt) {
+      } else if (r < _chanceAndar + _chanceTruque + _chanceVirar) {
         c.dir = -c.dir;
       }
-    case 'caixa' || 'danca' || 'bocejo':
-      if (c.t >= duracaoCapivara[c.modo]!) {
-        c.ocioso = 0;
-        c.mudar('sentada');
+    case 'andando':
+      final falta = c.alvoX! - c.x;
+      if (falta.abs() < 0.5) {
+        c.mudar('parada');
+        break;
       }
+      c.dir = falta.sign.toInt();
+      c.x += c.dir * min(falta.abs(), _andar * dt);
+    case 'caixa' || 'danca' || 'bocejo' || 'baralho':
+      if (c.t >= duracaoCapivara[c.modo]!) c.mudar('parada');
     case 'mortal':
-      if (_pular(c, dt) && c.t > 0.1) _pousar(c);
+      if (c.t < _impulsoMortal) break;
+      if (c.t - dt < _impulsoMortal) c.vy = -_puloMortal;
+      if (_pular(c, dt)) _pousar(c, comemora: true);
     case 'brava':
       c.brava -= dt;
       if (c.brava <= 0) {
         c.brava = 0;
         c.irritacao = 0;
-        c.ocioso = 0;
-        c.mudar('sentada');
+        c.mudar('parada');
       }
-    case 'ovni':
-      // O disco desce até em cima dela; depois de um instante liga o raio e ela começa a subir.
-      final o = c.ovni!;
-      o.y = -40 + (o.alvoY + 40) * min(1, c.t / 1.2);
-      if (c.t >= 1.6) c.mudar('abduzida');
-    case 'abduzida':
-      final o = c.ovni!;
-      if (!o.sumida) {
-        c.y -= 70 * dt;
-        c.x += (o.x - c.x) * min(1, 3 * dt);
-        if (c.y <= o.y + 18) {
-          o.sumida = true;
-          o.vx = (o.x < c.largura / 2 ? -1 : 1) * 260;
-          c.t = 0;
-        }
-      } else {
-        o.x += o.vx * dt;
-        o.y -= 40 * dt;
-        // O disco foi embora: ela volta caindo do alto, de paraquedas, em cima do cartão.
-        if (c.t >= 1.4) {
-          c.ovni = null;
-          c.x = _limitar(c.x, c.poleiro.min, c.poleiro.max);
-          c.y = _topo;
-          c.vx = 0;
-          c.vy = 0;
-          c.mudar('voando');
-        }
-      }
-    case 'andando':
-      final falta = c.alvoX! - c.x;
-      if (falta != 0) c.dir = falta.sign.toInt();
-      c.x = _limitar(c.x + falta.sign * min(falta.abs(), _andar * dt), c.poleiro.min, c.poleiro.max);
-      if ((c.alvoX! - c.x).abs() < 0.5 || c.x == c.poleiro.min || c.x == c.poleiro.max) c.mudar('sentada');
     case 'dormindo':
-      if (c.t > 45 && s() < _chanceAcordar * dt) {
+      if (c.t > 45 && !c.calma && s() < _chanceAcordar * dt) {
         c.ocioso = 0;
-        c.mudar('sentada');
+        c.mudar('parada');
       }
     case 'acordando' || 'feliz':
-      final noChao = _pular(c, dt);
-      if (noChao && c.t >= (c.modo == 'feliz' ? 0.7 : 0.9)) {
-        c.ocioso = 0;
-        c.mudar('sentada');
-      }
+      if (_pular(c, dt) && c.t >= duracaoCapivara[c.modo]!) c.mudar('parada');
     case 'tonta':
       c.tontura -= dt;
       if (c.tontura <= 0) {
         c.tontura = 0;
-        c.ocioso = 0;
-        c.mudar('sentada');
+        c.mudar('parada');
       }
+    case 'ovni':
+      // O disco desce até em cima dela, acende o feixe e um instante depois ela começa a subir.
+      final f = 1 - min(1.0, c.t / discoDesce);
+      c.ovni!.y = _discoFora + (_discoAlto(c) - _discoFora) * (1 - f * f);
+      if (c.t >= discoDesce + 0.5) c.mudar('abduzida');
+    case 'abduzida':
+      final o = c.ovni!;
+      if (!o.sumiu) {
+        c.y -= 70 * dt;
+        c.x = o.x + sin(c.t * 4) * 4;
+        if (c.y <= o.y - 8) {
+          o.sumiu = true;
+          o.vx = (o.x < c.largura / 2 ? 1 : -1) * 260;
+          c.t = 0;
+        }
+        break;
+      }
+      o.x += o.vx * dt;
+      o.y -= 60 * dt;
+      if (c.t >= 1.4) _voltarDoAlto(c);
+    case 'speedrun':
+      if (c.t >= duracaoCapivara['speedrun']!) _pousar(c);
+    case 'comecome':
+      if (c.t * _velocidadeComeCome(c) >= _volta(c)) fazerTruque(c, 'feliz');
+    case 'paciencia':
+      if (c.t >= duracaoCapivara['paciencia']!) _voltarDoAlto(c);
+    case 'setas':
+      if (c.t >= _fimSetas) fazerTruque(c, 'feliz');
     case 'voando' || 'paraquedas':
       final antes = c.y;
       if (c.modo == 'voando') {
         c.vy += _gravidade * dt;
       } else {
         c.vy += (_quedaParaquedas - c.vy) * min(1, 8 * dt);
-        // Plana de volta para cima do cartão, balançando um pouco.
+        // Plana até ficar em cima do cartão, a tempo de pousar nele.
+        final resta = max(0.4, (c.poleiro.y - c.y) / _quedaParaquedas);
         final alvo = _limitar(c.x, c.poleiro.min, c.poleiro.max);
-        c.vx = _limitar((alvo - c.x) * 2, -80, 80) + sin(c.t * 3) * 12;
+        c.vx = _limitar((alvo - c.x) / resta * 2, -320, 320) + sin(c.t * 3) * 12;
       }
       c.x += c.vx * dt;
       c.y += c.vy * dt;
-      if (c.x < _margem) {
-        c.x = _margem;
+      if (c.x < _parede) {
+        c.x = _parede;
         c.vx = c.vx.abs() * 0.6;
       }
-      if (c.x > c.largura - _margem) {
-        c.x = c.largura - _margem;
+      if (c.x > c.largura - _parede) {
+        c.x = c.largura - _parede;
         c.vx = -c.vx.abs() * 0.6;
       }
-      if (c.y < _topo) {
-        c.y = _topo;
-        c.vy = c.vy.abs() * 0.5;
+      if (c.vy < 0 && c.y < _tetoDe(c)) {
+        c.y = _tetoDe(c);
+        c.vy = -c.vy * 0.5;
       }
       if (c.modo == 'voando' && c.vy > 0 && c.y < c.poleiro.y - _alturaParaquedas) {
         c.vy *= 0.3; // o tranco de abrir
         c.mudar('paraquedas');
       }
-      if (c.vy > 0 && antes <= c.poleiro.y && c.y >= c.poleiro.y) _pousar(c);
+      final sobreOCartao = c.x > c.poleiro.min - 24 && c.x < c.poleiro.max + 24;
+      if (c.vy > 0 && antes <= c.poleiro.y && c.y >= c.poleiro.y && sobreOCartao) {
+        _pousar(c);
+      } else if (c.y > c.poleiro.y + 60) {
+        _ligarJetpack(c); // errou o cartão (caiu ao lado dele, ou a página rolou)
+      }
     case 'jetpack':
-      // Pega o jetpack, o motor engasga um instante, e sobe até passar um pouco do cartão.
       if (c.t < jetpackIgnicao) break;
-      c.vy += (-_jetpackSubida - c.vy) * min(1, 5 * dt);
-      c.vx = _limitar((c.alvoX! - c.x) * 2.5, -160, 160);
-      c.x = _limitar(c.x + c.vx * dt, _margem, c.largura - _margem);
+      final falta = c.alvoX! - c.x;
+      // Sobe até passar um pouco do cartão e espera ali até ficar em cima dele.
+      final alto = c.y <= c.poleiro.y - 35;
+      c.vy += ((alto ? 0 : -_jetpackSubida) - c.vy) * min(1, (alto ? 12 : 5) * dt);
+      c.vx = _limitar(falta * 2.5, -160, 160);
+      if (c.vx.abs() > 20) c.dir = c.vx.sign.toInt();
+      c.x = _limitar(c.x + c.vx * dt, _parede, c.largura - _parede);
       c.y += c.vy * dt;
-      // Passou do cartão: desliga o motor e cai de leve em cima dele.
-      if (c.y <= c.poleiro.y - 35) c.mudar('voando');
+      if (alto && falta.abs() < 20) c.mudar('voando');
     case 'pousando':
-      if (c.t >= 0.35) c.mudar(c.tontura > 0 ? 'tonta' : 'sentada');
+      if (c.t < (c.comemora && c.tontura <= 0 ? 0.75 : 0.35)) break;
+      c.comemora = false;
+      c.mudar(c.tontura > 0 ? 'tonta' : 'parada');
   }
   return c;
 }
 
 Capivara tocarCapivara(Capivara c, [Sorte? sorte]) {
-  if (_surda.contains(c.modo)) return c;
   c.ocioso = 0;
+  if (_surda.contains(c.modo)) return c;
   c.toques = [...c.toques.where((t) => c.relogio - t < 1.5), c.relogio];
-  if (_irritar(c, 1)) return c;
-  if (c.modo == 'tonta') return c;
+  if (_irritar(c, _irritacaoToque) || c.modo == 'tonta') return c;
   if (c.modo == 'dormindo' || c.modo == 'caixa') {
     // Acordada ou achada na caixa: pula assustada, com o "!".
-    c.y = c.poleiro.y;
+    _apoiar(c);
     c.vy = -160;
     c.mudar('acordando');
   } else if (c.toques.length >= _toquesParaTonta) {
     c.toques = [];
-    c.tontura = tonturaCapivara;
-    c.y = c.poleiro.y;
-    c.vy = 0;
-    c.mudar('tonta');
+    fazerTruque(c, 'tonta');
   } else {
-    // A graça é sorteada: quase sempre o coração, às vezes um mortal ou uma dança.
+    // A graça é sorteada: quase sempre o coração; de vez em quando, uma das secretas.
     final r = (sorte ?? Random().nextDouble)();
-    fazerTruque(c, r < 0.6 ? 'coracao' : (r < 0.8 ? 'mortal' : 'danca'));
+    if (r < 0.95 || c.calma) {
+      fazerTruque(c, r < 0.6 ? 'coracao' : (r < 0.8 ? 'mortal' : 'danca'));
+    } else {
+      fazerTruque(c, secretasCapivara[min(3, ((r - 0.95) * 80).floor())]);
+    }
   }
   return c;
 }
 
 Capivara agarrarCapivara(Capivara c, double px, double py) {
-  c.pegada = (dx: c.x - px, dy: c.y - py);
+  c._pegada = _Pegada(c.x - px, c.y - py, c.x, c.y);
+  c.ovni = null;
   c.vx = 0;
   c.vy = 0;
   c.viradas = 0;
+  c._sentido = 0;
   c.ocioso = 0;
   c.mudar('arrastada');
   return c;
 }
 
+/// [dt]: segundos desde o último movimento do dedo.
 Capivara moverCapivara(Capivara c, double px, double py, double dt) {
-  if (c.modo != 'arrastada' || dt <= 0) return c;
-  final nx = px + c.pegada!.dx;
-  final ny = py + c.pegada!.dy;
-  final vx = (nx - c.x) / dt;
-  final vy = (ny - c.y) / dt;
-  // Conta as viradas bruscas de lado: é ela sendo balançada.
-  if (vx.abs() > 300 && c.vx.abs() > 300 && vx.sign != c.vx.sign) c.viradas += 1;
-  c.vx = vx.abs() > 300 || c.vx.abs() <= 300 ? (c.vx + vx) / 2 : vx;
+  final p = c._pegada;
+  if (c.modo != 'arrastada' || p == null) return c;
+  c.x = px + p.dx;
+  c.y = py + p.dy;
+  p.t += dt;
+  if (p.t < 0.008) return c; // movimentos colados demais dariam velocidade falsa
+  final vx = (c.x - p.x) / p.t;
+  final vy = (c.y - p.y) / p.t;
+  p
+    ..t = 0
+    ..x = c.x
+    ..y = c.y;
+  if (vx.abs() > _velocidadeVirada) {
+    // Conta as viradas bruscas de lado: é ela sendo balançada.
+    if (c._sentido != 0 && vx.sign != c._sentido) {
+      c.viradas += 1;
+      c.vx = vx;
+    }
+    c._sentido = vx.sign;
+    c.dir = vx.sign.toInt();
+  }
+  c.vx = (c.vx + vx) / 2;
   c.vy = (c.vy + vy) / 2;
-  if (vx.abs() > 300) c.dir = vx.sign.toInt();
-  c.x = nx;
-  c.y = ny;
   return c;
 }
 
-Capivara soltarCapivara(Capivara c) {
+/// [parado]: o dedo ficou quieto antes de soltar, então ela só cai.
+Capivara soltarCapivara(Capivara c, {bool parado = false}) {
   if (c.modo != 'arrastada') return c;
-  if (c.viradas >= 4) {
-    c.tontura = tonturaCapivara;
-    c.irritacao += 2;
-  }
-  if (sqrt(c.vx * c.vx + c.vy * c.vy) > 900) c.irritacao += 1.5; // jogada longe
-  c.pegada = null;
-  c.vx = _limitar(c.vx, -_velocidadeMax, _velocidadeMax);
-  c.vy = _limitar(c.vy, -_velocidadeMax, _velocidadeMax);
+  if (c.viradas >= _viradasParaTonta) c.tontura = _tontura;
+  c._pegada = null;
+  c.ocioso = 0;
+  final v = parado ? 0.0 : sqrt(c.vx * c.vx + c.vy * c.vy);
+  final corte = v > _velocidadeMax ? _velocidadeMax / v : (v > 0 ? 1.0 : 0.0);
+  c.vx *= corte;
+  c.vy *= corte;
   if (c.y > c.poleiro.y + 4) {
-    // Solta abaixo do cartão: liga o jetpack e volta voando para cima dele.
-    c.alvoX = _limitar(c.x, c.poleiro.min, c.poleiro.max);
-    c.vx = 0;
-    c.vy = 0;
-    c.mudar('jetpack');
-    return c;
+    _ligarJetpack(c); // solta abaixo do cartão: volta voando para cima dele
+  } else {
+    c.mudar('voando');
   }
-  c.mudar('voando');
   return c;
 }
 
 Capivara sacudirCapivara(Capivara c) {
   c.ocioso = 0;
-  if (c.modo == 'brava') {
-    _irritar(c, 2.5);
-    return c;
+  if (_irritar(c, _irritacaoSacudida)) return c;
+  if (_surda.contains(c.modo)) {
+    c.tontura = _tontura; // fica tonta quando pousar
+  } else {
+    fazerTruque(c, 'tonta');
   }
-  c.tontura = tonturaCapivara;
-  if (c.noAr || c.modo == 'ovni' || c.modo == 'mortal') {
-    c.irritacao += 2.5; // fica tonta quando pousar
-    return c;
-  }
-  c.irritacao += 2.5;
-  if (_irritar(c, 0)) return c;
-  c.y = c.poleiro.y;
-  c.vy = 0;
-  c.mudar('tonta');
   return c;
 }
 
-/// O cartão mudou de lugar (rolagem, giro da tela): leva junto quem está sentada nele.
+/// O cartão mudou de lugar (rolagem, giro da tela): leva junto quem está em cima dele.
 Capivara ajustarPoleiro(Capivara c, Poleiro poleiro, double largura) {
   final dy = poleiro.y - c.poleiro.y;
   c.poleiro = poleiro;
   c.largura = largura;
-  if (!c.noAr) {
-    c.y += dy;
-    c.ovni?.alvoY += dy;
-    c.x = _limitar(c.x, poleiro.min, poleiro.max);
-    if (c.alvoX != null) c.alvoX = _limitar(c.alvoX!, poleiro.min, poleiro.max);
-  }
+  if (c.alvoX case final a?) c.alvoX = _limitar(a, poleiro.min, poleiro.max);
+  if (c.noAr) return c;
+  c.y += dy;
+  c.x = _limitar(c.x, poleiro.min, poleiro.max);
+  c.ovni?.x = c.x;
   return c;
 }
 
-/// O que desenhar agora.
-class QuadroCapivara {
-  String sprite = 'sentada';
-  int dir = 1;
-  double inclinacao = 0, escalaY = 1, poeira = 0, caixaY = 0, deslocY = 0;
-  bool zzz = false, paraquedas = false, coracao = false, estrelas = false, exclamacao = false;
-  bool jetpack = false, ligado = false, caixa = false, oculta = false, raio = false, notas = false;
-  bool vermelha = false, veia = false;
-  ({double x, double y})? ovni;
+// ---------- Cenas secretas ----------
+
+/// Um quadro da folha solto na tela: [x] é o meio dele e [y], as patas.
+typedef ItemCena = ({String anim, double t, double x, double y, int dir, double alfa});
+
+const _fora = 45.0; // px além da beira da tela em que ela já não aparece
+const _setas = ['cima', 'cima', 'baixo', 'baixo', 'esquerda', 'direita', 'esquerda', 'direita'];
+const _manada = 26;
+const _fimSetas = 6.5; // s
+
+double _volta(Capivara c) => c.largura + _fora * 2;
+
+// Anda [s] px a partir do lugar dela; quem sai por um lado da tela entra pelo outro.
+double _emVolta(Capivara c, double s) => (c.x + s + _fora) % _volta(c) - _fora;
+
+double _velocidadeComeCome(Capivara c) => max(130, c.largura / 4);
+
+double _acaso(int i, int n) {
+  final v = sin(i * 12.9 + n * 78.2) * 43758.5;
+  return v - v.floor();
 }
 
-/// [tempo]: segundos de animação (para piscar, passos e balanço).
-QuadroCapivara quadroCapivara(Capivara c, double tempo) {
-  final q = QuadroCapivara()..dir = c.dir;
-  switch (c.modo) {
-    case 'sentada':
-      q.sprite = tempo % 3.7 < 0.15 ? 'piscando' : 'sentada';
-    case 'andando':
-      q.sprite = (tempo * 6).floor() % 2 == 1 ? 'andar2' : 'andar1';
-    case 'dormindo':
-      q.sprite = 'dormindo';
-      q.zzz = true;
-      q.escalaY = 1 + sin(tempo * 2) * 0.02; // respira
-    case 'acordando':
-      q.sprite = 'assustada';
-      q.exclamacao = true;
-    case 'feliz':
-      q.sprite = 'feliz';
-      q.coracao = true;
-    case 'tonta':
-      q.sprite = 'tonta';
-      q.estrelas = true;
-      q.inclinacao = sin(tempo * 6) * 0.12;
-    case 'arrastada':
-      q.sprite = 'arrastada';
-      q.inclinacao = _limitar(-c.vx / 2500, -0.6, 0.6) + sin(tempo * 9) * 0.05;
-    case 'voando':
-      q.sprite = 'arrastada';
-      q.inclinacao = _limitar(c.vx / 3000, -0.5, 0.5);
-    case 'paraquedas':
-      q.sprite = 'sentada';
-      q.paraquedas = true;
-      q.inclinacao = sin(c.t * 3) * 0.08;
-    case 'jetpack':
-      q.sprite = 'arrastada';
-      q.jetpack = true;
-      q.ligado = c.t >= jetpackIgnicao;
-      q.inclinacao = _limitar(c.vx / 800, -0.25, 0.25);
-    case 'caixa':
-      // A caixa cai em cima dela, fica parada (com o "!") e sobe de novo.
-      final t = c.t, d = duracaoCapivara['caixa']!;
-      q.caixa = true;
-      q.oculta = t > 0.3 && t < d - 0.5;
-      q.caixaY = t < 0.3 ? -30 * (1 - t / 0.3) : (t > d - 0.5 ? -40 * ((t - (d - 0.5)) / 0.5) : 0);
-      q.exclamacao = t >= 2.2 && t < 3.0;
-      q.sprite = 'assustada';
-    case 'danca':
-      q.sprite = (tempo * 4).floor() % 2 == 1 ? 'danca2' : 'danca1';
-      q.notas = true;
-      q.deslocY = -sin(tempo * pi * 4).abs() * 3;
-    case 'bocejo':
-      final abre = c.t > 0.2 && c.t < 1.5;
-      q.sprite = abre ? 'bocejo' : 'piscando';
-      q.inclinacao = abre ? -c.dir * 0.12 : 0;
-    case 'mortal':
-      q.sprite = 'feliz';
-      q.inclinacao = c.giro * pi * 2 * min(1, c.t / ((2 * pularMortal) / _gravidade));
-    case 'brava':
-      q.sprite = 'brava';
-      q.vermelha = true;
-      q.veia = true;
-      q.deslocY = -sin(tempo * 10).abs() * 2; // bate o pé
-    case 'ovni':
-      if (c.ovni case final o?) q.ovni = (x: o.x, y: o.y);
-      q.raio = c.t >= 1.2;
-      q.sprite = c.t >= 1.2 ? 'assustada' : 'sentada';
-      q.exclamacao = c.t >= 1.2;
-    case 'abduzida':
-      if (c.ovni case final o?) q.ovni = (x: o.x, y: o.y);
-      q.raio = c.ovni != null && !c.ovni!.sumida;
-      q.oculta = c.ovni?.sumida ?? false;
-      q.sprite = 'arrastada';
-      q.inclinacao = sin(c.relogio * 5) * 0.2;
-    case 'pousando':
-      q.sprite = 'sentada';
-      q.escalaY = 0.8 + min(1, c.t / 0.35) * 0.2; // amassa e volta
-      q.poeira = 1 - min(1, c.t / 0.35);
+/// O que desenhar agora numa cena secreta, na ordem; null fora delas.
+List<ItemCena>? cenaCapivara(Capivara c) => switch (c.modo) {
+  'speedrun' => _cenaSpeedrun(c),
+  'comecome' => _cenaComeCome(c),
+  'paciencia' => _cenaPaciencia(c),
+  'setas' => _cenaSetas(c),
+  _ => null,
+};
+
+// Corre de costas, cada vez mais rápido, e para de repente onde começou.
+List<ItemCena> _cenaSpeedrun(Capivara c) {
+  final volta = _volta(c);
+  final voltas = _limitar(2000 / volta, 2, 4).round();
+  double caminho(double t) => volta * voltas * pow(_limitar((t - 0.5) / (duracaoCapivara['speedrun']! - 0.5), 0, 1), 3);
+  final s = caminho(c.t);
+  final y = c.y - sin(c.t * 9).abs() * 4;
+  final anim = c.t < 0.5 ? 'agachada' : (s < 60 ? 'arranque' : 'speedrun');
+  ItemCena em(double onde, double alfa) =>
+      (anim: anim, t: c.t, x: _emVolta(c, -c.dir * onde), y: y, dir: c.dir, alfa: alfa);
+  return [
+    for (var i = 6; i > 0; i--)
+      // Rastro só depois de pegar velocidade.
+      if (s - caminho(c.t - i * 0.03) >= i * 4) em(caminho(c.t - i * 0.03), 0.4 * (1 - i / 7)),
+    em(s, 1),
+  ];
+}
+
+// Dá uma volta na tela comendo as bolinhas; a grande fica por último.
+List<ItemCena> _cenaComeCome(Capivara c) {
+  final volta = _volta(c);
+  final s = c.t * _velocidadeComeCome(c);
+  ItemCena bolinha(double longe, String anim) =>
+      (anim: anim, t: 0, x: _emVolta(c, c.dir * longe), y: c.y + 6, dir: 1, alfa: 1);
+  return [
+    for (var longe = 44.0; longe < volta - 34; longe += 24)
+      if (longe > s + 20) bolinha(longe, 'bolinha'),
+    if (s > 70 && volta - 12 > s + 20) bolinha(volta - 12, 'bolinhaGrande'),
+    (anim: 'comecome', t: c.t, x: _emVolta(c, c.dir * min(s, volta)), y: c.y + 8, dir: c.dir, alfa: 1),
+  ];
+}
+
+// Figurinhas dela quicando e deixando rastro, como as cartas no fim da paciência.
+List<ItemCena> _cenaPaciencia(Capivara c) {
+  final lado = c.x > c.largura / 2 ? -1 : 1; // a maioria vai para o lado mais longo
+  final alto = _limitar(c.poleiro.y - 40, 50, 130);
+  final alfa = _limitar((duracaoCapivara['paciencia']! - c.t) / 0.5, 0, 1);
+  final itens = <ItemCena>[];
+  for (final (k, (rapidez, forca)) in const [(1.0, 1.0), (1.45, 0.75), (-0.9, 0.9), (0.8, 1.05)].indexed) {
+    final vx = lado * rapidez * max(95.0, c.largura / 4);
+    var x = c.x, y = c.poleiro.y, vy = -sqrt(2 * 1100 * alto * forca), falta = c.t - k * 0.55;
+    while (falta > 0 && x > -_fora && x < c.largura + _fora) {
+      final dt = min(0.045, falta);
+      falta -= dt;
+      vy += 1100 * dt;
+      x += vx * dt;
+      y += vy * dt;
+      if (y > c.poleiro.y) {
+        y = c.poleiro.y;
+        vy = -vy.abs() * 0.85;
+      }
+      itens.add((anim: 'paciencia', t: 0, x: x, y: y, dir: vx.sign.toInt(), alfa: alfa));
+    }
   }
-  return q;
+  return itens;
+}
+
+// O código das setas (cima, cima, baixo, baixo, esquerda, direita, esquerda, direita) chama uma manada.
+List<ItemCena> _cenaSetas(Capivara c) {
+  final itens = <ItemCena>[];
+  for (var i = 0; i < _manada; i++) {
+    final s = (c.t - 2 - i / _manada * 1.6) * (_volta(c) / 2.4) * (0.87 + 0.3 * _acaso(i, 1));
+    if (s <= 0 || s >= _volta(c)) continue;
+    itens.add((
+      anim: i % 3 == 0 ? 'andando' : 'clone${1 + i % 5}',
+      t: c.t * 1.6 + i,
+      x: c.dir > 0 ? s - _fora : c.largura + _fora - s,
+      y: c.y - _acaso(i, 2) * 16,
+      dir: c.dir,
+      alfa: 1,
+    ));
+  }
+  itens.sort((a, b) => a.y.compareTo(b.y)); // as de trás primeiro
+  itens.add((anim: 'parada', t: c.t, x: c.x, y: c.y, dir: c.dir, alfa: 1));
+  final alfa = _limitar((2.3 - c.t) / 0.3, 0, 1);
+  final meio = _limitar(c.x, 96, c.largura - 96);
+  for (final (i, seta) in _setas.indexed) {
+    if (alfa > 0 && c.t > 0.2 + i * 0.18) {
+      itens.add((anim: seta, t: 0, x: meio + (i - 3.5) * 22, y: c.y - 44, dir: 1, alfa: alfa));
+    }
+  }
+  return itens;
+}
+
+// ---------- Poses ----------
+
+/// Uma linha da folha assets/capivara.png (quadros de 56 px; quadro i da linha r em x = i * 56, y = r * 56).
+/// Com [fps] repete; com [tempos] (s de cada quadro) toca uma vez e para no último.
+/// [cabeca]: topo da cabeça no quadro, onde ficam coração, estrelas, z e "!".
+class AnimacaoCapivara {
+  const AnimacaoCapivara(this.linha, this.quadros, {this.fps = 1, this.tempos, this.cabeca = (28, 20)});
+  final int linha;
+  final List<int> quadros;
+  final double fps;
+  final List<double>? tempos;
+  final (int, int) cabeca;
+
+  int quadroEm(double t) {
+    final tempos = this.tempos;
+    if (tempos == null) return quadros[(t * fps).floor() % quadros.length];
+    var i = 0;
+    while (i < quadros.length - 1 && t >= tempos[i]) {
+      t -= tempos[i++];
+    }
+    return quadros[i];
+  }
+}
+
+/// Tabela única: para trocar uma animação, basta mudar a linha, os quadros ou a velocidade.
+const animacoesCapivara = {
+  'parada': AnimacaoCapivara(0, [0, 1, 2, 3], fps: 4, cabeca: (34, 19)),
+  'andando': AnimacaoCapivara(1, [0, 1, 2, 3, 4, 5], fps: 8, cabeca: (34, 19)),
+  'feliz': AnimacaoCapivara(2, [0, 1, 2, 3], fps: 6, cabeca: (34, 15)),
+  'bocejo': AnimacaoCapivara(3, [1, 0, 1], tempos: [0.3, 1, 0.5], cabeca: (31, 16)),
+  'dormindo': AnimacaoCapivara(4, [0, 1], cabeca: (36, 31)),
+  'brava': AnimacaoCapivara(5, [0], cabeca: (34, 21)),
+  'tonta': AnimacaoCapivara(6, [0, 1, 2, 1], fps: 5, cabeca: (31, 17)),
+  'danca': AnimacaoCapivara(7, [0, 1, 2, 3], fps: 5, cabeca: (29, 15)),
+  'caixa': AnimacaoCapivara(8, [0, 1, 2, 3, 4], tempos: [0.4, 0.4, 0.3, 1.7, 0.9], cabeca: (28, 22)),
+  'assustada': AnimacaoCapivara(9, [0], cabeca: (38, 19)),
+  'abduzida': AnimacaoCapivara(9, [0, 1, 2, 3], fps: 5, cabeca: (38, 19)),
+  'disco': AnimacaoCapivara(10, [0, 1], fps: 4),
+  'mortal': AnimacaoCapivara(11, [0, 1, 2, 3], tempos: [0.12, 0.16, 0.22, 0.24], cabeca: (28, 12)),
+  'fimDoMortal': AnimacaoCapivara(11, [4, 5], tempos: [0.15, 0.6], cabeca: (28, 9)),
+  'voando': AnimacaoCapivara(12, [0, 1], fps: 4, cabeca: (34, 10)),
+  'arrastada': AnimacaoCapivara(13, [0, 1], fps: 4, cabeca: (27, 7)),
+  'paraquedas': AnimacaoCapivara(13, [0, 1], fps: 2, cabeca: (27, 7)),
+  'pouso': AnimacaoCapivara(14, [0], cabeca: (34, 23)),
+  'paraquedasObjeto': AnimacaoCapivara(15, [0]),
+  // Secretas
+  'agachada': AnimacaoCapivara(16, [0, 1], fps: 8, cabeca: (34, 22)),
+  'arranque': AnimacaoCapivara(16, [2], cabeca: (34, 10)),
+  'speedrun': AnimacaoCapivara(16, [3, 4, 5], fps: 12, cabeca: (34, 10)),
+  'baralho': AnimacaoCapivara(17, [0, 0, 1, 2, 2, 2, 3, 4, 4, 4, 5, 6, 6, 6, 7], fps: 4, cabeca: (26, 6)),
+  'comecome': AnimacaoCapivara(18, [0, 1, 2, 3], fps: 10, cabeca: (34, 10)),
+  'paciencia': AnimacaoCapivara(19, [0]),
+  'clone1': AnimacaoCapivara(20, [0, 1, 2, 3, 4, 5], fps: 8),
+  'clone2': AnimacaoCapivara(21, [0, 1, 2, 3, 4, 5], fps: 8),
+  'clone3': AnimacaoCapivara(22, [0, 1, 2, 3, 4, 5], fps: 8),
+  'clone4': AnimacaoCapivara(23, [0, 1, 2, 3, 4, 5], fps: 8),
+  'clone5': AnimacaoCapivara(24, [0, 1, 2, 3, 4, 5], fps: 8),
+  'cima': AnimacaoCapivara(25, [0]),
+  'baixo': AnimacaoCapivara(25, [1]),
+  'esquerda': AnimacaoCapivara(25, [2]),
+  'direita': AnimacaoCapivara(25, [3]),
+  'bolinha': AnimacaoCapivara(25, [4]),
+  'bolinhaGrande': AnimacaoCapivara(25, [5]),
+};
+
+/// Como desenhar agora: a animação, o tempo dentro dela e a transformação ([pivo]: px da folha acima das patas).
+class PoseCapivara {
+  PoseCapivara(this.anim, this.t);
+  String anim;
+  double t, giro = 0, achata = 1, pivo = 0, desloca = 0, poeira = 0;
+}
+
+/// [tempo]: segundos de animação desde que ela apareceu.
+PoseCapivara poseCapivara(Capivara c, double tempo) {
+  final p = PoseCapivara(c.modo, c.t);
+  switch (c.modo) {
+    case 'parada':
+      p.t = c.calma ? 0 : tempo;
+    case 'dormindo':
+      if (c.calma) p.t = 0;
+    case 'acordando':
+      p.anim = 'assustada';
+    case 'brava':
+      p.desloca = -sin(c.t * 10).abs() * 2; // bate o pé
+    case 'ovni':
+      p.anim = c.t >= discoDesce ? 'assustada' : 'parada';
+    case 'abduzida':
+      p.giro = sin(c.t * 5) * 0.2;
+      p.pivo = 17;
+    case 'arrastada': // pendurada pelo cangote
+      p.giro = _limitar(-c.vx / 2500, -0.6, 0.6) + sin(tempo * 9) * 0.05;
+      p.pivo = 38;
+    case 'voando':
+      p.giro = _limitar(c.vx / 3000, -0.5, 0.5);
+      p.pivo = 25;
+    case 'paraquedas':
+      p.giro = sin(c.t * 3) * 0.08;
+      p.pivo = 40;
+    case 'jetpack':
+      p.anim = 'voando';
+      p.giro = _limitar(c.vx / 800, -0.25, 0.25);
+      p.pivo = 25;
+    case 'pousando':
+      final f = min(1.0, c.t / 0.35);
+      p.anim = c.comemora && c.tontura <= 0 ? 'fimDoMortal' : 'pouso';
+      p.achata = 0.82 + 0.18 * f;
+      p.poeira = 1 - f;
+  }
+  return p;
 }
 
 /// Sacudida do celular: três trancos fortes (mudança brusca da aceleração, em m/s²) em menos de 0,8 s.

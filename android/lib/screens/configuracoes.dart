@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../config.dart';
@@ -9,6 +10,7 @@ import '../data/editais.dart';
 import '../data/foto_perfil.dart';
 import '../data/lembrete_aula.dart';
 import '../data/lembrete_refeicao.dart';
+import '../data/nome_capivara.dart';
 import '../data/perfil.dart';
 import '../data/preferencias.dart';
 import '../data/repositorio_portal.dart';
@@ -221,6 +223,13 @@ class TelaConfiguracoes extends StatelessWidget {
                     valor: prefs.mostrarCapivara,
                     aoMudar: prefs.definirMostrarCapivara,
                   ),
+                  if (prefs.mostrarCapivara)
+                    _LinhaAcao(
+                      icone: Icons.badge_rounded,
+                      titulo: 'Nome da capivara',
+                      apoio: prefs.nomeCapivara.isEmpty ? 'Aparece acima da cabeça dela' : prefs.nomeCapivara,
+                      aoTocar: () => showDialog<void>(context: context, builder: (_) => const _DialogoNomeCapivara()),
+                    ),
                 ],
               ),
 
@@ -554,6 +563,54 @@ class _LinhaChave extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Escolhe o nome da capivara; vazio tira o nome.
+class _DialogoNomeCapivara extends StatefulWidget {
+  const _DialogoNomeCapivara();
+
+  @override
+  State<_DialogoNomeCapivara> createState() => _DialogoNomeCapivaraState();
+}
+
+class _DialogoNomeCapivaraState extends State<_DialogoNomeCapivara> {
+  final _nome = TextEditingController(text: Preferencias.instancia.nomeCapivara);
+
+  @override
+  void dispose() {
+    _nome.dispose();
+    super.dispose();
+  }
+
+  void _salvar() {
+    Preferencias.instancia.definirNomeCapivara(_nome.text);
+    Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Nome da capivara'),
+    scrollable: true,
+    content: TextField(
+      controller: _nome,
+      autofocus: true,
+      maxLength: nomeCapivaraMax,
+      textCapitalization: TextCapitalization.words,
+      textInputAction: TextInputAction.done,
+      // Só o que as letras de pixel sabem desenhar (sem emoji).
+      inputFormatters: [
+        TextInputFormatter.withFunction(
+          (antes, depois) => depois.text.split('').every(letrasCapivara.containsKey) ? depois : antes,
+        ),
+      ],
+      onSubmitted: (_) => _salvar(),
+      decoration: const InputDecoration(helperText: 'Deixe vazio para não mostrar nome', helperMaxLines: 3),
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancelar')),
+      TextButton(onPressed: _salvar, child: const Text('Salvar')),
+    ],
+  );
 }
 
 /// Atalho que abre algo (seta no fim).
