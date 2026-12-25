@@ -324,8 +324,23 @@ void main() {
         }
       }
     });
+    test('nyan: voa sem nunca pular tanto de um quadro para o outro que pareça travar', () {
+      for (final largura in [360.0, 411.0, 900.0]) {
+        final p = Poleiro(x: largura - 90, y: 200, min: 40, max: largura - 50);
+        final c = fazerTruque(Capivara(poleiro: p, largura: largura), 'nyan');
+        final xs = <double>[];
+        while (c.modo == 'nyan') {
+          if (cenaCapivara(c) case final itens?) xs.add(itens.last.x);
+          passoCapivara(c, 1 / 60, () => 0.999);
+        }
+        final passos = [for (var i = 1; i < xs.length; i++) (xs[i] - xs[i - 1]).abs()];
+        // Descontada a volta pela beira da tela, um quarto do corpo dela por quadro.
+        expect(passos.where((d) => d < largura / 2).reduce(max), lessThan(19), reason: '$largura');
+        expect(passos.last, lessThan(1)); // e chega freando
+      }
+    });
     test('um toque raramente chama uma secreta; com movimento reduzido, nunca', () {
-      for (final (r, nome) in [(0.951, 'speedrun'), (0.965, 'comecome'), (0.98, 'paciencia'), (0.999, 'setas')]) {
+      for (final (r, nome) in [(0.951, 'nyan'), (0.965, 'comecome'), (0.98, 'paciencia'), (0.999, 'setas')]) {
         expect(tocarCapivara(nova(), () => r).modo, nome);
         expect(tocarCapivara(nova(calma: true), () => r).modo, 'danca');
       }

@@ -35,7 +35,7 @@ const duracaoCapivara = {
   'danca': 3.2,
   'bocejo': 1.8,
   'baralho': 3.75,
-  'speedrun': 4.0,
+  'nyan': 6.0,
   'paciencia': 5.0,
 };
 const discoDesce = 1.2; // s
@@ -45,14 +45,14 @@ const _discoFora = -10.0; // y do disco antes de aparecer
 const _noAr = {'arrastada', 'voando', 'paraquedas', 'jetpack', 'abduzida'};
 
 /// As secretas, que saem de cima do cartão: quem diz o que aparece na tela é [cenaCapivara].
-const secretasCapivara = ['speedrun', 'comecome', 'paciencia', 'setas'];
+const secretasCapivara = ['nyan', 'comecome', 'paciencia', 'setas'];
 // Modos em que o toque não faz nada (o disco chegando, o mortal no meio).
 const _surda = {..._noAr, ...secretasCapivara, 'ovni', 'mortal'};
 
 /// O que ela faz sozinha, com o peso do sorteio (as secretas são as mais raras).
 const truquesCapivara = [
   ('caixa', 6), ('danca', 6), ('coracao', 6), ('bocejo', 6), ('baralho', 6), ('mortal', 4), ('ovni', 2), //
-  ('speedrun', 1), ('comecome', 1), ('paciencia', 1), ('setas', 1),
+  ('nyan', 1), ('comecome', 1), ('paciencia', 1), ('setas', 1),
 ];
 
 typedef Sorte = double Function();
@@ -287,8 +287,8 @@ Capivara passoCapivara(Capivara c, double dt, [Sorte? sorte]) {
       o.x += o.vx * dt;
       o.y -= 60 * dt;
       if (c.t >= 1.4) _voltarDoAlto(c);
-    case 'speedrun':
-      if (c.t >= duracaoCapivara['speedrun']!) _pousar(c);
+    case 'nyan':
+      if (c.t >= duracaoCapivara['nyan']!) _pousar(c);
     case 'comecome':
       if (c.t * _velocidadeComeCome(c) >= _volta(c)) fazerTruque(c, 'feliz');
     case 'paciencia':
@@ -480,29 +480,51 @@ double _acaso(int i, int n) {
 
 /// O que desenhar agora numa cena secreta, na ordem; null fora delas.
 List<ItemCena>? cenaCapivara(Capivara c) => switch (c.modo) {
-  'speedrun' => _cenaSpeedrun(c),
+  'nyan' => _cenaNyan(c),
   'comecome' => _cenaComeCome(c),
   'paciencia' => _cenaPaciencia(c),
   'setas' => _cenaSetas(c),
   _ => null,
 };
 
-// Corre de costas, cada vez mais rápido, e para de repente onde começou.
-List<ItemCena> _cenaSpeedrun(Capivara c) {
-  final volta = _volta(c);
-  final voltas = _limitar(2000 / volta, 2, 4).round();
-  double caminho(double t) => volta * voltas * pow(_limitar((t - 0.5) / (duracaoCapivara['speedrun']! - 0.5), 0, 1), 3);
-  final s = caminho(c.t);
-  final y = c.y - sin(c.t * 9).abs() * 4;
-  final anim = c.t < 0.5 ? 'agachada' : (s < 60 ? 'arranque' : 'speedrun');
-  ItemCena em(double onde, double alfa) =>
-      (anim: anim, t: c.t, x: _emVolta(c, -c.dir * onde), y: y, dir: c.dir, alfa: alfa);
-  return [
-    for (var i = 6; i > 0; i--)
-      // Rastro só depois de pegar velocidade.
-      if (s - caminho(c.t - i * 0.03) >= i * 4) em(caminho(c.t - i * 0.03), 0.4 * (1 - i / 7)),
-    em(s, 1),
-  ];
+const _voo = 4.7; // s voando, entre o impulso e a descida
+const _ladrilho = 8.0; // px entre os pedaços do arco-íris
+const _estrelas = 14;
+
+// Homenagem ao Nyan Cat: decola e dá a volta na tela balançando, com o arco-íris saindo dela e estrelas estourando.
+List<ItemCena> _cenaNyan(Capivara c) {
+  final volta = _volta(c), fim = duracaoCapivara['nyan']!;
+  // Velocidade constante, só com um embalo na saída e um freio na chegada (15% do voo cada).
+  final f = _limitar((c.t - 0.5) / _voo, 0, 1);
+  const k = 0.15;
+  final feito = (f < k ? f * f / (2 * k) : (f > 1 - k ? 1 - k - (1 - f) * (1 - f) / (2 * k) : f - k / 2)) / (1 - k);
+  final s = feito * volta * _limitar(1000 / volta, 1, 3).round();
+  final alto = _limitar(min((c.t - 0.5) / 0.5, (fim - c.t) / 0.5), 0, 1);
+  final passo = (c.t * 8).floor();
+  final y = c.y - 26 * alto * alto * (3 - 2 * alto) - (alto > 0 ? passo % 2 * 2 : 0);
+  final itens = <ItemCena>[];
+  if (c.t > 0.5 && c.t < fim - 0.3) {
+    for (var i = 0; i < _estrelas; i++) {
+      final fase = c.t * 1.1 + _acaso(i, 3), n = i * 17 + fase.floor(), t = fase % 1;
+      final x = _acaso(n, 1) * c.largura - c.dir * t * 40;
+      itens.add((anim: 'estrelaNyan', t: t, x: x, y: c.y - 14 + (_acaso(n, 2) - 0.5) * 150, dir: c.dir, alfa: 1));
+    }
+  }
+  // O arco-íris sai fino, abre atrás dela e se recolhe na chegada.
+  final rastro = 0.8 * volta * _limitar((fim - c.t) / 0.8, 0, 1);
+  for (var i = (max(0, s - rastro) / _ladrilho).ceil(); i * _ladrilho < s - 26; i++) {
+    final longe = s - i * _ladrilho;
+    itens.add((
+      anim: longe < 44 ? 'arco1' : (longe < 64 ? 'arco2' : 'arco3'),
+      t: 0,
+      x: _emVolta(c, c.dir * i * _ladrilho),
+      y: y - 4 + (i ~/ 2 + passo) % 2 * 2,
+      dir: c.dir,
+      alfa: 1,
+    ));
+  }
+  return itens
+    ..add((anim: c.t < 0.5 ? 'agachada' : 'nyan', t: c.t, x: _emVolta(c, c.dir * s), y: y, dir: c.dir, alfa: 1));
 }
 
 // Dá uma volta na tela comendo as bolinhas; a grande fica por último.
@@ -576,13 +598,15 @@ List<ItemCena> _cenaSetas(Capivara c) {
 /// Uma linha da folha assets/capivara.png (quadros de 56 px; quadro i da linha r em x = i * 56, y = r * 56).
 /// Com [fps] repete; com [tempos] (s de cada quadro) toca uma vez e para no último.
 /// [cabeca]: topo da cabeça no quadro, onde ficam coração, estrelas, z e "!".
+/// [recorte]: x, y, largura e altura da parte do quadro que tem desenho, para as que aparecem às centenas.
 class AnimacaoCapivara {
-  const AnimacaoCapivara(this.linha, this.quadros, {this.fps = 1, this.tempos, this.cabeca = (28, 20)});
+  const AnimacaoCapivara(this.linha, this.quadros, {this.fps = 1, this.tempos, this.cabeca = (28, 20), this.recorte});
   final int linha;
   final List<int> quadros;
   final double fps;
   final List<double>? tempos;
   final (int, int) cabeca;
+  final (int, int, int, int)? recorte;
 
   int quadroEm(double t) {
     final tempos = this.tempos;
@@ -618,11 +642,14 @@ const animacoesCapivara = {
   'paraquedasObjeto': AnimacaoCapivara(15, [0]),
   // Secretas
   'agachada': AnimacaoCapivara(16, [0, 1], fps: 8, cabeca: (34, 22)),
-  'arranque': AnimacaoCapivara(16, [2], cabeca: (34, 10)),
-  'speedrun': AnimacaoCapivara(16, [3, 4, 5], fps: 12, cabeca: (34, 10)),
+  'nyan': AnimacaoCapivara(16, [2, 3], fps: 8, cabeca: (34, 10)),
+  'arco1': AnimacaoCapivara(16, [4], recorte: (24, 24, 8, 18)),
+  'arco2': AnimacaoCapivara(16, [5], recorte: (24, 24, 8, 18)),
+  'arco3': AnimacaoCapivara(16, [6], recorte: (24, 24, 8, 18)),
+  'estrelaNyan': AnimacaoCapivara(19, [1, 2, 3, 4, 5, 6], fps: 6, recorte: (19, 23, 19, 19)),
   'baralho': AnimacaoCapivara(17, [0, 0, 1, 2, 2, 2, 3, 4, 4, 4, 5, 6, 6, 6, 7], fps: 4, cabeca: (26, 6)),
   'comecome': AnimacaoCapivara(18, [0, 1, 2, 3], fps: 10, cabeca: (34, 10)),
-  'paciencia': AnimacaoCapivara(19, [0]),
+  'paciencia': AnimacaoCapivara(19, [0], recorte: (6, 13, 43, 38)),
   'clone1': AnimacaoCapivara(20, [0, 1, 2, 3, 4, 5], fps: 8),
   'clone2': AnimacaoCapivara(21, [0, 1, 2, 3, 4, 5], fps: 8),
   'clone3': AnimacaoCapivara(22, [0, 1, 2, 3, 4, 5], fps: 8),

@@ -22,6 +22,22 @@ function preparar(img) {
   return { um: img, quatro, w: img.width, h: img.height };
 }
 
+// A folha já no tamanho da tela (cada quadro com `lado` px): reduzir a ampliada a cada figura travava as cenas cheias.
+function reduzir(folha, lado) {
+  const tela = document.createElement('canvas');
+  const colunas = folha.w / CELULA;
+  const linhas = folha.h / CELULA;
+  tela.width = colunas * lado;
+  tela.height = linhas * lado;
+  const g = tela.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  const q = CELULA * 4;
+  for (let l = 0; l < linhas; l++) {
+    for (let i = 0; i < colunas; i++) g.drawImage(folha.quatro, i * q, l * q, q, q, i * lado, l * lado, lado, lado);
+  }
+  return tela;
+}
+
 const guardados = new Map();
 function enfeite(nome, cor) {
   const chave = nome + (cor || '');
@@ -41,18 +57,25 @@ function enfeite(nome, cor) {
   return guardados.get(chave);
 }
 
-const carregar = (src) => new Promise((ok, erro) => {
-  const img = new Image();
-  img.onload = () => ok(preparar(img));
-  img.onerror = () => erro(new Error(`Não abriu a imagem ${src}`));
-  img.src = src;
-});
+// Cada folha é aberta e ampliada uma vez só, mesmo que a capivara seja montada de novo (ao voltar para a Início).
+const abertas = new Map();
+function carregar(src) {
+  if (!abertas.has(src)) {
+    abertas.set(src, new Promise((ok, erro) => {
+      const img = new Image();
+      img.onload = () => ok(preparar(img));
+      img.onerror = () => { abertas.delete(src); erro(new Error(`Não abriu a imagem ${src}`)); };
+      img.src = src;
+    }));
+  }
+  return abertas.get(src);
+}
 
 /**
  * Põe a capivara em pé na borda de cima de `alvo()` (o cartão de identificação).
  * Devolve uma função que tira tudo. Para sozinha quando `raiz` sai da página.
  */
-export function montarCapivara(raiz, alvo, { nome = '', calma } = {}) {
+export function montarCapivara(raiz, alvo, { nome = '', calma, secretas = true } = {}) {
   let camadas = null; // chega depois; até lá, nada aparece
   let parada = false;
   const palco = document.createElement('canvas');
@@ -70,7 +93,10 @@ export function montarCapivara(raiz, alvo, { nome = '', calma } = {}) {
   let exata = true; // cada pixel da folha ocupa um número inteiro de pixels do aparelho
   let largura = 0;
   let altura = 0;
+  let lado = CELULA; // px do aparelho de cada quadro, quando a escala não é exata
+  let desenhada = ''; // o que está na tela enquanto ela fica parada
   function medir() {
+    desenhada = '';
     dpr = Math.min(3, devicePixelRatio || 1);
     largura = document.documentElement.clientWidth;
     altura = innerHeight;
@@ -81,7 +107,8 @@ export function montarCapivara(raiz, alvo, { nome = '', calma } = {}) {
     const ideal = LARGURA_QUADRO / CELULA;
     const inteira = Math.max(1, Math.round(ideal * dpr)) / dpr;
     exata = Math.abs(inteira - ideal) < 0.2;
-    escala = exata ? inteira : ideal;
+    lado = 2 * Math.round((LARGURA_QUADRO * dpr) / 2);
+    escala = exata ? inteira : lado / CELULA / dpr;
   }
   medir();
   addEventListener('resize', medir);
@@ -169,10 +196,16 @@ export function montarCapivara(raiz, alvo, { nome = '', calma } = {}) {
   }
 
   function celula(nome, t, x, y, girada, folhas = camadas) {
-    const { linha } = ANIMACOES[nome];
-    const i = quadroDe(nome, t);
+    const { linha, recorte: [rx, ry, w, h] = [0, 0, CELULA, CELULA] } = ANIMACOES[nome];
+    const sx = quadroDe(nome, t) * CELULA + rx;
+    const sy = linha * CELULA + ry;
     for (const f of folhas) {
-      if (linha * CELULA < f.h) carimbar(f, i * CELULA, linha * CELULA, CELULA, CELULA, x, y, girada);
+      if (sy >= f.h) continue;
+      if (exata || girada) { carimbar(f, sx, sy, w, h, x + rx, y + ry, girada); continue; }
+      if (f.lado !== lado) Object.assign(f, { lado, pronta: reduzir(f, lado) });
+      const k = lado / CELULA;
+      g.imageSmoothingEnabled = false;
+      g.drawImage(f.pronta, sx * k, sy * k, w * k, h * k, x + rx, y + ry, w, h);
     }
   }
 
@@ -254,19 +287,36 @@ export function montarCapivara(raiz, alvo, { nome = '', calma } = {}) {
   }
 
   // Nome acima da cabeça, em letra clara num fundo cinza translúcido. Nunca espelha nem gira.
-  const nomeLimpo = limparNome(nome);
-  const letreiro = desenharLetras(nomeLimpo);
-  alca.setAttribute('aria-label', `${nomeLimpo || 'Capivara do MaisUfac'}. Toque para brincar; arraste para jogar longe`);
+  let nomeLimpo;
+  let placa = null; // pronta; null sem nome
+  // Troca só a plaquinha: ela continua o que estava fazendo.
+  function renomear(novo) {
+    const limpo = limparNome(novo);
+    if (limpo === nomeLimpo) return;
+    nomeLimpo = limpo;
+    placa = null;
+    desenhada = ''; // parada, ela só é redesenhada quando algo muda
+    alca.setAttribute('aria-label', `${limpo || 'Capivara do MaisUfac'}. Toque para brincar; arraste para jogar longe`);
+    if (!limpo) return;
+    const letreiro = desenharLetras(limpo);
+    const tela = document.createElement('canvas');
+    tela.width = letreiro.largura + 6;
+    tela.height = 11;
+    const gp = tela.getContext('2d');
+    gp.fillStyle = 'rgba(60, 60, 66, 0.6)';
+    gp.fillRect(0, 0, tela.width, 11);
+    gp.fillStyle = '#fff';
+    for (const [px, py] of letreiro.pixels) gp.fillRect(px + 3, py, 1, 1);
+    placa = preparar(tela);
+  }
+  renomear(nome);
   function desenharNome(x, base) {
-    if (!nomeLimpo) return;
-    const larga = (letreiro.largura + 6) * escala;
+    if (!placa) return;
+    const larga = placa.w * escala;
     g.save();
     g.translate(noPixel(Math.max(4, Math.min(largura - 4 - larga, x - larga / 2))), noPixel(base - 11 * escala));
     g.scale(escala, escala);
-    g.fillStyle = 'rgba(60, 60, 66, 0.6)';
-    g.fillRect(0, 0, letreiro.largura + 6, 11);
-    g.fillStyle = '#fff';
-    for (const [px, py] of letreiro.pixels) g.fillRect(px + 3, py, 1, 1);
+    carimbar(placa, 0, 0, placa.w, 11, 0, 0, false);
     g.restore();
   }
 
@@ -280,7 +330,7 @@ export function montarCapivara(raiz, alvo, { nome = '', calma } = {}) {
       g.restore();
     }
     // Ela mesma é sempre a última antes das setas; na paciência só há figurinhas.
-    const ela = itens.findLast((i) => ['agachada', 'arranque', 'speedrun', 'comecome', 'parada'].includes(i.anim));
+    const ela = itens.findLast((i) => ['agachada', 'nyan', 'comecome', 'parada'].includes(i.anim));
     if (ela) {
       const [hx, hy] = ANIMACOES[ela.anim].cabeca;
       desenharNome(ela.x + ela.dir * (hx - MEIO) * escala, ela.y + (hy - PES) * escala - 3);
@@ -288,6 +338,10 @@ export function montarCapivara(raiz, alvo, { nome = '', calma } = {}) {
   }
 
   function desenhar(dt) {
+    // Parada, ela muda poucas vezes por segundo: não gasta bateria redesenhando a mesma imagem.
+    const agora = c.modo === 'parada' && !fumaca.length ? [quadroDe('parada', c.calma ? 0 : tempo), c.x, c.y, c.dir].join() : '';
+    if (agora && agora === desenhada) return;
+    desenhada = agora;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, largura, altura);
     const itens = C.cena(c);
@@ -419,7 +473,7 @@ export function montarCapivara(raiz, alvo, { nome = '', calma } = {}) {
     palco.hidden = !p;
     if (p) {
       if (c) C.ajustar(c, p, largura, altura);
-      else c = C.criar({ poleiro: p, largura, altura, calma: querCalma() });
+      else c = C.criar({ poleiro: p, largura, altura, calma: querCalma(), secretas });
       C.passo(c, dt);
       desenhar(dt);
     } else alca.hidden = true;
@@ -443,6 +497,6 @@ export function montarCapivara(raiz, alvo, { nome = '', calma } = {}) {
 
   Promise.all(CAMADAS.map(carregar)).then((folhas) => { camadas = folhas; }, desmontar); // sem a folha, a Início segue sem ela
   requestAnimationFrame(laco);
-  // estado(): a capivara de agora (a página de teste usa para pedir as animações na hora).
-  return Object.assign(desmontar, { estado: () => c });
+  // estado(): a capivara de agora (as páginas de teste usam para pedir as animações na hora).
+  return Object.assign(desmontar, { estado: () => c, renomear });
 }

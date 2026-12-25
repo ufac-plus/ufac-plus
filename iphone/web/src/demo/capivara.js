@@ -48,7 +48,7 @@ montar(tela, html`<div class="pilha">
     <div class="campo" style="margin-top:12px"><label for="nome">Nome da capivara</label><input id="nome" type="text" maxlength="16" autocomplete="off" placeholder="Sem nome"></div>
     <h3 class="rotulo" style="margin:14px 0 8px">Ver uma animação agora</h3>
     <div class="grade-truques">
-      ${[['feliz', 'Feliz'], ['coracao', 'Coração'], ['tonta', 'Tonta'], ['brava', 'Brava'], ['andando', 'Andar'], ['dormindo', 'Dormir'], ['caixa', 'Caixa'], ['danca', 'Dança'], ['bocejo', 'Bocejo'], ['baralho', 'Baralho'], ['mortal', 'Mortal'], ['ovni', 'OVNI'], ['paraquedas', 'Paraquedas'], ['speedrun', 'Speedrun'], ['comecome', 'Come-come'], ['paciencia', 'Paciência'], ['setas', 'Setas']]
+      ${[['feliz', 'Feliz'], ['coracao', 'Coração'], ['tonta', 'Tonta'], ['brava', 'Brava'], ['andando', 'Andar'], ['dormindo', 'Dormir'], ['caixa', 'Caixa'], ['danca', 'Dança'], ['bocejo', 'Bocejo'], ['baralho', 'Baralho'], ['mortal', 'Mortal'], ['ovni', 'OVNI'], ['paraquedas', 'Paraquedas'], ['nyan', 'Nyan'], ['comecome', 'Come-come'], ['paciencia', 'Paciência'], ['setas', 'Setas']]
         .map(([id, rotulo]) => html`<button class="botao contorno tocavel" data-truque="${id}">${rotulo}</button>`)}
     </div>
     <div class="par-botoes" style="margin-top:12px">
@@ -63,13 +63,8 @@ document.getElementById('tema').addEventListener('click', () => {
   r.dataset.tema = r.dataset.tema === 'escuro' ? 'claro' : 'escuro';
 });
 
-let capivara;
-const por = (nome) => {
-  capivara?.();
-  capivara = montarCapivara(tela, () => tela.querySelector('.cartao-identificacao'), { nome });
-};
-por('');
-document.getElementById('nome').addEventListener('change', (e) => por(e.target.value));
+const capivara = montarCapivara(tela, () => tela.querySelector('.cartao-identificacao'));
+document.getElementById('nome').addEventListener('input', (e) => capivara.renomear(e.target.value));
 
 tela.addEventListener('click', (e) => {
   const botao = e.target.closest('[data-truque]');

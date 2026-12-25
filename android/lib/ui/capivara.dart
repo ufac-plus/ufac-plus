@@ -4,6 +4,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -71,6 +72,11 @@ class _CapivaraNaTelaState extends State<CapivaraNaTela> with SingleTickerProvid
   bool _arrastando = false;
   final _relogio = Stopwatch()..start();
 
+  /// Avisa só o desenho dela: a Início por baixo não é refeita a cada quadro.
+  final _redesenho = _Redesenho();
+  Object? _ultimoParada;
+  bool _cartaoExiste = false;
+
   /// Nos testes a animação não roda (a tela precisa assentar); a capivara aparece parada.
   static final _emTeste = Platform.environment.containsKey('FLUTTER_TEST');
 
@@ -86,7 +92,7 @@ class _CapivaraNaTelaState extends State<CapivaraNaTela> with SingleTickerProvid
     final quadro = await codec.getNextFrame();
     codec.dispose();
     _folha = quadro.image;
-    if (mounted) setState(() {});
+    if (mounted) _redesenho.avisar();
   }
 
   @override
@@ -123,7 +129,8 @@ class _CapivaraNaTelaState extends State<CapivaraNaTela> with SingleTickerProvid
     if (c == null || e is! List || e.length < 3) return;
     final a = [for (final v in e) (v as num).toDouble()];
     if (_sacudiu(a[0], a[1], a[2], _relogio.elapsedMicroseconds / 1e6)) {
-      setState(() => sacudirCapivara(c));
+      sacudirCapivara(c);
+      _redesenho.avisar();
       vibrarLeve();
     }
   }
@@ -159,11 +166,20 @@ class _CapivaraNaTelaState extends State<CapivaraNaTela> with SingleTickerProvid
     _tempo += dt;
     final visivel = _atualizarPoleiro();
     final c = _c;
-    if (c != null && visivel) {
+    if (c == null) return;
+    // A lista tira o cartão da memória quando ele rola para longe: ela some junto.
+    if (_cartaoExiste != (widget.alvo.currentContext != null)) setState(() {});
+    if (visivel) {
       passoCapivara(c, dt, _sorte.nextDouble);
       _moverParticulas(c, dt);
     }
-    setState(() {});
+    // Parada, ela muda poucas vezes por segundo: não gasta bateria redesenhando a mesma imagem.
+    final agoraParada = c.modo == 'parada' && _fumaca.isEmpty
+        ? (animacoesCapivara['parada']!.quadroEm(c.calma ? 0 : _tempo), c.x, c.y, c.dir, _carimbosProntos)
+        : null;
+    if (agoraParada != null && agoraParada == _ultimoParada) return;
+    _ultimoParada = agoraParada;
+    _redesenho.avisar();
   }
 
   void _moverParticulas(Capivara c, double dt) {
@@ -201,7 +217,7 @@ class _CapivaraNaTelaState extends State<CapivaraNaTela> with SingleTickerProvid
     }
     if (_arrastando) moverCapivara(c, p.dx, p.dy, (e.timeStamp - _tToque).inMicroseconds / 1e6);
     _tToque = e.timeStamp;
-    setState(() {});
+    _redesenho.avisar();
   }
 
   void _soltou(PointerEvent e, {required bool cancelou}) {
@@ -214,12 +230,13 @@ class _CapivaraNaTelaState extends State<CapivaraNaTela> with SingleTickerProvid
       vibrarLeve();
     }
     _id = null;
-    setState(() {});
+    _redesenho.avisar();
   }
 
   @override
   void dispose() {
     _ticker.dispose();
+    _redesenho.dispose();
     _sensor?.cancel();
     super.dispose();
   }
@@ -227,98 +244,134 @@ class _CapivaraNaTelaState extends State<CapivaraNaTela> with SingleTickerProvid
   @override
   Widget build(BuildContext context) {
     final c = _c;
-    final visivel = widget.ligada && c != null && widget.alvo.currentContext != null;
-    final altura = c != null && c.noAr ? 62.0 : _alturaToque; // no ar o corpo fica mais alto no quadro
+    _cartaoExiste = widget.alvo.currentContext != null;
+    final visivel = widget.ligada && c != null && _cartaoExiste;
     return Stack(
       key: _palco,
       children: [
-        widget.child,
-        if (visivel) ...[
+        RepaintBoundary(child: widget.child),
+        if (visivel)
           Positioned.fill(
-            child: IgnorePointer(
-              child: RepaintBoundary(
-                child: CustomPaint(
-                  painter: _PintorCapivara(
-                    c,
-                    _folha,
-                    _tempo,
-                    context.cores.secundario,
-                    _fumaca,
-                    MediaQuery.devicePixelRatioOf(context),
-                    Preferencias.instancia.nomeCapivara,
+            child: RepaintBoundary(
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: CustomPaint(
+                        painter: _PintorCapivara(
+                          c,
+                          () => _folha,
+                          () => _tempo,
+                          context.cores.secundario,
+                          _fumaca,
+                          MediaQuery.devicePixelRatioOf(context),
+                          Preferencias.instancia.nomeCapivara,
+                          _redesenho,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                  ListenableBuilder(
+                    listenable: _redesenho,
+                    builder: (_, area) => _areaDeToque(c, area!),
+                    child: _toque(c),
+                  ),
+                ],
               ),
             ),
           ),
-          if (!c.sumida)
-            Positioned(
-              left: c.x - _larguraToque / 2,
-              top: c.y - altura,
-              width: _larguraToque,
-              height: altura + 4,
-              child: Semantics(
-                button: true,
-                label: 'Capivara do MaisUfac. Toque para brincar; arraste para jogar longe',
-                onTap: () => setState(() => tocarCapivara(c, _sorte.nextDouble)),
-                child: Listener(
-                  behavior: HitTestBehavior.opaque,
-                  onPointerDown: _baixou,
-                  onPointerMove: _moveu,
-                  onPointerUp: (e) => _soltou(e, cancelou: false),
-                  onPointerCancel: (e) => _soltou(e, cancelou: true),
-                ),
-              ),
-            ),
-        ],
       ],
     );
   }
+
+  Widget _areaDeToque(Capivara c, Widget area) {
+    if (c.sumida) return const SizedBox.shrink();
+    final altura = c.noAr ? 62.0 : _alturaToque; // no ar o corpo fica mais alto no quadro
+    return Transform.translate(
+      offset: Offset(c.x - _larguraToque / 2, c.y - altura),
+      child: SizedBox(width: _larguraToque, height: altura + 4, child: area),
+    );
+  }
+
+  Widget _toque(Capivara c) => Semantics(
+    button: true,
+    label: 'Capivara do MaisUfac. Toque para brincar; arraste para jogar longe',
+    onTap: () {
+      tocarCapivara(c, _sorte.nextDouble);
+      _redesenho.avisar();
+    },
+    child: Listener(
+      behavior: HitTestBehavior.opaque,
+      onPointerDown: _baixou,
+      onPointerMove: _moveu,
+      onPointerUp: (e) => _soltou(e, cancelou: false),
+      onPointerCancel: (e) => _soltou(e, cancelou: true),
+    ),
+  );
 }
 
-/// Cada enfeite desenhado uma vez (1 unidade por pixel) e carimbado sempre.
-final _carimbos = <String, (ui.Picture, Size)>{};
+class _Redesenho extends ChangeNotifier {
+  void avisar() => notifyListeners();
+}
 
-(ui.Picture, Size) _enfeite(String nome, Color? cor) => _carimbos.putIfAbsent('$nome|${cor?.toARGB32()}', () {
+/// Enfeites e placa do nome viram imagens prontas, 1 px por pixel da folha: repintar quadradinho por quadradinho
+/// eram centenas de desenhos por quadro. Null só até a imagem ficar pronta (um ou dois quadros).
+final _carimbos = <String, ui.Image?>{};
+int _carimbosProntos = 0;
+
+ui.Image? _carimbo(
+  String chave,
+  int largura,
+  int altura,
+  void Function(void Function(int x, int y, Color cor)) pintar,
+) {
+  if (_carimbos.containsKey(chave)) return _carimbos[chave];
+  _carimbos[chave] = null;
+  final px = Uint8List(largura * altura * 4);
+  pintar((x, y, cor) {
+    final a = cor.a;
+    px.setAll((y * largura + x) * 4, [
+      for (final v in [cor.r * a, cor.g * a, cor.b * a, a]) (v * 255).round(),
+    ]);
+  });
+  ui.decodeImageFromPixels(px, largura, altura, ui.PixelFormat.rgba8888, (img) {
+    _carimbos[chave] = img;
+    _carimbosProntos++;
+  });
+  return null;
+}
+
+ui.Image? _enfeite(String nome, [Color? cor]) {
   final linhas = enfeitesCapivara[nome]!;
-  final gravador = ui.PictureRecorder();
-  final canvas = Canvas(gravador);
-  final tinta = Paint()..isAntiAlias = false;
-  for (var y = 0; y < linhas.length; y++) {
-    for (var x = 0; x < linhas[y].length; x++) {
-      final ch = linhas[y][x];
-      if (ch == '.') continue;
-      tinta.color = cor ?? paletaCapivara[ch]!;
-      canvas.drawRect(Rect.fromLTWH(x.toDouble(), y.toDouble(), 1, 1), tinta);
+  return _carimbo('$nome|${cor?.toARGB32()}', linhas[0].length, linhas.length, (ponto) {
+    for (var y = 0; y < linhas.length; y++) {
+      for (var x = 0; x < linhas[y].length; x++) {
+        final ch = linhas[y][x];
+        if (ch != '.') ponto(x, y, cor ?? paletaCapivara[ch]!);
+      }
     }
-  }
-  return (gravador.endRecording(), Size(linhas[0].length.toDouble(), linhas.length.toDouble()));
-});
+  });
+}
 
 /// A plaquinha com o nome: letra clara num fundo cinza translúcido, 11 px da folha de altura.
-(String, ui.Picture, double)? _placa;
+String? _nomeDaPlaca;
 
-(ui.Picture, double) _placaDe(String nome) {
-  if (_placa case (final n, final img, final larga) when n == nome) return (img, larga);
-  final d = desenharNomeCapivara(nome);
-  final larga = d.largura + 6.0;
-  final gravador = ui.PictureRecorder();
-  final g = Canvas(gravador)
-    ..drawRect(
-      Rect.fromLTWH(0, 0, larga, 11),
-      Paint()
-        ..color = const Color(0x993C3C42)
-        ..isAntiAlias = false,
-    );
-  final tinta = Paint()
-    ..isAntiAlias = false
-    ..color = const Color(0xFFFFFFFF);
-  for (final (x, y) in d.pixels) {
-    g.drawRect(Rect.fromLTWH(x + 3, y.toDouble(), 1, 1), tinta);
+ui.Image? _placaDe(String nome) {
+  if (_nomeDaPlaca != nome) {
+    _carimbos.remove('placa|$_nomeDaPlaca')?.dispose();
+    _nomeDaPlaca = nome;
   }
-  final img = gravador.endRecording();
-  _placa = (nome, img, larga);
-  return (img, larga);
+  if (_carimbos['placa|$nome'] case final pronta?) return pronta;
+  final d = desenharNomeCapivara(nome);
+  final larga = d.largura + 6;
+  return _carimbo('placa|$nome', larga, 11, (ponto) {
+    for (var i = 0; i < larga * 11; i++) {
+      ponto(i % larga, i ~/ larga, const Color(0x993C3C42));
+    }
+    for (final (x, y) in d.pixels) {
+      ponto(x + 3, y, const Color(0xFFFFFFFF));
+    }
+  });
 }
 
 // O nome sobe um pouco quando algo aparece logo acima da cabeça dela.
@@ -329,11 +382,14 @@ const _luzes = [(-40, 40, 0.0), (40, 34, 0.22), (-34, 14, 0.44), (36, 10, 0.12),
 const _bocejo = ['letraU', 'letraA', 'letraA', 'letraH'];
 
 class _PintorCapivara extends CustomPainter {
-  _PintorCapivara(this.c, this.folha, this.tempo, this.corZ, this.fumaca, this.dpr, this.nome)
-    : escala = _escalaPara(dpr);
+  _PintorCapivara(this.c, this._folha, this._tempo, this.corZ, this.fumaca, this.dpr, this.nome, Listenable redesenho)
+    : escala = _escalaPara(dpr),
+      super(repaint: redesenho);
   final Capivara c;
-  final ui.Image? folha;
-  final double tempo;
+  final ui.Image? Function() _folha;
+  final double Function() _tempo;
+  ui.Image? get folha => _folha();
+  double get tempo => _tempo();
   final Color corZ;
   final List<_Particula> fumaca;
   final double dpr;
@@ -350,7 +406,11 @@ class _PintorCapivara extends CustomPainter {
 
   double _noPixel(double v) => (v * dpr).round() / dpr;
 
-  void _celulaEm(Canvas g, String anim, double t, double x, double y, [double alfa = 1]) {
+  static final _tinta = Paint()
+    ..filterQuality = FilterQuality.none
+    ..isAntiAlias = false;
+
+  void _celulaEm(Canvas g, String anim, double t, double x, double y) {
     final img = folha;
     if (img == null) return;
     final a = animacoesCapivara[anim]!;
@@ -358,28 +418,31 @@ class _PintorCapivara extends CustomPainter {
       img,
       Rect.fromLTWH(a.quadroEm(t) * _celula, a.linha * _celula, _celula, _celula),
       Rect.fromLTWH(x, y, _celula, _celula),
-      Paint()
-        ..color = Color.fromRGBO(0, 0, 0, alfa)
-        ..filterQuality = FilterQuality.none
-        ..isAntiAlias = false,
+      _tinta,
     );
+  }
+
+  /// Uma imagem pronta, com o canto em (x, y), em pixels da folha.
+  void _carimbar(Canvas g, ui.Image? img, double x, double y, [double alfa = 1]) {
+    if (img == null) return;
+    final tinta = alfa >= 1
+        ? _tinta
+        : (Paint()
+            ..color = Color.fromRGBO(0, 0, 0, alfa)
+            ..filterQuality = FilterQuality.none
+            ..isAntiAlias = false);
+    g.drawImage(img, Offset(x, y), tinta);
   }
 
   /// Enfeite solto na tela (nunca espelhado), centrado em x e com a base em y.
   void _solto(Canvas g, String nome, double x, double y, {double alfa = 1, Color? cor, double tamanho = 1}) {
-    if (alfa <= 0) return;
-    final (img, tam) = _enfeite(nome, cor);
+    final img = _enfeite(nome, cor);
+    if (alfa <= 0 || img == null) return;
     final e = escala * tamanho;
     g.save();
-    g.translate(_noPixel(x - tam.width * e / 2), _noPixel(y - tam.height * e));
+    g.translate(_noPixel(x - img.width * e / 2), _noPixel(y - img.height * e));
     g.scale(e);
-    if (alfa < 1) {
-      g.saveLayer(Offset.zero & tam, Paint()..color = Color.fromRGBO(0, 0, 0, alfa));
-      g.drawPicture(img);
-      g.restore();
-    } else {
-      g.drawPicture(img);
-    }
+    _carimbar(g, img, 0, 0, alfa);
     g.restore();
   }
 
@@ -412,13 +475,9 @@ class _PintorCapivara extends CustomPainter {
     if (c.modo == 'jetpack') {
       // Preso na traseira, por cima do corpo. Motor pegando: a chama engasga.
       if (c.t >= jetpackIgnicao || (tempo * 9).floor() % 3 == 0) {
-        g.save();
-        g.translate(10, 32);
-        g.drawPicture(_enfeite((tempo * 14).floor() % 2 == 1 ? 'chama1' : 'chama2', null).$1);
-        g.restore();
+        _carimbar(g, _enfeite((tempo * 14).floor() % 2 == 1 ? 'chama1' : 'chama2'), 10, 32);
       }
-      g.translate(10, 22);
-      g.drawPicture(_enfeite('jetpack', null).$1);
+      _carimbar(g, _enfeite('jetpack'), 10, 22);
     }
     g.restore();
   }
@@ -426,25 +485,65 @@ class _PintorCapivara extends CustomPainter {
   /// Nome acima da cabeça. Nunca espelha nem gira.
   void _desenharNome(Canvas g, Size size, double x, double base) {
     if (nome.isEmpty) return;
-    final (img, larga) = _placaDe(nome);
-    final w = larga * escala;
+    final img = _placaDe(nome);
+    if (img == null) return;
+    final w = img.width * escala;
     g.save();
     g.translate(_noPixel(max(4, min(size.width - 4 - w, x - w / 2))), _noPixel(base - 11 * escala));
     g.scale(escala);
-    g.drawPicture(img);
+    _carimbar(g, img, 0, 0);
+    g.restore();
+  }
+
+  void _lote(Canvas g, List<ItemCena> itens, int inicio, int fim) {
+    final img = folha;
+    if (img == null) return;
+    final n = fim - inicio, dir = itens[inicio].dir;
+    final onde = Float32List(n * 4), quadros = Float32List(n * 4), cores = Int32List(n);
+    var translucida = false;
+    for (var k = 0; k < n; k++) {
+      final i = itens[inicio + k];
+      final a = animacoesCapivara[i.anim]!;
+      final (rx, ry, rl, ra) = a.recorte ?? (0, 0, 56, 56);
+      final sx = a.quadroEm(i.t) * _celula + rx, sy = a.linha * _celula + ry;
+      onde
+        ..[k * 4] = escala
+        ..[k * 4 + 2] = dir * _noPixel(i.x) + (rx - _meio) * escala
+        ..[k * 4 + 3] = _noPixel(i.y) + (ry - _pes) * escala;
+      quadros
+        ..[k * 4] = sx
+        ..[k * 4 + 1] = sy
+        ..[k * 4 + 2] = sx + rl
+        ..[k * 4 + 3] = sy + ra;
+      cores[k] = Color.fromRGBO(255, 255, 255, i.alfa).toARGB32();
+      translucida = translucida || i.alfa < 1;
+    }
+    g.save();
+    if (dir < 0) g.scale(-1, 1);
+    g.drawRawAtlas(
+      img,
+      onde,
+      quadros,
+      translucida ? cores : null,
+      translucida ? BlendMode.modulate : null,
+      null,
+      _tinta,
+    );
     g.restore();
   }
 
   void _cena(Canvas g, Size size, List<ItemCena> itens) {
-    for (final i in itens) {
-      g.save();
-      g.translate(_noPixel(i.x), _noPixel(i.y));
-      g.scale(i.dir * escala, escala);
-      _celulaEm(g, i.anim, i.t, -_meio, -_pes, i.alfa);
-      g.restore();
+    // Todas as figuras seguidas que olham para o mesmo lado saem num desenho só.
+    for (var i = 0; i < itens.length;) {
+      var fim = i + 1;
+      while (fim < itens.length && itens[fim].dir == itens[i].dir) {
+        fim++;
+      }
+      _lote(g, itens, i, fim);
+      i = fim;
     }
     // Ela mesma é sempre a última antes das setas; na paciência só há figurinhas.
-    const corpos = {'agachada', 'arranque', 'speedrun', 'comecome', 'parada'};
+    const corpos = {'agachada', 'nyan', 'comecome', 'parada'};
     for (final i in itens.reversed) {
       if (!corpos.contains(i.anim)) continue;
       final (hx, hy) = animacoesCapivara[i.anim]!.cabeca;
@@ -551,5 +650,5 @@ class _PintorCapivara extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_PintorCapivara v) => true;
+  bool shouldRepaint(_PintorCapivara v) => v.c != c || v.nome != nome || v.dpr != dpr || v.corZ != corZ;
 }

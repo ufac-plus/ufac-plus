@@ -161,14 +161,37 @@ describe('cenas secretas', () => {
     }
   });
 
-  test('speedrun: de costas e cada vez mais rápida, até parar onde começou', () => {
-    const c = pedir(nova(), 'speedrun');
+  test('nyan: voa para a frente soltando arco-íris e volta para onde começou', () => {
+    const c = pedir(nova(), 'nyan');
     const ela = () => cena(c).at(-1);
-    rodar(c, 0.9);
+    rodar(c, 1.2);
     const a = ela().x;
-    rodar(c, 0.2);
-    expect(Math.sign(ela().x - a)).toBe(-ela().dir); // anda para trás
+    rodar(c, 0.1);
+    expect(Math.sign(ela().x - a)).toBe(ela().dir);
+    expect(ela().y).toBeLessThan(200 - 20);
+    const arco = cena(c).filter((i) => i.anim.startsWith('arco'));
+    expect(arco.length).toBeGreaterThan(3);
     expect(ate(c, 'parada').x).toBeCloseTo(300);
+  });
+
+  test('nyan: nunca pula tanto de um quadro para o outro que pareça travar', () => {
+    for (const largura of [360, 411, 900]) {
+      const c = pedir(nova({ largura }), 'nyan');
+      let maior = 0;
+      for (let antes = null; c.modo === 'nyan'; passo(c, 1 / 60, nunca)) {
+        const { x } = cena(c).at(-1);
+        if (antes !== null && Math.abs(x - antes) < largura / 2) maior = Math.max(maior, Math.abs(x - antes));
+        antes = x;
+      }
+      expect(maior, largura).toBeLessThan(19); // um quarto do corpo dela
+    }
+  });
+
+  test('sem as secretas (demonstração do site), nem o sorteio nem o toque chamam uma', () => {
+    for (let r = 0; r < 1; r += 0.01) {
+      expect([...SECRETAS, 'ovni', 'caixa']).not.toContain(escolherTruque(() => r, false));
+      expect(SECRETAS).not.toContain(tocar(nova({ secretas: false }), () => r).modo);
+    }
   });
 
   test('come-come: as bolinhas vão sumindo', () => {

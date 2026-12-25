@@ -26,7 +26,7 @@
 <link rel="preload" href="assets/fonts/PlusJakartaSans-Variable.ttf" as="font" type="font/ttf" crossorigin>
 <script>document.documentElement.classList.add('js')</script>
 <style>
-/* Fonte do próprio app, servida daqui (sem Google Fonts: o site não chama terceiros). */
+/* Fonte do próprio app, servida daqui (sem Google Fonts: o site só chama terceiros ao enviar uma sugestão). */
 @font-face{font-family:"Plus Jakarta Sans";src:url(assets/fonts/PlusJakartaSans-Variable.ttf) format("truetype");font-weight:200 800;font-display:swap}
 
 /* Tokens do app (CLAUDE.md, seção 6). O site segue o tema do sistema, como o app. */
@@ -262,7 +262,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;bac
 .destaque li .icone{margin-top:3px;color:var(--verde);width:18px;height:18px}
 .etiqueta{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--chipTexto);background:var(--chipFundo);padding:5px 11px;border-radius:999px}
 
-/* Demonstração das faltas anotadas: imita o cartão de disciplina do app. */
+/* Teste da capivara: o cartão imita o de identificação da Início, onde ela fica de pé. */
 .demo{position:relative;background:var(--cartao);border:1px solid var(--borda);border-radius:26px;padding:24px;box-shadow:0 50px 90px -50px var(--sombra)}
 .demo::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;background:conic-gradient(from var(--giro,0deg),transparent 0 70%,var(--acento) 80%,var(--navAtiva) 90%,transparent 100%);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:contorno 6s linear infinite;pointer-events:none}
@@ -270,34 +270,37 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;bac
 @keyframes contorno{to{--giro:360deg}}
 /* Fora da tela, a borda para de girar (economiza bateria). */
 .js .demo:not(.visivel)::before,.js .rolar:not(.visivel) .icone{animation-play-state:paused}
-.demo .disc{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
-.demo .disc h4{margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em}
-.demo .disc small{color:var(--sec);font-size:13px;font-weight:600}
-.demo .pct{font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--verdeFundo);color:var(--verde);white-space:nowrap;transition:background-color .3s ease,color .3s ease}
-.demo .faltas{margin-top:22px;display:flex;align-items:baseline;gap:8px}
-.demo .faltas b{font-size:40px;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums;line-height:1;display:inline-block}
-.demo .faltas b.pula{animation:pula .45s cubic-bezier(.34,1.56,.64,1)}
-@keyframes pula{0%{transform:translateY(10px) scale(.8);opacity:.2}100%{transform:none;opacity:1}}
-.demo .faltas span{color:var(--sec);font-size:14px;font-weight:600}
-.trilho{position:relative;height:12px;border-radius:999px;background:var(--cromo);margin-top:14px;overflow:hidden}
-.trilho i{position:absolute;inset:0 auto 0 0;border-radius:inherit;transition:width .7s cubic-bezier(.34,1.3,.64,1),background-color .3s ease}
-.trilho .portal{background:var(--navAtiva);z-index:2}
-.trilho .anotadas{background:repeating-linear-gradient(-45deg,var(--acento) 0 6px,color-mix(in srgb,var(--acento) 70%,transparent) 6px 12px);z-index:1}
-.demo .origem{margin:10px 0 0;font-size:14px;color:var(--sec);font-weight:600}
-.demo .origem em{font-style:normal;color:var(--texto)}
-.demo .vale{margin:4px 0 0;font-size:13px;color:var(--sec);min-height:1.6em}
-.demo .lista{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:8px}
-.demo .lista li{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--fundo);border-radius:14px;padding:6px 6px 6px 14px;font-size:14px;font-weight:600;animation:entra .45s cubic-bezier(.16,1,.3,1)}
-.demo .lista li.sai{animation:sai .3s ease forwards}
-@keyframes entra{from{opacity:0;transform:translateY(-8px) scale(.96)}to{opacity:1;transform:none}}
-@keyframes sai{to{opacity:0;transform:translateX(24px)}}
-.demo .lista button{font:inherit;font-size:13px;color:var(--perigo);background:none;border:0;min-height:36px;padding:0 10px;border-radius:10px;cursor:pointer}
-.demo .lista button:hover{background:var(--perigoFundo)}
-.demo .acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
-.demo .acoes .botao{min-height:46px;font-size:15px;padding:0 18px;flex:1 1 auto}
-.demo .acoes .botao.principal{background:var(--navAtiva);color:var(--cartao)}
-.demo .rodape-demo{margin:14px 0 0;font-size:12px;color:var(--sec)}
+.capi-cartao{display:flex;align-items:center;gap:12px;margin-top:104px;padding:14px 16px;border-radius:18px;background:var(--prim);color:#fff}
+.capi-cartao span.avatar{color:#fff;flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.18);font-weight:700;font-size:15px}
+.capi-cartao b{display:block;font-size:16px;line-height:1.3}
+.capi-cartao small{color:var(--sobrePrimSec);font-size:13px;font-weight:600}
+.capi-botoes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+.capi-botoes .botao{min-height:44px;padding:0 4px;font-size:14px;border-radius:12px}
+.demo .rodape-demo{margin:16px 0 0;font-size:14px;line-height:1.5;color:var(--sec)}
+.demo .rodape-demo strong{color:var(--texto)}
+.campo-site{display:block;margin-top:18px;font-size:14px;font-weight:700}
+.campo-site small{font-size:13px;font-weight:600;color:var(--sec)}
+.campo-site input,.campo-site textarea{display:block;width:100%;min-height:46px;margin-top:6px;padding:11px 14px;border:1.5px solid var(--borda);border-radius:12px;background:var(--fundo);color:var(--texto);font:inherit;font-size:16px;font-weight:500}
+.campo-site textarea{min-height:112px;resize:vertical}
+.campo-site ::placeholder{color:var(--sec);opacity:1}
+.campo-site input:focus-visible,.campo-site textarea:focus-visible{outline:2px solid var(--navAtiva);outline-offset:1px}
+.capivara-palco{position:fixed;top:0;left:0;z-index:15;pointer-events:none}
+.capivara-alca{position:fixed;top:0;left:0;z-index:16;width:64px;height:64px;padding:0;border:0;border-radius:12px;background:none;cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.capivara-alca:active{cursor:grabbing}
+.capivara-alca:focus-visible{outline:2px solid var(--navAtiva)}
+.capivara-palco[hidden],.capivara-alca[hidden]{display:none}
 
+/* Sugestões de animação */
+.sugerir{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);gap:24px 56px;margin-top:64px;padding-top:56px;border-top:1px solid var(--borda)}
+.sugerir h3{font-size:clamp(24px,2.6vw,32px);line-height:1.15;letter-spacing:-.025em;font-weight:800;margin:0;max-width:20ch}
+.sugerir>div>p{color:var(--sec);font-size:17px;max-width:44ch;margin:14px 0 0}
+.sugerir>div>p strong{color:var(--texto)}
+.sugerir .campo-site:first-child{margin-top:0}
+.sugerir .botao{margin-top:18px;width:100%}
+.sugerir .aviso{margin:12px 0 0;font-size:14px;line-height:1.5;color:var(--sec)}
+.sugerir .isca{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.sugerir .aviso.certo{color:var(--verde);font-weight:700}
+.sugerir .aviso a{color:var(--navAtiva);font-weight:700}
 .recursos-novos{list-style:none;padding:0;margin:72px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:56px;border-top:1px solid var(--borda)}
 .recursos-novos li{display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:18px;padding:26px 0;border-bottom:1px solid var(--borda)}
 .recursos-novos .quadrado{margin:0;grid-row:span 3}
@@ -312,6 +315,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;bac
 .link-seta{display:inline-flex;align-items:center;min-height:44px;gap:6px;font-weight:700;font-size:15px;color:var(--navAtiva);text-decoration:none}
 .link-seta:hover{text-decoration:underline;text-underline-offset:3px}
 .link-seta .icone{width:16px;height:16px}
+.recursos-novos li:last-child:nth-child(odd){grid-column:1/-1}
 .pedir-funcao{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:28px 0 0;color:var(--sec);font-size:15px}
 
 /* Sobre */
@@ -379,7 +383,9 @@ details p{color:var(--sec);font-size:15px;margin:0 0 20px}
 .js .fone-heroi .entrada{animation:surge 1.3s cubic-bezier(.16,1,.3,1) both}
 @keyframes surge{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
 .fone.pequeno{height:auto;width:min(260px,70vw)}
+@media (max-width:900px){.sugerir{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:640px){
+  .capi-botoes{grid-template-columns:repeat(3,minmax(0,1fr))}
   .envelope{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
   .plataformas,.pessoas{grid-template-columns:minmax(0,1fr)}
   .garantias{grid-template-columns:minmax(0,1fr)}
@@ -394,8 +400,8 @@ details p{color:var(--sec);font-size:15px;margin:0 0 20px}
   html{scroll-behavior:auto}
   .fone{transform:none!important}
   .rolar .icone{animation:none}
-  .passo .num,.passo h2,.tela picture,.trilho i{transition:none}
-  .js .cena,.js .fone-heroi .entrada,.demo::before,.demo .lista li,.demo .faltas b.pula{animation:none}
+  .passo .num,.passo h2,.tela picture{transition:none}
+  .js .cena,.js .fone-heroi .entrada,.demo::before{animation:none}
 }
 </style>
 </head>
@@ -538,40 +544,64 @@ details p{color:var(--sec);font-size:15px;margin:0 0 20px}
       <div class="cabeca">
         <span class="rotulo">Novidades</span>
         <h2 id="t-nov">O que chegou nas últimas versões</h2>
-        <p>O MaisUfac ganha coisa nova quase toda semana. Estas são as mais recentes, de Android 0.1.22 e iPhone 1.12.</p>
+        <p>O MaisUfac ganha coisa nova quase toda semana. Estas são as mais recentes, até o Android 0.1.27 e o iPhone 1.22.</p>
       </div>
 
       <div class="destaque">
         <div>
-          <span class="etiqueta">Novo no Android 0.1.18 e no iPhone 1.11</span>
-          <h3>Anote as faltas que o portal ainda não mostra</h3>
-          <p>Tem professor que faz a chamada no papel e só lança as faltas no fim do semestre. Agora você mesmo anota e acompanha o limite desde o primeiro dia.</p>
+          <span class="etiqueta">Mais lisa no Android 0.1.27 e no iPhone 1.22</span>
+          <h3>A capivara mora na sua tela de Início</h3>
+          <p>Ela fica de pé no seu cartão, passeia, dorme e apronta sozinha. Experimente aqui: é a mesma do app.</p>
           <ul>
-            <li><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg><span><strong>Em Notas › Anotar falta</strong>, escolha o dia e quantas faltas. O app sugere o número pelos seus horários, porque o portal conta uma falta por hora-aula.</span></li>
-            <li><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg><span><strong>Nada conta duas vezes:</strong> vale o maior número entre o portal e as suas anotações. Quando o professor lançar, passa a valer o portal.</span></li>
-            <li><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg><span><strong>Fica só no seu celular.</strong> As anotações não saem do aparelho.</span></li>
+            <li><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg><span><strong>Toque nela</strong> para ganhar um carinho. Se insistir muito, ela fica tonta e depois brava.</span></li>
+            <li><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg><span><strong>Arraste para cima e solte:</strong> ela desce de paraquedas. Se soltar abaixo do cartão, volta de jetpack.</span></li>
+            <li><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg><span><strong>Dê um nome a ela.</strong> No app, é em Configurações, onde também dá para escondê-la.</span></li>
           </ul>
         </div>
 
-        <div class="demo" id="demoFaltas">
-          <div class="disc">
-            <div><h4>Processo Civil IV</h4><small>72 h · até 16 faltas</small></div>
-            <span class="pct" id="dPct">97% de frequência</span>
+        <div class="demo" id="demoCapivara">
+          <div class="capi-cartao" id="capiCartao">
+            <span class="avatar" aria-hidden="true">AE</span>
+            <div><b>Ana Exemplo</b><small>Cartão de demonstração</small></div>
           </div>
-          <div class="faltas" aria-live="polite"><b id="dTotal">2</b><span id="dDe">faltas de 16 permitidas</span></div>
-          <div class="trilho" aria-hidden="true"><i class="anotadas" id="dBarAnot" style="width:0"></i><i class="portal" id="dBarPortal" style="width:12.5%"></i></div>
-          <p class="origem">No portal: <em id="dPortal">2</em> · Anotadas por você: <em id="dAnot">0</em></p>
-          <p class="vale" id="dVale">Valendo o número do portal.</p>
-          <ul class="lista" id="dLista"></ul>
-          <div class="acoes">
-            <button class="botao principal" type="button" id="dAnotar">Anotar falta</button>
-            <button class="botao contorno" type="button" id="dLancar">Professor lançou no portal</button>
+          <label class="campo-site">Nome da capivara <input id="capiNome" type="text" maxlength="16" autocomplete="off" placeholder="Sem nome"></label>
+          <div class="capi-botoes" role="group" aria-label="Ver uma animação" style="margin-top:16px">
+            <button class="botao contorno" type="button" data-capi="coracao">Coração</button>
+            <button class="botao contorno" type="button" data-capi="danca">Dança</button>
+            <button class="botao contorno" type="button" data-capi="mortal">Mortal</button>
+            <button class="botao contorno" type="button" data-capi="bocejo">Bocejo</button>
+            <button class="botao contorno" type="button" data-capi="feliz">Feliz</button>
+            <button class="botao contorno" type="button" data-capi="baralho">Baralho</button>
+            <button class="botao contorno" type="button" data-capi="acordando">Susto</button>
+            <button class="botao contorno" type="button" data-capi="paraquedas">Paraquedas</button>
+            <button class="botao contorno" type="button" data-capi="tonta">Tonta</button>
+            <button class="botao contorno" type="button" data-capi="brava">Brava</button>
+            <button class="botao contorno" type="button" data-capi="andando">Andar</button>
+            <button class="botao contorno" type="button" data-capi="dormindo">Dormir</button>
           </div>
-          <p class="rodape-demo">Experimente: é uma demonstração com dados fictícios.</p>
+          <p class="rodape-demo"><strong>E existem animações secretas.</strong> Elas não estão aqui: aparecem de surpresa, só no app.</p>
         </div>
       </div>
 
+      <div class="sugerir" id="sugerir-animacao">
+        <div>
+          <h3>Invente a próxima animação da capi</h3>
+          <p>Conte o que ela deveria fazer. <strong>A melhor ideia entra na próxima atualização do app</strong>, com o nome ou o @ de quem sugeriu.</p>
+        </div>
+        <form id="formCapi">
+          <label class="campo-site">Sua ideia <textarea id="capiIdeia" required maxlength="800" placeholder="Ex.: ela toma um tacacá e fica com a boca dormente"></textarea></label>
+          <label class="campo-site">Seu nome ou @ <small>(opcional)</small> <input id="capiAutor" type="text" maxlength="60" autocomplete="off" placeholder="Como você quer aparecer"></label>
+          <div class="isca" aria-hidden="true"><label>Não preencha <input id="capiSite" type="text" tabindex="-1" autocomplete="off"></label></div>
+          <button class="botao principal" type="submit" id="capiEnviar">Enviar por e-mail</button>
+          <p class="aviso" id="capiAviso" role="status">Abre o seu aplicativo de e-mail com tudo escrito. Se a sua ideia for escolhida, publicamos só o nome ou @ que você colocar aqui; em branco, ela sai sem nome.</p>
+        </form>
+      </div>
+
       <ul class="recursos-novos">
+        <li><span class="quadrado verde"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span>
+          <h3>Faltas que o portal ainda não mostra</h3>
+          <p>Anote a falta no dia, em Notas › Anotar falta, e acompanhe o limite desde o começo. Nada conta duas vezes, e as anotações ficam só no seu celular.</p>
+          <div class="onde"><span>Android</span><span>iPhone</span></div></li>
         <li><span class="quadrado"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4m8-4v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/></svg></span>
           <h3>Calendário acadêmico</h3>
           <p>Matrícula, trancamento, aulas e exames de 2026-2 a 2027-2, conferidos no calendário oficial. A Início avisa na véspera de cada prazo.</p>
@@ -1074,65 +1104,74 @@ details p{color:var(--sec);font-size:15px;margin:0 0 20px}
   pedir();
 })();
 
-// 4) Demonstração das faltas anotadas: vale o maior entre o portal e a soma das anotações (empate fica com o portal).
+// 4) Teste da capivara (carregado só perto da hora) e sugestões de animação.
 (function () {
-  var LIMITE = 16;
-  var dias = ['seg, 23 de nov', 'qua, 25 de nov', 'seg, 30 de nov', 'qua, 2 de dez', 'sex, 4 de dez', 'seg, 7 de dez', 'qua, 9 de dez'];
-  var portal = 2, anot = [], proximo = 0;
-  var $ = function (id) { return document.getElementById(id); };
-  var total = $('dTotal'), lista = $('dLista'), anotar = $('dAnotar'), lancar = $('dLancar');
-  var parado = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var demo = document.getElementById('demoCapivara'), pediu = false;
+  function carregar() {
+    if (pediu) return;
+    pediu = true;
+    var s = document.createElement('script');
+    s.src = 'assets/capivara.js';
+    document.body.appendChild(s);
+  }
+  if ('IntersectionObserver' in window) {
+    var perto = new IntersectionObserver(function (itens) {
+      if (itens.some(function (i) { return i.isIntersecting; })) { perto.disconnect(); carregar(); }
+    }, { rootMargin: '600px' });
+    perto.observe(demo);
+  } else carregar();
 
-  function soma() { return anot.reduce(function (s, a) { return s + a.qtd; }, 0); }
-  function pinta() {
-    var s = soma(), vale = Math.max(portal, s);
-    if (total.textContent !== String(vale)) {
-      total.textContent = vale;
-      if (!parado.matches) { total.classList.remove('pula'); void total.offsetWidth; total.classList.add('pula'); }
+  // Endereço do script que recebe as sugestões. Vazio: abre o e-mail da pessoa.
+  var ENVIO = 'https://script.google.com/macros/s/AKfycbyDCLub-D-EXXx8jfmegnVw7ktC5GlGK2hw8NGKf80oEDGyofWhXYpFsPHgn10iInyVwg/exec';
+  var $ = function (id) { return document.getElementById(id); };
+  var form = $('formCapi'), aviso = $('capiAviso'), botao = $('capiEnviar'), inicio = 0, enviando = false;
+  if (ENVIO) {
+    botao.textContent = 'Enviar ideia';
+    aviso.textContent = 'A ideia chega por e-mail à equipe do MaisUfac, pelo Google. Se ela for escolhida, publicamos só o nome ou @ que você colocar aqui; em branco, ela sai sem nome.';
+  }
+  form.addEventListener('focusin', function () { inicio = inicio || Date.now(); });
+
+  function peloEmail(ideia, autor) {
+    var corpo = 'Minha ideia de animação para a capivara:\n' + ideia + '\n\nNome ou @ para aparecer no app: ' + (autor || '(sem nome)') + '\n';
+    return 'mailto:MaisUfacApp@gmail.com?subject=' + encodeURIComponent('MaisUfac: animação da capivara') + '&body=' + encodeURIComponent(corpo.replace(/\r?\n/g, '\r\n'));
+  }
+  function avisar(texto, link, href, certo) {
+    aviso.classList.toggle('certo', !!certo);
+    aviso.textContent = texto;
+    if (!link) return;
+    var a = document.createElement('a');
+    a.href = href; a.textContent = link;
+    aviso.append(' ', a);
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (enviando) return;
+    var ideia = $('capiIdeia').value.trim(), autor = $('capiAutor').value.trim();
+    if (ideia.length < 5) { avisar('Conte um pouco mais da sua ideia antes de enviar.'); $('capiIdeia').focus(); return; }
+    var email = peloEmail(ideia, autor);
+    if (!ENVIO) {
+      location.href = email;
+      avisar('Agora é só enviar a mensagem que abriu. Não abriu nada? Mande a sua ideia para', 'MaisUfacApp@gmail.com', 'mailto:MaisUfacApp@gmail.com');
+      return;
     }
-    $('dPortal').textContent = portal;
-    $('dAnot').textContent = s;
-    $('dVale').textContent = s > portal ? 'Valendo as suas anotações, que passam do portal.' : (s && s === portal ? 'O portal e as suas anotações batem: valendo o portal.' : 'Valendo o número do portal.');
-    $('dBarPortal').style.width = Math.min(100, portal / LIMITE * 100) + '%';
-    $('dBarAnot').style.width = Math.min(100, s / LIMITE * 100) + '%';
-    var freq = Math.max(0, Math.round(100 - vale / (LIMITE / 0.25) * 100));
-    var pct = $('dPct');
-    pct.textContent = freq + '% de frequência';
-    var perto = vale > LIMITE * 0.75, passou = vale > LIMITE;
-    pct.style.background = passou ? 'var(--perigoFundo)' : perto ? 'var(--chipFundo)' : '';
-    pct.style.color = passou ? 'var(--perigo)' : perto ? 'var(--chipTexto)' : '';
-    $('dDe').textContent = passou ? 'faltas: passou do limite de 16' : 'faltas de 16 permitidas';
-    anotar.disabled = proximo >= dias.length;
-    anotar.textContent = anotar.disabled ? 'Semana cheia por aqui' : 'Anotar falta';
-  }
-  function desenha() {
-    lista.innerHTML = '';
-    anot.forEach(function (a, i) {
-      var li = document.createElement('li');
-      li.innerHTML = '<span>' + a.dia + ' · ' + a.qtd + ' faltas</span>';
-      var b = document.createElement('button');
-      b.type = 'button'; b.textContent = 'Apagar';
-      b.setAttribute('aria-label', 'Apagar as faltas de ' + a.dia);
-      b.addEventListener('click', function () {
-        li.classList.add('sai');
-        setTimeout(function () { anot.splice(anot.indexOf(a), 1); desenha(); pinta(); }, parado.matches ? 0 : 280);
-      });
-      li.appendChild(b);
-      lista.appendChild(li);
+    enviando = true; botao.disabled = true; botao.textContent = 'Enviando…'; avisar('');
+    var corte = new AbortController(), prazo = setTimeout(function () { corte.abort(); }, 20000);
+    // Texto simples: o Google não responde ao pedido de permissão (CORS) que um JSON exigiria.
+    fetch(ENVIO, {
+      method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', signal: corte.signal,
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ ideia: ideia, autor: autor, site: $('capiSite').value, segundos: Math.round((Date.now() - (inicio || Date.now())) / 1000) })
+    }).then(function (r) { return r.json(); }).then(function (r) {
+      if (!r.ok) throw new Error(r.motivo);
+      form.reset(); inicio = 0;
+      avisar('Recebemos a sua ideia. Obrigado por ajudar a capi!', '', '', true);
+    }).catch(function () {
+      avisar('Não deu para enviar agora. O seu texto continua aqui: tente de novo daqui a pouco ou', 'mande pelo seu e-mail', email);
+    }).then(function () {
+      clearTimeout(prazo); enviando = false; botao.disabled = false; botao.textContent = 'Enviar ideia';
     });
-  }
-  anotar.addEventListener('click', function () {
-    if (proximo >= dias.length) return;
-    // O app sugere 2: uma falta por hora-aula de 50 min, e a aula tem duas.
-    anot.unshift({ dia: dias[proximo++], qtd: 2 });
-    desenha(); pinta();
   });
-  lancar.addEventListener('click', function () {
-    // O professor lança no portal o que foi anotado (ou mais 2, se não havia nada).
-    portal = Math.max(portal + (soma() ? 0 : 2), soma());
-    pinta();
-  });
-  pinta();
 })();
 
 // 5) Animações sem fim (borda da demonstração e seta "Veja por dentro") ficam paradas fora da tela.

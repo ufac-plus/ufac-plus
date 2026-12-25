@@ -27,19 +27,21 @@ const PULO_MORTAL = 560; // px/s
 const IMPULSO_MORTAL = 0.12; // s agachada antes de pular
 const JETPACK_SUBIDA = 220; // px/s
 export const JETPACK_IGNICAO = 0.4; // s com o motor engasgando
-export const DURACAO = { feliz: 1.33, acordando: 0.9, caixa: 3.7, danca: 3.2, bocejo: 1.8, baralho: 3.75, speedrun: 4, paciencia: 5 };
+export const DURACAO = { feliz: 1.33, acordando: 0.9, caixa: 3.7, danca: 3.2, bocejo: 1.8, baralho: 3.75, nyan: 6, paciencia: 5 };
 export const DISCO_DESCE = 1.2; // s
 const DISCO_FORA = -10; // y do disco antes de aparecer
 
 // Modos em que ela não está apoiada no cartão.
 const NO_AR = new Set(['arrastada', 'voando', 'paraquedas', 'jetpack', 'abduzida']);
 // As secretas que saem de cima do cartão: quem diz o que aparece na tela é a função cena().
-const CENAS = new Set(['speedrun', 'comecome', 'paciencia', 'setas']);
+const CENAS = new Set(['nyan', 'comecome', 'paciencia', 'setas']);
 // Modos em que o toque não faz nada (o disco chegando, o mortal no meio).
 const SURDA = new Set([...NO_AR, ...CENAS, 'ovni', 'mortal']);
 
 // O que ela faz sozinha, com o peso do sorteio (as secretas são as mais raras).
-export const SECRETAS = ['speedrun', 'comecome', 'paciencia', 'setas'];
+export const SECRETAS = ['nyan', 'comecome', 'paciencia', 'setas'];
+// OVNI e caixa também são surpresa, embora não saiam de cima do cartão.
+const SURPRESAS = new Set([...SECRETAS, 'ovni', 'caixa']);
 const TRUQUES = [
   ['caixa', 6], ['danca', 6], ['coracao', 6], ['bocejo', 6], ['baralho', 6], ['mortal', 4], ['ovni', 2],
   ...SECRETAS.map((nome) => [nome, 1]),
@@ -47,20 +49,22 @@ const TRUQUES = [
 
 const limitar = (v, min, max) => Math.max(min, Math.min(max, v));
 
-export function escolherTruque(sorte = Math.random) {
-  let r = sorte() * TRUQUES.reduce((soma, [, peso]) => soma + peso, 0);
-  for (const [nome, peso] of TRUQUES) {
+export function escolherTruque(sorte = Math.random, secretas = true) {
+  const lista = secretas ? TRUQUES : TRUQUES.filter(([nome]) => !SURPRESAS.has(nome));
+  let r = sorte() * lista.reduce((soma, [, peso]) => soma + peso, 0);
+  for (const [nome, peso] of lista) {
     if (r < peso) return nome;
     r -= peso;
   }
-  return TRUQUES[0][0];
+  return lista[0][0];
 }
 
-export function criar({ poleiro, largura, altura, calma = false }) {
+// secretas: false na demonstração do site, que só avisa que elas existem.
+export function criar({ poleiro, largura, altura, calma = false, secretas = true }) {
   return {
     modo: 'parada', t: 0, relogio: 0, ocioso: 0,
     x: poleiro.x, y: poleiro.y, vx: 0, vy: 0, dir: 1,
-    poleiro: { ...poleiro }, largura, altura, calma,
+    poleiro: { ...poleiro }, largura, altura, calma, secretas,
     alvoX: null, pegada: null, viradas: 0, toques: [],
     tontura: 0, irritacao: 0, brava: 0, ovni: null, comemora: false, coracao: false,
   };
@@ -164,21 +168,39 @@ function emVolta(c, s) {
   return ((((c.x + s + FORA) % volta) + volta) % volta) - FORA;
 }
 
-// Corre de costas, cada vez mais rápido, e para de repente onde começou.
-function cenaSpeedrun(c) {
+const VOO = 4.7; // s voando, entre o impulso e a descida
+const LADRILHO = 8; // px entre os pedaços do arco-íris
+const ESTRELAS = 14;
+
+// Homenagem ao Nyan Cat: decola e dá a volta na tela balançando, com o arco-íris saindo dela e estrelas estourando.
+function cenaNyan(c) {
   const volta = c.largura + FORA * 2;
-  const voltas = Math.round(limitar(2000 / volta, 2, 4));
-  const caminho = (t) => volta * voltas * limitar((t - 0.5) / (DURACAO.speedrun - 0.5), 0, 1) ** 3;
+  const fim = DURACAO.nyan;
+  // Velocidade constante, só com um embalo na saída e um freio na chegada (15% do voo cada).
+  const f = limitar((c.t - 0.5) / VOO, 0, 1);
+  const k = 0.15;
+  const feito = (f < k ? (f * f) / (2 * k) : f > 1 - k ? 1 - k - (1 - f) ** 2 / (2 * k) : f - k / 2) / (1 - k);
+  const s = feito * volta * Math.round(limitar(1000 / volta, 1, 3));
+  const alto = limitar(Math.min((c.t - 0.5) / 0.5, (fim - c.t) / 0.5), 0, 1);
+  const passo = Math.floor(c.t * 8);
+  const y = c.y - 26 * alto * alto * (3 - 2 * alto) - (alto > 0 ? (passo % 2) * 2 : 0);
   const itens = [];
-  const y = c.y - Math.abs(Math.sin(c.t * 9)) * 4;
-  const s = caminho(c.t);
-  const anim = c.t < 0.5 ? 'agachada' : s < 60 ? 'arranque' : 'speedrun';
-  for (let i = 6; i > 0; i--) {
-    const antes = caminho(c.t - i * 0.03);
-    if (s - antes < i * 4) continue; // rastro só depois de pegar velocidade
-    itens.push({ anim, t: c.t, x: emVolta(c, -c.dir * antes), y, dir: c.dir, alfa: 0.4 * (1 - i / 7) });
+  if (c.t > 0.5 && c.t < fim - 0.3) {
+    for (let i = 0; i < ESTRELAS; i++) {
+      const fase = c.t * 1.1 + acaso(i, 3);
+      const n = i * 17 + Math.floor(fase);
+      const t = fase % 1;
+      itens.push({ anim: 'estrelaNyan', t, x: acaso(n, 1) * c.largura - c.dir * t * 40, y: c.y - 14 + (acaso(n, 2) - 0.5) * 150, dir: c.dir, alfa: 1 });
+    }
   }
-  itens.push({ anim, t: c.t, x: emVolta(c, -c.dir * s), y, dir: c.dir, alfa: 1 });
+  // O arco-íris sai fino, abre atrás dela e se recolhe na chegada.
+  const rastro = 0.8 * volta * limitar((fim - c.t) / 0.8, 0, 1);
+  for (let i = Math.ceil(Math.max(0, s - rastro) / LADRILHO); i * LADRILHO < s - 26; i++) {
+    const longe = s - i * LADRILHO;
+    const anim = longe < 44 ? 'arco1' : longe < 64 ? 'arco2' : 'arco3';
+    itens.push({ anim, t: 0, x: emVolta(c, c.dir * i * LADRILHO), y: y - 4 + ((Math.floor(i / 2) + passo) % 2) * 2, dir: c.dir, alfa: 1 });
+  }
+  itens.push({ anim: c.t < 0.5 ? 'agachada' : 'nyan', t: c.t, x: emVolta(c, c.dir * s), y, dir: c.dir, alfa: 1 });
   return itens;
 }
 
@@ -249,7 +271,7 @@ function cenaSetas(c) {
 // O que desenhar agora numa cena secreta; null fora delas.
 export function cena(c) {
   switch (c.modo) {
-    case 'speedrun': return cenaSpeedrun(c);
+    case 'nyan': return cenaNyan(c);
     case 'comecome': return cenaComeCome(c);
     case 'paciencia': return cenaPaciencia(c);
     case 'setas': return cenaSetas(c);
@@ -284,7 +306,7 @@ export function passo(c, dt, sorte = Math.random) {
       if (r < CHANCE_ANDAR) {
         c.alvoX = c.poleiro.min + sorte() * (c.poleiro.max - c.poleiro.min);
         mudar(c, 'andando');
-      } else if (r < CHANCE_ANDAR + CHANCE_TRUQUE) fazer(c, escolherTruque(sorte));
+      } else if (r < CHANCE_ANDAR + CHANCE_TRUQUE) fazer(c, escolherTruque(sorte, c.secretas));
       else if (r < CHANCE_ANDAR + CHANCE_TRUQUE + CHANCE_VIRAR) c.dir = -c.dir;
       break;
     }
@@ -351,8 +373,8 @@ export function passo(c, dt, sorte = Math.random) {
       break;
     }
 
-    case 'speedrun':
-      if (c.t >= DURACAO.speedrun) pousar(c);
+    case 'nyan':
+      if (c.t >= DURACAO.nyan) pousar(c);
       break;
 
     case 'comecome':
@@ -440,7 +462,7 @@ export function tocar(c, sorte = Math.random) {
   } else {
     // Quase sempre o coração; de vez em quando, uma das secretas.
     const r = sorte();
-    if (r < 0.95 || c.calma) fazer(c, r < 0.6 ? 'coracao' : r < 0.8 ? 'mortal' : 'danca');
+    if (r < 0.95 || c.calma || !c.secretas) fazer(c, r < 0.6 ? 'coracao' : r < 0.8 ? 'mortal' : 'danca');
     else fazer(c, SECRETAS[Math.min(3, Math.floor((r - 0.95) * 80))]);
   }
   return c;

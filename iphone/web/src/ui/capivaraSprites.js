@@ -9,6 +9,7 @@ export const LARGURA_QUADRO = 75; // px de tela
 //   quadros: ordem em que aparecem; fps: velocidade, repetindo
 //   tempos: em vez de fps, os segundos de cada quadro, sem repetir (para no último)
 //   cabeca: topo da cabeça no quadro, onde ficam coração, estrelas, z e "!"
+//   recorte: [x, y, largura, altura] da parte com desenho, para as que aparecem às centenas
 export const ANIMACOES = {
   parada: { linha: 0, quadros: [0, 1, 2, 3], fps: 4, cabeca: [34, 19] },
   andando: { linha: 1, quadros: [0, 1, 2, 3, 4, 5], fps: 8, cabeca: [34, 19] },
@@ -31,11 +32,14 @@ export const ANIMACOES = {
   paraquedasObjeto: { linha: 15, quadros: [0], fps: 1 },
   // Secretas (a cena de cada uma fica em comportamento.js)
   agachada: { linha: 16, quadros: [0, 1], fps: 8, cabeca: [34, 22] },
-  arranque: { linha: 16, quadros: [2], fps: 1, cabeca: [34, 10] },
-  speedrun: { linha: 16, quadros: [3, 4, 5], fps: 12, cabeca: [34, 10] },
+  nyan: { linha: 16, quadros: [2, 3], fps: 8, cabeca: [34, 10] },
+  arco1: { linha: 16, quadros: [4], fps: 1, recorte: [24, 24, 8, 18] },
+  arco2: { linha: 16, quadros: [5], fps: 1, recorte: [24, 24, 8, 18] },
+  arco3: { linha: 16, quadros: [6], fps: 1, recorte: [24, 24, 8, 18] },
+  estrelaNyan: { linha: 19, quadros: [1, 2, 3, 4, 5, 6], fps: 6, recorte: [18, 22, 21, 21] },
   baralho: { linha: 17, quadros: [0, 0, 1, 2, 2, 2, 3, 4, 4, 4, 5, 6, 6, 6, 7], fps: 4, cabeca: [26, 6] },
   comecome: { linha: 18, quadros: [0, 1, 2, 3], fps: 10, cabeca: [34, 10] },
-  paciencia: { linha: 19, quadros: [0], fps: 1 },
+  paciencia: { linha: 19, quadros: [0], fps: 1, recorte: [5, 12, 45, 40] },
   clone1: { linha: 20, quadros: [0, 1, 2, 3, 4, 5], fps: 8 },
   clone2: { linha: 21, quadros: [0, 1, 2, 3, 4, 5], fps: 8 },
   clone3: { linha: 22, quadros: [0, 1, 2, 3, 4, 5], fps: 8 },
