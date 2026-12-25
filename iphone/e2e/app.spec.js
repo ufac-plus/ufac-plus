@@ -408,6 +408,54 @@ test('capivara na Início, e a chave "Mostrar a capivara" nas Configurações ti
   await expect(page.locator('.capivara-alca, .capivara-palco')).toHaveCount(0);
 });
 
+test('capivara não aparece por cima da tela que está entrando', async ({ page }) => {
+  await workerFalso(page);
+  await entrar(page);
+  await expect(page.locator('.capivara-alca')).toBeVisible();
+  const visiveis = await page.evaluate(async () => {
+    const quadro = () => new Promise(requestAnimationFrame);
+    location.hash = '#/configuracoes';
+    let vistos = 0;
+    for (let i = 0; i < 600 && !document.querySelector('.anim-empurra'); i++) await quadro();
+    if (!document.querySelector('.anim-empurra')) return 'sem transição';
+    await quadro();
+    while (document.querySelectorAll('main.tela').length > 1) {
+      if (document.querySelector('.capivara-palco:not([hidden])')) vistos++;
+      await quadro();
+    }
+    return vistos;
+  });
+  expect(visiveis).toBe(0);
+});
+
+test('nome da capivara: escolhido nas Configurações, vale na Início e sobrevive a recarregar (issue #64)', async ({ page }) => {
+  await workerFalso(page);
+  await entrar(page);
+  const alca = page.locator('.capivara-alca');
+  await expect(alca).toHaveAttribute('aria-label', /^Capivara do MaisUfac/);
+  await page.goto('/#/configuracoes');
+  const campo = page.getByRole('textbox', { name: 'Nome da capivara' });
+  await expect(campo).toHaveValue('');
+  await campo.fill('Conceição Maria Silva');
+  await campo.blur(); // ao fechar o teclado, o nome é arrumado
+  await expect(campo).toHaveValue('Conceição Maria'); // 16 letras, sem o espaço que sobra
+  await print(page, '43-configuracoes-nome-capivara');
+  await page.goto('/#/inicio');
+  await expect(alca).toHaveAttribute('aria-label', /^Conceição Maria\./);
+  await expect(alca).toBeVisible();
+  // Ela (44 px) e o nome (15 px) cabem entre o cabeçalho e o cartão, sem encostar nos botões do topo.
+  const cartao = await page.locator('.cartao-identificacao').boundingBox();
+  const botoes = await page.getByRole('button', { name: 'Menu' }).first().boundingBox();
+  expect(cartao.y - (botoes.y + botoes.height)).toBeGreaterThanOrEqual(62);
+  await print(page, '44-inicio-capivara-nome');
+  await page.reload();
+  await expect(alca).toHaveAttribute('aria-label', /^Conceição Maria\./);
+  await page.goto('/#/configuracoes');
+  await campo.fill('');
+  await page.goto('/#/inicio');
+  await expect(alca).toHaveAttribute('aria-label', /^Capivara do MaisUfac/);
+});
+
 test('calendário acadêmico: aviso na véspera, tela pelo Menu e chave nas Configurações (issue #16)', async ({ page }) => {
   // Terça, 22/12/2026: amanhã começa o recesso (e acaba o trancamento de 2026-2).
   await page.clock.setFixedTime(new Date('2026-12-22T18:40:00-05:00'));

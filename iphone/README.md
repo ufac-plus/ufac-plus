@@ -36,6 +36,11 @@ Versão do MaisUfac para iPhone, como app da web instalável (PWA). Fica na past
 | Cartões de vidro | Cartões sólidos; vidro só nos controles que flutuam (abas, botões do topo, folhas, avisos) | O HIG do Liquid Glass pede vidro só na camada de controles; no conteúdo ele custa desempenho e atrapalha a leitura. |
 | Tamanhos fixos | Texto em `rem` sobre `-apple-system-body`: acompanha Ajustes › Tamanho do Texto, com teto nos tamanhos extremos | Dynamic Type do iPhone. |
 
+## Novidades da 1.21 (25/12/2026)
+- **Capivara em 16 bits (#64):** desenho e animações novos, do Arthur, sobre o comportamento da primeira. Folha de quadros em `web/src/ui/capivara.png` (grade de 56 px), tabela das animações em `web/src/ui/capivaraSprites.js`, estados e física em `web/src/lib/capivara.js`. Baralho novo e quatro secretas (speedrun, come-come, paciência e setas), raras: no sorteio quando ela está parada ou em cerca de 5% dos toques. Com "Reduzir movimento" ligado, as secretas nunca aparecem.
+- **Nome da capivara** nas Configurações: até 16 letras, com acento, em cima da cabeça dela. Fica só no aparelho, nas preferências.
+- **Lembrar devolução de livro:** o sino na Biblioteca avisa 2 dias antes do prazo; o servidor recebe só a data. **Carteira de estudante** também no Menu.
+
 ## Novidades da 1.20 (22/12/2026)
 - **Carteirinha:** o desenho ocupa a moldura inteira (sobrava um fio branco nas laterais) e o avatar da foto virou o perfil de uma capivara.
 

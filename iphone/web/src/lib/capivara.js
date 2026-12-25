@@ -1,52 +1,68 @@
 // Capivara mascote da Início: estados e física, sem DOM (o desenho fica em ui/capivara.js).
+// Versão 16-bit do Arthur (issue #64), feita a partir da primeira, do Matheus (#58).
+//
 // Coordenadas em px da tela: x é o meio da capivara e y é onde ficam as patas.
-// O poleiro é a borda de cima do cartão de identificação; ela anda entre poleiro.min e poleiro.max.
-
+// O poleiro é a borda de cima do cartão de identificação.
 const GRAVIDADE = 1800; // px/s²
 const QUEDA_PARAQUEDAS = 70; // px/s
 const ANDAR = 22; // px/s
-const SONO = 30; // s parada sem ninguém mexer até cochilar
+const SONO = 30; // s sem ninguém mexer até dormir
 const CHANCE_ANDAR = 0.12; // por segundo
-const CHANCE_COCHILO = 0.01; // por segundo, cochilo fora de hora
+const CHANCE_TRUQUE = 0.06; // por segundo: uma graça a cada ~15 s parada
+const CHANCE_VIRAR = 0.15; // por segundo
 const CHANCE_ACORDAR = 0.02; // por segundo, depois de dormir um tempo
-const VELOCIDADE_MAX = 2500;
-const MARGEM = 14; // distância mínima da beira da tela
-const TOPO = 40; // altura da capivara: não some pelo alto da tela
-const ALTURA_PARAQUEDAS = 70; // abre o paraquedas se estiver mais alto que isso acima do poleiro
+const VELOCIDADE_MAX = 2500; // px/s
+const PAREDE = 28; // distância mínima da beira da tela
+const TETO = 40;
+const ALTURA_PARAQUEDAS = 70; // abre se estiver caindo mais alto que isso
 const TONTURA = 3; // s
-const TOQUES_PARA_TONTA = 4;
-
-const NO_AR = new Set(['arrastada', 'voando', 'paraquedas', 'jetpack', 'abduzida']);
-// Ocupada demais para reagir a toque (o OVNI chegando, o mortal no ar).
-const SURDA = new Set([...NO_AR, 'ovni', 'mortal']);
-const CHANCE_TRUQUE = 0.06; // por segundo: uma animação sorteada a cada ~15 s parada
+const TOQUES_PARA_TONTA = 4; // em 1,5 s
+const VIRADAS_PARA_TONTA = 4;
+const VELOCIDADE_VIRADA = 300; // px/s
 const IRRITACAO_BRAVA = 8;
+const IRRITACAO_TOQUE = 1;
+const IRRITACAO_SACUDIDA = 2.5;
 const BRAVA = 4; // s
 const PULO_MORTAL = 560; // px/s
-const DURACAO = { caixa: 4, danca: 3.2, bocejo: 1.8 };
+const IMPULSO_MORTAL = 0.12; // s agachada antes de pular
+const JETPACK_SUBIDA = 220; // px/s
+export const JETPACK_IGNICAO = 0.4; // s com o motor engasgando
+export const DURACAO = { feliz: 1.33, acordando: 0.9, caixa: 3.7, danca: 3.2, bocejo: 1.8, baralho: 3.75, speedrun: 4, paciencia: 5 };
+export const DISCO_DESCE = 1.2; // s
+const DISCO_FORA = -10; // y do disco antes de aparecer
 
-// Animações que ela faz sozinha, com o peso do sorteio (o OVNI é raro de propósito).
-export const TRUQUES = [['caixa', 3], ['danca', 3], ['coracao', 3], ['bocejo', 3], ['mortal', 2], ['ovni', 1]];
+// Modos em que ela não está apoiada no cartão.
+const NO_AR = new Set(['arrastada', 'voando', 'paraquedas', 'jetpack', 'abduzida']);
+// As secretas que saem de cima do cartão: quem diz o que aparece na tela é a função cena().
+const CENAS = new Set(['speedrun', 'comecome', 'paciencia', 'setas']);
+// Modos em que o toque não faz nada (o disco chegando, o mortal no meio).
+const SURDA = new Set([...NO_AR, ...CENAS, 'ovni', 'mortal']);
+
+// O que ela faz sozinha, com o peso do sorteio (as secretas são as mais raras).
+export const SECRETAS = ['speedrun', 'comecome', 'paciencia', 'setas'];
+const TRUQUES = [
+  ['caixa', 6], ['danca', 6], ['coracao', 6], ['bocejo', 6], ['baralho', 6], ['mortal', 4], ['ovni', 2],
+  ...SECRETAS.map((nome) => [nome, 1]),
+];
+
+const limitar = (v, min, max) => Math.max(min, Math.min(max, v));
 
 export function escolherTruque(sorte = Math.random) {
-  const total = TRUQUES.reduce((soma, [, peso]) => soma + peso, 0);
-  let r = sorte() * total;
+  let r = sorte() * TRUQUES.reduce((soma, [, peso]) => soma + peso, 0);
   for (const [nome, peso] of TRUQUES) {
     if (r < peso) return nome;
     r -= peso;
   }
-  return TRUQUES[TRUQUES.length - 1][0];
+  return TRUQUES[0][0];
 }
-const JETPACK_SUBIDA = 220; // px/s
-const JETPACK_IGNICAO = 0.4; // s pairando enquanto o motor pega
 
-export function criarCapivara({ poleiro, largura, calma = false }) {
+export function criar({ poleiro, largura, altura, calma = false }) {
   return {
-    modo: 'sentada', t: 0, relogio: 0, ocioso: 0,
+    modo: 'parada', t: 0, relogio: 0, ocioso: 0,
     x: poleiro.x, y: poleiro.y, vx: 0, vy: 0, dir: 1,
-    poleiro: { ...poleiro }, largura, calma,
-    alvoX: null, pegada: null, viradas: 0, toques: [], tontura: 0,
-    irritacao: 0, brava: 0, ovni: null, giro: 1,
+    poleiro: { ...poleiro }, largura, altura, calma,
+    alvoX: null, pegada: null, viradas: 0, toques: [],
+    tontura: 0, irritacao: 0, brava: 0, ovni: null, comemora: false, coracao: false,
   };
 }
 
@@ -55,149 +71,300 @@ function mudar(c, modo) {
   c.t = 0;
 }
 
-const limitar = (v, min, max) => Math.max(min, Math.min(max, v));
+const teto = (c) => Math.min(TETO, c.poleiro.y - 100); // com a página rolada, o cartão sai por cima
 
-// Pulinho no próprio poleiro (feliz, assustada).
+// Volta para cima do cartão antes de começar uma animação de chão.
+function apoiar(c) {
+  c.x = limitar(c.x, c.poleiro.min, c.poleiro.max);
+  c.y = c.poleiro.y;
+  c.vx = 0;
+  c.vy = 0;
+  c.ovni = null;
+  c.comemora = false;
+}
+
+// Pulo no próprio lugar. Devolve true quando está no chão.
 function pular(c, dt) {
   if (c.y >= c.poleiro.y && c.vy >= 0) return true;
   c.vy += GRAVIDADE * dt;
   c.y += c.vy * dt;
-  if (c.y >= c.poleiro.y) { c.y = c.poleiro.y; c.vy = 0; return true; }
-  return false;
-}
-
-export function fazerTruque(c, nome) {
-  c.ocioso = 0;
+  if (c.y < c.poleiro.y) return false;
   c.y = c.poleiro.y;
   c.vy = 0;
-  if (nome === 'coracao') {
-    c.vy = -220;
-    mudar(c, 'feliz');
-  } else if (nome === 'mortal') {
-    c.vy = -PULO_MORTAL;
-    c.giro = -c.dir; // de costas, como um mortal de verdade
-    mudar(c, 'mortal');
-  } else if (nome === 'ovni') {
-    c.ovni = { x: c.x, y: -40, alvoY: Math.max(24, c.poleiro.y - 110), vx: 0, sumida: false };
-    mudar(c, 'ovni');
-  } else {
-    mudar(c, nome);
+  return true;
+}
+
+function pousar(c, comemora = false) {
+  apoiar(c);
+  c.comemora = comemora;
+  mudar(c, 'pousando');
+}
+
+// Começa uma animação agora (no sorteio, no toque ou pelos botões da página).
+function fazer(c, nome) {
+  apoiar(c);
+  c.tontura = 0;
+  switch (nome) {
+    case 'feliz':
+    case 'coracao':
+      c.coracao = nome === 'coracao';
+      c.vy = -220;
+      mudar(c, 'feliz');
+      break;
+    case 'tonta':
+      c.tontura = TONTURA;
+      mudar(c, 'tonta');
+      break;
+    case 'brava':
+      c.brava = BRAVA;
+      mudar(c, 'brava');
+      break;
+    case 'andando':
+      // Para o lado onde há mais espaço.
+      c.alvoX = c.x - c.poleiro.min > c.poleiro.max - c.x ? c.poleiro.min + 4 : c.poleiro.max - 4;
+      mudar(c, 'andando');
+      break;
+    case 'ovni':
+      c.ovni = { x: c.x, y: DISCO_FORA, vx: 0, sumiu: false };
+      mudar(c, 'ovni');
+      break;
+    case 'paraquedas':
+      // Um salto alto: na descida o paraquedas abre sozinho.
+      c.vy = -Math.sqrt(2 * GRAVIDADE * limitar(c.poleiro.y - TETO, 120, 220));
+      mudar(c, 'voando');
+      break;
+    default: // caixa, danca, bocejo, mortal, dormindo, parada
+      mudar(c, nome);
   }
   return c;
 }
 
-// Encher o saco dela: passa do limite, fica brava.
+// Pedido de fora: conta como interação.
+export function pedir(c, nome) {
+  c.ocioso = 0;
+  return fazer(c, nome);
+}
+
+// Devolve true se ela ficou (ou já estava) brava.
 function irritar(c, quanto) {
-  c.irritacao += quanto;
   if (c.modo === 'brava') { c.brava = Math.min(BRAVA + 2, c.brava + 0.5); return true; }
-  if (c.irritacao < IRRITACAO_BRAVA || NO_AR.has(c.modo)) return false;
-  c.brava = BRAVA;
-  c.tontura = 0;
-  c.y = c.poleiro.y;
-  c.vy = 0;
-  mudar(c, 'brava');
+  c.irritacao += quanto;
+  if (c.irritacao < IRRITACAO_BRAVA || SURDA.has(c.modo)) return false;
+  fazer(c, 'brava');
   return true;
 }
 
-function pousar(c) {
-  c.y = c.poleiro.y;
-  c.x = limitar(c.x, c.poleiro.min, c.poleiro.max);
-  c.vx = 0;
-  c.vy = 0;
-  c.ocioso = 0;
-  mudar(c, 'pousando');
+// ---------- Cenas secretas ----------
+// Cada item: { anim, t, x, y, dir, alfa }, com x no meio do quadro e y nas patas, na ordem de desenhar.
+const FORA = 45; // px além da beira da tela em que ela já não aparece
+
+// Anda [s] px a partir do lugar dela; quem sai por um lado da tela entra pelo outro.
+function emVolta(c, s) {
+  const volta = c.largura + FORA * 2;
+  return ((((c.x + s + FORA) % volta) + volta) % volta) - FORA;
 }
+
+// Corre de costas, cada vez mais rápido, e para de repente onde começou.
+function cenaSpeedrun(c) {
+  const volta = c.largura + FORA * 2;
+  const voltas = Math.round(limitar(2000 / volta, 2, 4));
+  const caminho = (t) => volta * voltas * limitar((t - 0.5) / (DURACAO.speedrun - 0.5), 0, 1) ** 3;
+  const itens = [];
+  const y = c.y - Math.abs(Math.sin(c.t * 9)) * 4;
+  const s = caminho(c.t);
+  const anim = c.t < 0.5 ? 'agachada' : s < 60 ? 'arranque' : 'speedrun';
+  for (let i = 6; i > 0; i--) {
+    const antes = caminho(c.t - i * 0.03);
+    if (s - antes < i * 4) continue; // rastro só depois de pegar velocidade
+    itens.push({ anim, t: c.t, x: emVolta(c, -c.dir * antes), y, dir: c.dir, alfa: 0.4 * (1 - i / 7) });
+  }
+  itens.push({ anim, t: c.t, x: emVolta(c, -c.dir * s), y, dir: c.dir, alfa: 1 });
+  return itens;
+}
+
+// Dá uma volta na tela comendo as bolinhas; a grande fica por último.
+const velocidadeComeCome = (c) => Math.max(130, c.largura / 4);
+function cenaComeCome(c) {
+  const volta = c.largura + FORA * 2;
+  const s = c.t * velocidadeComeCome(c);
+  const itens = [];
+  const bolinha = (longe, anim) => {
+    if (longe > s + 20) itens.push({ anim, t: 0, x: emVolta(c, c.dir * longe), y: c.y + 6, dir: 1, alfa: 1 });
+  };
+  for (let longe = 44; longe < volta - 34; longe += 24) bolinha(longe, 'bolinha');
+  if (s > 70) bolinha(volta - 12, 'bolinhaGrande');
+  itens.push({ anim: 'comecome', t: c.t, x: emVolta(c, c.dir * Math.min(s, volta)), y: c.y + 8, dir: c.dir, alfa: 1 });
+  return itens;
+}
+
+// Figurinhas dela quicando e deixando rastro, como as cartas no fim da paciência.
+function cenaPaciencia(c) {
+  const lado = c.x > c.largura / 2 ? -1 : 1; // a maioria vai para o lado mais longo
+  const alto = limitar(c.poleiro.y - 40, 50, 130);
+  const alfa = limitar((DURACAO.paciencia - c.t) / 0.5, 0, 1);
+  const itens = [];
+  [[1, 1], [1.45, 0.75], [-0.9, 0.9], [0.8, 1.05]].forEach(([rapidez, forca], k) => {
+    const vx = lado * rapidez * Math.max(95, c.largura / 4);
+    let x = c.x;
+    let y = c.poleiro.y;
+    let vy = -Math.sqrt(2 * 1100 * alto * forca);
+    let falta = c.t - k * 0.55;
+    while (falta > 0 && x > -FORA && x < c.largura + FORA) {
+      const dt = Math.min(0.045, falta);
+      falta -= dt;
+      vy += 1100 * dt;
+      x += vx * dt;
+      y += vy * dt;
+      if (y > c.poleiro.y) { y = c.poleiro.y; vy = -Math.abs(vy) * 0.85; }
+      itens.push({ anim: 'paciencia', t: 0, x, y, dir: Math.sign(vx), alfa });
+    }
+  });
+  return itens;
+}
+
+// O código das setas (cima, cima, baixo, baixo, esquerda, direita, esquerda, direita) chama uma manada.
+const SETAS = ['cima', 'cima', 'baixo', 'baixo', 'esquerda', 'direita', 'esquerda', 'direita'];
+const MANADA = 26;
+const FIM_SETAS = 6.5; // s
+const acaso = (i, n) => { const v = Math.sin(i * 12.9 + n * 78.2) * 43758.5; return v - Math.floor(v); };
+function cenaSetas(c) {
+  const itens = [];
+  for (let i = 0; i < MANADA; i++) {
+    const s = (c.t - 2 - (i / MANADA) * 1.6) * ((c.largura + FORA * 2) / 2.4) * (0.87 + 0.3 * acaso(i, 1));
+    if (s <= 0 || s >= c.largura + FORA * 2) continue;
+    const anim = i % 3 === 0 ? 'andando' : 'clone' + (1 + (i % 5));
+    const fundo = acaso(i, 2) * 16;
+    itens.push({ anim, t: c.t * 1.6 + i, x: c.dir > 0 ? s - FORA : c.largura + FORA - s, y: c.y - fundo, dir: c.dir, alfa: 1 });
+  }
+  itens.sort((a, b) => a.y - b.y); // as de trás primeiro
+  itens.push({ anim: 'parada', t: c.t, x: c.x, y: c.y, dir: c.dir, alfa: 1 });
+  const alfa = limitar((2.3 - c.t) / 0.3, 0, 1);
+  const meio = limitar(c.x, 96, c.largura - 96);
+  SETAS.forEach((anim, i) => {
+    if (alfa > 0 && c.t > 0.2 + i * 0.18) itens.push({ anim, t: 0, x: meio + (i - 3.5) * 22, y: c.y - 44, dir: 1, alfa });
+  });
+  return itens;
+}
+
+// O que desenhar agora numa cena secreta; null fora delas.
+export function cena(c) {
+  switch (c.modo) {
+    case 'speedrun': return cenaSpeedrun(c);
+    case 'comecome': return cenaComeCome(c);
+    case 'paciencia': return cenaPaciencia(c);
+    case 'setas': return cenaSetas(c);
+    default: return null;
+  }
+}
+
+// Volta do alto, já de paraquedas, em cima do cartão.
+function voltarDoAlto(c) {
+  c.ovni = null;
+  c.x = limitar(c.x, c.poleiro.min, c.poleiro.max);
+  c.y = Math.min(-10, c.poleiro.y - 150);
+  c.vx = 0;
+  c.vy = QUEDA_PARAQUEDAS;
+  mudar(c, 'paraquedas');
+}
+
+const discoAlto = (c) => Math.max(34, c.poleiro.y - 90);
 
 export function passo(c, dt, sorte = Math.random) {
   c.t += dt;
   c.relogio += dt;
-  if (!NO_AR.has(c.modo) && c.modo !== 'dormindo') c.ocioso += dt;
+  if (c.modo !== 'arrastada' && c.modo !== 'dormindo') c.ocioso += dt;
   if (c.modo !== 'brava') c.irritacao = Math.max(0, c.irritacao - 0.5 * dt);
 
   switch (c.modo) {
-    case 'sentada': {
+    case 'parada': {
+      if (c.calma) break; // movimento reduzido: nada acontece sozinho
       if (c.ocioso >= SONO) { mudar(c, 'dormindo'); break; }
-      // Um sorteio só por quadro: andar, fazer uma graça, cochilar ou olhar para o lado.
-      const andar = c.calma ? 0 : CHANCE_ANDAR * dt;
-      const truque = andar + (c.calma ? 0 : CHANCE_TRUQUE * dt);
-      const cochilo = truque + CHANCE_COCHILO * dt;
-      const r = sorte();
-      if (r < andar) {
+      // Um sorteio só por quadro: andar, fazer uma graça ou olhar para o outro lado.
+      const r = sorte() / dt;
+      if (r < CHANCE_ANDAR) {
         c.alvoX = c.poleiro.min + sorte() * (c.poleiro.max - c.poleiro.min);
         mudar(c, 'andando');
-      } else if (r < truque) fazerTruque(c, escolherTruque(sorte));
-      else if (r < cochilo) mudar(c, 'dormindo');
-      else if (r < cochilo + 0.15 * dt) c.dir = -c.dir;
+      } else if (r < CHANCE_ANDAR + CHANCE_TRUQUE) fazer(c, escolherTruque(sorte));
+      else if (r < CHANCE_ANDAR + CHANCE_TRUQUE + CHANCE_VIRAR) c.dir = -c.dir;
+      break;
+    }
+
+    case 'andando': {
+      const falta = c.alvoX - c.x;
+      if (Math.abs(falta) < 0.5) { mudar(c, 'parada'); break; }
+      c.dir = Math.sign(falta);
+      c.x += c.dir * Math.min(Math.abs(falta), ANDAR * dt);
       break;
     }
 
     case 'caixa':
     case 'danca':
     case 'bocejo':
-      if (c.t >= DURACAO[c.modo]) { c.ocioso = 0; mudar(c, 'sentada'); }
+    case 'baralho':
+      if (c.t >= DURACAO[c.modo]) mudar(c, 'parada');
       break;
 
     case 'mortal':
-      if (pular(c, dt) && c.t > 0.1) pousar(c);
+      if (c.t < IMPULSO_MORTAL) break;
+      if (c.t - dt < IMPULSO_MORTAL) c.vy = -PULO_MORTAL;
+      if (pular(c, dt)) pousar(c, true);
       break;
 
     case 'brava':
       c.brava -= dt;
-      if (c.brava <= 0) { c.brava = 0; c.irritacao = 0; c.ocioso = 0; mudar(c, 'sentada'); }
+      if (c.brava <= 0) { c.brava = 0; c.irritacao = 0; mudar(c, 'parada'); }
+      break;
+
+    case 'dormindo':
+      if (c.t > 45 && !c.calma && sorte() < CHANCE_ACORDAR * dt) { c.ocioso = 0; mudar(c, 'parada'); }
+      break;
+
+    case 'acordando':
+    case 'feliz':
+      if (pular(c, dt) && c.t >= DURACAO[c.modo]) mudar(c, 'parada');
+      break;
+
+    case 'tonta':
+      c.tontura -= dt;
+      if (c.tontura <= 0) { c.tontura = 0; mudar(c, 'parada'); }
       break;
 
     case 'ovni': {
-      // O disco desce até em cima dela; depois de um instante liga o raio e ela começa a subir.
-      const o = c.ovni;
-      o.y = -40 + (o.alvoY + 40) * Math.min(1, c.t / 1.2);
-      if (c.t >= 1.6) mudar(c, 'abduzida');
+      // O disco desce até em cima dela, acende o feixe e um instante depois ela começa a subir.
+      const f = Math.min(1, c.t / DISCO_DESCE);
+      c.ovni.y = DISCO_FORA + (discoAlto(c) - DISCO_FORA) * (1 - (1 - f) ** 2);
+      if (c.t >= DISCO_DESCE + 0.5) mudar(c, 'abduzida');
       break;
     }
 
     case 'abduzida': {
       const o = c.ovni;
-      if (!o.sumida) {
+      if (!o.sumiu) {
         c.y -= 70 * dt;
-        c.x += (o.x - c.x) * Math.min(1, 3 * dt);
-        if (c.y <= o.y + 18) { o.sumida = true; o.vx = (o.x < c.largura / 2 ? -1 : 1) * 260; c.t = 0; }
-      } else {
-        o.x += o.vx * dt;
-        o.y -= 40 * dt;
-        // O disco foi embora: ela volta caindo do alto, de paraquedas, em cima do cartão.
-        if (c.t >= 1.4) {
-          c.ovni = null;
-          c.x = limitar(c.x, c.poleiro.min, c.poleiro.max);
-          c.y = TOPO;
-          c.vx = 0;
-          c.vy = 0;
-          mudar(c, 'voando');
-        }
+        c.x = o.x + Math.sin(c.t * 4) * 4;
+        if (c.y <= o.y - 8) { o.sumiu = true; o.vx = (o.x < c.largura / 2 ? 1 : -1) * 260; c.t = 0; }
+        break;
       }
+      o.x += o.vx * dt;
+      o.y -= 60 * dt;
+      if (c.t >= 1.4) voltarDoAlto(c);
       break;
     }
 
-    case 'andando': {
-      const falta = c.alvoX - c.x;
-      c.dir = Math.sign(falta) || c.dir;
-      c.x = limitar(c.x + Math.sign(falta) * Math.min(Math.abs(falta), ANDAR * dt), c.poleiro.min, c.poleiro.max);
-      if (Math.abs(c.alvoX - c.x) < 0.5 || c.x === c.poleiro.min || c.x === c.poleiro.max) mudar(c, 'sentada');
-      break;
-    }
-
-    case 'dormindo':
-      if (c.t > 45 && sorte() < CHANCE_ACORDAR * dt) { c.ocioso = 0; mudar(c, 'sentada'); }
+    case 'speedrun':
+      if (c.t >= DURACAO.speedrun) pousar(c);
       break;
 
-    case 'acordando':
-    case 'feliz': {
-      const noChao = pular(c, dt);
-      if (noChao && c.t >= (c.modo === 'feliz' ? 0.7 : 0.9)) { c.ocioso = 0; mudar(c, 'sentada'); }
+    case 'comecome':
+      if (c.t * velocidadeComeCome(c) >= c.largura + FORA * 2) fazer(c, 'feliz');
       break;
-    }
 
-    case 'tonta':
-      c.tontura -= dt;
-      if (c.tontura <= 0) { c.tontura = 0; c.ocioso = 0; mudar(c, 'sentada'); }
+    case 'paciencia':
+      if (c.t >= DURACAO.paciencia) voltarDoAlto(c);
+      break;
+
+    case 'setas':
+      if (c.t >= FIM_SETAS) fazer(c, 'feliz');
       break;
 
     case 'voando':
@@ -207,244 +374,147 @@ export function passo(c, dt, sorte = Math.random) {
         c.vy += GRAVIDADE * dt;
       } else {
         c.vy += (QUEDA_PARAQUEDAS - c.vy) * Math.min(1, 8 * dt);
-        // Plana de volta para cima do cartão, balançando um pouco.
+        // Plana até ficar em cima do cartão, a tempo de pousar nele.
+        const resta = Math.max(0.4, (c.poleiro.y - c.y) / QUEDA_PARAQUEDAS);
         const alvo = limitar(c.x, c.poleiro.min, c.poleiro.max);
-        c.vx = limitar((alvo - c.x) * 2, -80, 80) + Math.sin(c.t * 3) * 12;
+        c.vx = limitar(((alvo - c.x) / resta) * 2, -320, 320) + Math.sin(c.t * 3) * 12;
       }
       c.x += c.vx * dt;
       c.y += c.vy * dt;
-      if (c.x < MARGEM) { c.x = MARGEM; c.vx = Math.abs(c.vx) * 0.6; }
-      if (c.x > c.largura - MARGEM) { c.x = c.largura - MARGEM; c.vx = -Math.abs(c.vx) * 0.6; }
-      if (c.y < TOPO) { c.y = TOPO; c.vy = Math.abs(c.vy) * 0.5; }
+      if (c.x < PAREDE) { c.x = PAREDE; c.vx = Math.abs(c.vx) * 0.6; }
+      if (c.x > c.largura - PAREDE) { c.x = c.largura - PAREDE; c.vx = -Math.abs(c.vx) * 0.6; }
+      if (c.vy < 0 && c.y < teto(c)) { c.y = teto(c); c.vy = -c.vy * 0.5; }
       if (c.modo === 'voando' && c.vy > 0 && c.y < c.poleiro.y - ALTURA_PARAQUEDAS) {
         c.vy *= 0.3; // o tranco de abrir
         mudar(c, 'paraquedas');
       }
-      if (c.vy > 0 && antes <= c.poleiro.y && c.y >= c.poleiro.y) pousar(c);
+      const sobreOCartao = c.x > c.poleiro.min - 24 && c.x < c.poleiro.max + 24;
+      if (c.vy > 0 && antes <= c.poleiro.y && c.y >= c.poleiro.y && sobreOCartao) pousar(c);
+      // Errou o cartão (caiu ao lado dele, ou a página rolou): volta de jetpack.
+      else if (c.y > c.poleiro.y + 60) ligarJetpack(c);
       break;
     }
 
     case 'jetpack': {
-      // Pega o jetpack, o motor engasga um instante, e sobe até passar um pouco do cartão.
       if (c.t < JETPACK_IGNICAO) break;
-      c.vy += (-JETPACK_SUBIDA - c.vy) * Math.min(1, 5 * dt);
-      c.vx = limitar((c.alvoX - c.x) * 2.5, -160, 160);
-      c.x = limitar(c.x + c.vx * dt, MARGEM, c.largura - MARGEM);
+      const falta = c.alvoX - c.x;
+      // Sobe até passar um pouco do cartão e espera ali até ficar em cima dele.
+      const alto = c.y <= c.poleiro.y - 35;
+      c.vy += ((alto ? 0 : -JETPACK_SUBIDA) - c.vy) * Math.min(1, (alto ? 12 : 5) * dt);
+      c.vx = limitar(falta * 2.5, -160, 160);
+      if (Math.abs(c.vx) > 20) c.dir = Math.sign(c.vx);
+      c.x = limitar(c.x + c.vx * dt, PAREDE, c.largura - PAREDE);
       c.y += c.vy * dt;
-      // Passou do cartão: desliga o motor e cai de leve em cima dele.
-      if (c.y <= c.poleiro.y - 35) mudar(c, 'voando');
+      if (alto && Math.abs(falta) < 20) mudar(c, 'voando');
       break;
     }
 
     case 'pousando':
-      if (c.t >= 0.35) {
-        if (c.tontura > 0) mudar(c, 'tonta');
-        else mudar(c, 'sentada');
-      }
-      break;
-
-    default:
+      if (c.t < (c.comemora && !c.tontura ? 0.75 : 0.35)) break;
+      c.comemora = false;
+      mudar(c, c.tontura > 0 ? 'tonta' : 'parada');
       break;
   }
   return c;
 }
 
+function ligarJetpack(c) {
+  c.alvoX = limitar(c.x, c.poleiro.min, c.poleiro.max);
+  c.vx = 0;
+  c.vy = 0;
+  mudar(c, 'jetpack');
+}
+
 export function tocar(c, sorte = Math.random) {
-  if (SURDA.has(c.modo)) return c;
   c.ocioso = 0;
+  if (SURDA.has(c.modo)) return c;
   c.toques = [...c.toques.filter((t) => c.relogio - t < 1.5), c.relogio];
-  if (irritar(c, 1)) return c;
-  if (c.modo === 'tonta') return c;
+  if (irritar(c, IRRITACAO_TOQUE) || c.modo === 'tonta') return c;
   if (c.modo === 'dormindo' || c.modo === 'caixa') {
-    // Acordada ou achada na caixa: pula assustada, com o "!".
-    c.y = c.poleiro.y;
+    apoiar(c);
     c.vy = -160;
     mudar(c, 'acordando');
   } else if (c.toques.length >= TOQUES_PARA_TONTA) {
     c.toques = [];
-    c.tontura = TONTURA;
-    c.y = c.poleiro.y;
-    c.vy = 0;
-    mudar(c, 'tonta');
+    fazer(c, 'tonta');
   } else {
-    // A graça é sorteada: quase sempre o coração, às vezes um mortal ou uma dança.
+    // Quase sempre o coração; de vez em quando, uma das secretas.
     const r = sorte();
-    fazerTruque(c, r < 0.6 ? 'coracao' : r < 0.8 ? 'mortal' : 'danca');
+    if (r < 0.95 || c.calma) fazer(c, r < 0.6 ? 'coracao' : r < 0.8 ? 'mortal' : 'danca');
+    else fazer(c, SECRETAS[Math.min(3, Math.floor((r - 0.95) * 80))]);
   }
   return c;
 }
 
 export function agarrar(c, px, py) {
-  c.pegada = { dx: c.x - px, dy: c.y - py };
+  c.pegada = { dx: c.x - px, dy: c.y - py, t: 0, x: c.x, y: c.y };
+  c.ovni = null;
   c.vx = 0;
   c.vy = 0;
   c.viradas = 0;
+  c.sentido = 0;
   c.ocioso = 0;
   mudar(c, 'arrastada');
   return c;
 }
 
+// dt: segundos desde o último movimento do dedo.
 export function mover(c, px, py, dt) {
-  if (c.modo !== 'arrastada' || dt <= 0) return c;
-  const nx = px + c.pegada.dx;
-  const ny = py + c.pegada.dy;
-  const vx = (nx - c.x) / dt;
-  const vy = (ny - c.y) / dt;
-  // Conta as viradas bruscas de lado: é ela sendo balançada.
-  if (Math.abs(vx) > 300 && Math.abs(c.vx) > 300 && Math.sign(vx) !== Math.sign(c.vx)) c.viradas += 1;
-  c.vx = Math.abs(vx) > 300 || Math.abs(c.vx) <= 300 ? (c.vx + vx) / 2 : vx;
+  if (c.modo !== 'arrastada') return c;
+  const p = c.pegada;
+  c.x = px + p.dx;
+  c.y = py + p.dy;
+  p.t += dt;
+  if (p.t < 0.008) return c; // movimentos colados demais dariam velocidade falsa
+  const vx = (c.x - p.x) / p.t;
+  const vy = (c.y - p.y) / p.t;
+  Object.assign(p, { t: 0, x: c.x, y: c.y });
+  if (Math.abs(vx) > VELOCIDADE_VIRADA) {
+    const sentido = Math.sign(vx);
+    if (c.sentido && sentido !== c.sentido) { c.viradas += 1; c.vx = vx; }
+    c.sentido = sentido;
+    c.dir = sentido;
+  }
+  c.vx = (c.vx + vx) / 2;
   c.vy = (c.vy + vy) / 2;
-  if (Math.abs(vx) > 300) c.dir = Math.sign(vx);
-  c.x = nx;
-  c.y = ny;
   return c;
 }
 
-export function soltar(c) {
+// parado: o dedo ficou quieto antes de soltar, então ela só cai.
+export function soltar(c, parado = false) {
   if (c.modo !== 'arrastada') return c;
-  if (c.viradas >= 4) { c.tontura = TONTURA; c.irritacao += 2; }
-  if (Math.hypot(c.vx, c.vy) > 900) c.irritacao += 1.5; // jogada longe
+  if (c.viradas >= VIRADAS_PARA_TONTA) c.tontura = TONTURA;
   c.pegada = null;
-  c.vx = limitar(c.vx, -VELOCIDADE_MAX, VELOCIDADE_MAX);
-  c.vy = limitar(c.vy, -VELOCIDADE_MAX, VELOCIDADE_MAX);
-  if (c.y > c.poleiro.y + 4) {
-    // Solta abaixo do cartão: liga o jetpack e volta voando para cima dele.
-    c.alvoX = limitar(c.x, c.poleiro.min, c.poleiro.max);
-    c.vx = 0;
-    c.vy = 0;
-    mudar(c, 'jetpack');
-    return c;
-  }
-  mudar(c, 'voando');
+  c.ocioso = 0;
+  const v = parado ? 0 : Math.hypot(c.vx, c.vy);
+  const corte = v > VELOCIDADE_MAX ? VELOCIDADE_MAX / v : v ? 1 : 0;
+  c.vx *= corte;
+  c.vy *= corte;
+  if (c.y > c.poleiro.y + 4) ligarJetpack(c);
+  else mudar(c, 'voando');
   return c;
 }
 
 export function sacudir(c) {
   c.ocioso = 0;
-  if (c.modo === 'brava') { irritar(c, 2.5); return c; }
-  c.tontura = TONTURA;
-  if (NO_AR.has(c.modo) || c.modo === 'ovni' || c.modo === 'mortal') { c.irritacao += 2.5; return c; } // fica tonta quando pousar
-  c.irritacao += 2.5;
-  if (irritar(c, 0)) return c;
-  c.y = c.poleiro.y;
-  c.vy = 0;
-  mudar(c, 'tonta');
+  if (irritar(c, IRRITACAO_SACUDIDA)) return c;
+  if (SURDA.has(c.modo)) c.tontura = TONTURA; // fica tonta quando pousar
+  else fazer(c, 'tonta');
   return c;
 }
 
-// O cartão mudou de lugar (rolagem, giro da tela): leva junto quem está sentada nele.
-export function ajustarPoleiro(c, poleiro, largura) {
+// O cartão mudou de lugar (rolagem, giro da tela): leva junto quem está em cima dele.
+export function ajustar(c, poleiro, largura, altura) {
   const dy = poleiro.y - c.poleiro.y;
   c.poleiro = { ...poleiro };
   c.largura = largura;
-  if (!NO_AR.has(c.modo)) {
-    c.y += dy;
-    if (c.ovni) c.ovni.alvoY += dy;
-    c.x = limitar(c.x, poleiro.min, poleiro.max);
-    if (c.alvoX != null) c.alvoX = limitar(c.alvoX, poleiro.min, poleiro.max);
-  }
+  c.altura = altura;
+  if (c.alvoX != null) c.alvoX = limitar(c.alvoX, poleiro.min, poleiro.max);
+  if (NO_AR.has(c.modo)) return c;
+  c.y += dy;
+  c.x = limitar(c.x, poleiro.min, poleiro.max);
+  if (c.ovni) c.ovni.x = c.x;
   return c;
-}
-
-// O que desenhar agora. tempo: segundos de animação (para piscar, passos e balanço).
-export function quadro(c, tempo) {
-  const q = { sprite: 'sentada', dir: c.dir, inclinacao: 0, escalaY: 1, zzz: false, paraquedas: false, coracao: false, estrelas: false, exclamacao: false, poeira: 0, jetpack: false, ligado: false,
-    caixa: false, caixaY: 0, oculta: false, ovni: null, raio: false, notas: false, vermelha: false, veia: false, deslocY: 0 };
-  switch (c.modo) {
-    case 'sentada':
-      q.sprite = tempo % 3.7 < 0.15 ? 'piscando' : 'sentada';
-      break;
-    case 'andando':
-      q.sprite = Math.floor(tempo * 6) % 2 ? 'andar2' : 'andar1';
-      break;
-    case 'dormindo':
-      q.sprite = 'dormindo';
-      q.zzz = true;
-      q.escalaY = 1 + Math.sin(tempo * 2) * 0.02; // respira
-      break;
-    case 'acordando':
-      q.sprite = 'assustada';
-      q.exclamacao = true;
-      break;
-    case 'feliz':
-      q.sprite = 'feliz';
-      q.coracao = true;
-      break;
-    case 'tonta':
-      q.sprite = 'tonta';
-      q.estrelas = true;
-      q.inclinacao = Math.sin(tempo * 6) * 0.12;
-      break;
-    case 'arrastada':
-      q.sprite = 'arrastada';
-      q.inclinacao = limitar(-c.vx / 2500, -0.6, 0.6) + Math.sin(tempo * 9) * 0.05;
-      break;
-    case 'voando':
-      q.sprite = 'arrastada';
-      q.inclinacao = limitar(c.vx / 3000, -0.5, 0.5);
-      break;
-    case 'paraquedas':
-      q.sprite = 'sentada';
-      q.paraquedas = true;
-      q.inclinacao = Math.sin(c.t * 3) * 0.08;
-      break;
-    case 'jetpack':
-      q.sprite = 'arrastada';
-      q.jetpack = true;
-      q.ligado = c.t >= JETPACK_IGNICAO;
-      q.inclinacao = limitar(c.vx / 800, -0.25, 0.25);
-      break;
-    case 'caixa': {
-      // A caixa cai em cima dela, fica parada (com o "!" de Metal Gear) e sobe de novo.
-      const t = c.t;
-      q.caixa = true;
-      q.oculta = t > 0.3 && t < DURACAO.caixa - 0.5;
-      q.caixaY = t < 0.3 ? -30 * (1 - t / 0.3) : t > DURACAO.caixa - 0.5 ? -40 * ((t - (DURACAO.caixa - 0.5)) / 0.5) : 0;
-      q.exclamacao = t >= 2.2 && t < 3.0;
-      q.sprite = 'assustada';
-      break;
-    }
-    case 'danca':
-      q.sprite = Math.floor(tempo * 4) % 2 ? 'danca2' : 'danca1';
-      q.notas = true;
-      q.deslocY = -Math.abs(Math.sin(tempo * Math.PI * 4)) * 3;
-      break;
-    case 'bocejo':
-      q.sprite = c.t > 0.2 && c.t < 1.5 ? 'bocejo' : 'piscando';
-      q.inclinacao = c.t > 0.2 && c.t < 1.5 ? -c.dir * 0.12 : 0;
-      break;
-    case 'mortal':
-      q.sprite = 'feliz';
-      q.inclinacao = c.giro * Math.PI * 2 * Math.min(1, c.t / ((2 * PULO_MORTAL) / GRAVIDADE));
-      break;
-    case 'brava':
-      q.sprite = 'brava';
-      q.vermelha = true;
-      q.veia = true;
-      q.deslocY = -Math.abs(Math.sin(tempo * 10)) * 2; // bate o pé
-      break;
-    case 'ovni':
-      q.ovni = c.ovni && { x: c.ovni.x, y: c.ovni.y };
-      q.raio = c.t >= 1.2;
-      q.sprite = c.t >= 1.2 ? 'assustada' : 'sentada';
-      q.exclamacao = c.t >= 1.2;
-      break;
-    case 'abduzida':
-      q.ovni = c.ovni && { x: c.ovni.x, y: c.ovni.y };
-      q.raio = !!c.ovni && !c.ovni.sumida;
-      q.oculta = !!c.ovni?.sumida;
-      q.sprite = 'arrastada';
-      q.inclinacao = Math.sin(c.relogio * 5) * 0.2;
-      break;
-    case 'pousando':
-      q.sprite = 'sentada';
-      q.escalaY = 0.8 + Math.min(1, c.t / 0.35) * 0.2; // amassa e volta
-      q.poeira = 1 - Math.min(1, c.t / 0.35);
-      break;
-    default:
-      break;
-  }
-  return q;
 }
 
 // Sacudida do celular: três trancos fortes (mudança brusca da aceleração, em m/s²) em menos de 0,8 s.
@@ -457,7 +527,8 @@ export function criarDetectorSacudida({ tranco = 20, vezes = 3, janela = 0.8 } =
     anterior = atual;
     if (salto > tranco) trancos.push(tempo);
     trancos = trancos.filter((t) => tempo - t < janela);
-    if (trancos.length >= vezes) { trancos = []; return true; }
-    return false;
+    if (trancos.length < vezes) return false;
+    trancos = [];
+    return true;
   };
 }

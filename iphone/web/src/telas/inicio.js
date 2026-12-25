@@ -229,7 +229,11 @@ export default async function inicio(tela, { ir, acoes, parametro }) {
   montar(tela, html`<div class="pilha entra"></div>`);
   barraCompacta(tela, 'Início');
   // Capivara mascote, sentada na borda de cima do cartão de identificação.
-  if ((await lerPrefs()).capivara !== false) montarCapivara(tela, () => tela.querySelector('.cartao-identificacao'));
+  const { capivara, nomeCapivara } = await lerPrefs();
+  if (capivara !== false) {
+    tela.classList.add('com-capivara');
+    montarCapivara(tela, () => tela.querySelector('.cartao-identificacao'), { nome: nomeCapivara });
+  }
   await desenhar();
 
   async function atualizar({ forcar = false } = {}) {

@@ -2866,25 +2866,26 @@ button.atalho {
 
 /* ---------- Capivara mascote (Início) ---------- */
 
-/* Espaço acima do cartão para ela sentar sem cobrir os botões do cabeçalho. */
-.cartao-identificacao {
-  margin-top: 22px;
+/* Espaço acima do cartão para ela e o nome ficarem sem encostar nos botões do cabeçalho. */
+.com-capivara .cartao-identificacao {
+  margin-top: 50px;
+}
+.campo-capivara {
+  padding: 4px 16px 14px;
 }
 .capivara-palco {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  position: fixed; /* o tamanho vem do desenho, em px inteiros da tela */
+  top: 0;
+  left: 0;
   z-index: 40;
   pointer-events: none;
-  image-rendering: pixelated;
 }
 .capivara-alca {
   position: fixed;
   top: 0;
   left: 0;
-  width: 56px;
-  height: 46px;
+  width: 64px;
+  height: 64px;
   z-index: 41;
   padding: 0;
   border: 0;

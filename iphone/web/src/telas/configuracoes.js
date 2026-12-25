@@ -11,6 +11,7 @@ import { confirmarSaida, escolherFoto, fotoOuIniciais } from './comum.js';
 import { iniciais } from '../lib/dominio/academico.js';
 import { apagarEditaisGuardados } from '../lib/editais.js';
 import { metricas } from '../lib/metricas.js';
+import { limparNome, NOME_MAX } from '../lib/capivaraNome.js';
 
 const interruptor = (id, ligado, rotulo, sub = '') => html`
   <label class="item" style="cursor:pointer">
@@ -44,6 +45,11 @@ export default async function configuracoes(tela, { voltar, ir, perfil, acoes, p
 
       <section class="cartao lista">
         ${interruptor('capivara', prefs.capivara !== false, 'Mostrar a capivara', 'A mascote em cima do cartão da Início')}
+        <div class="campo campo-capivara">
+          <label for="nome-capivara">Nome da capivara</label>
+          <input id="nome-capivara" type="text" maxlength="${NOME_MAX}" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Sem nome" value="${prefs.nomeCapivara}" aria-describedby="apoio-capivara">
+          <span class="apoio" id="apoio-capivara">Aparece em cima dela e fica só neste iPhone</span>
+        </div>
       </section>
 
       <section class="cartao lista">
@@ -99,7 +105,13 @@ export default async function configuracoes(tela, { voltar, ir, perfil, acoes, p
     return p;
   }
 
+  // O nome é guardado a cada letra (a pessoa pode sair da tela sem fechar o teclado) e arrumado ao terminar.
+  tela.addEventListener('input', (e) => {
+    if (e.target.id === 'nome-capivara') mudarPrefs((p) => (p.nomeCapivara = limparNome(e.target.value)));
+  });
+
   tela.addEventListener('change', async (e) => {
+    if (e.target.id === 'nome-capivara') e.target.value = limparNome(e.target.value);
     const chave = e.target.dataset?.chave;
     if (!chave) return;
     const ligado = e.target.checked;

@@ -1,444 +1,234 @@
+// Capivara 16-bit da Início (issue #64): estados, física, cenas secretas e a tabela da folha de quadros.
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { agarrar, criarCapivara, mover, passo, quadro, sacudir, soltar, tocar } from '../src/lib/capivara.js';
-import { PALETA, SPRITES } from '../src/ui/capivaraSprites.js';
+import { agarrar, ajustar, cena, criar, criarDetectorSacudida, DURACAO, escolherTruque, mover, passo, pedir, sacudir, SECRETAS, soltar, tocar } from '../src/lib/capivara.js';
+import { ANIMACOES, CELULA, ENFEITES, PALETA, quadroDe } from '../src/ui/capivaraSprites.js';
 
 // Poleiro: a borda de cima do cartão de identificação, perto do canto direito.
 const POLEIRO = { x: 300, y: 200, min: 40, max: 340 };
-const nova = (extra = {}) => criarCapivara({ poleiro: POLEIRO, largura: 390, ...extra });
-const nunca = () => 0.99; // sorte que nunca dispara nada aleatório
+const nova = (extra = {}) => criar({ poleiro: POLEIRO, largura: 390, altura: 844, ...extra });
+const nunca = () => 0.999; // sorte que nunca dispara nada aleatório
 const sempre = () => 0; // sorte que dispara tudo
 
 function rodar(c, segundos, sorte = nunca, dt = 1 / 60) {
   for (let t = 0; t < segundos; t += dt) passo(c, dt, sorte);
   return c;
 }
+/** Roda até entrar no modo (ou estourar o prazo). */
+function ate(c, modo, prazo = 20) {
+  for (let t = 0; t < prazo && c.modo !== modo; t += 1 / 60) passo(c, 1 / 60, nunca);
+  return c;
+}
 
-describe('capivara parada', () => {
-  test('começa sentada no poleiro', () => {
-    const c = nova();
-    expect(c.modo).toBe('sentada');
-    expect(c.x).toBe(300);
-    expect(c.y).toBe(200);
+describe('parada', () => {
+  test('começa parada em cima do cartão', () => {
+    expect(nova()).toMatchObject({ modo: 'parada', x: 300, y: 200 });
   });
 
-  test('cochila depois de um tempo sem ninguém mexer', () => {
-    const c = rodar(nova(), 40);
+  test('dorme depois de 30 s sem ninguém mexer, e um toque acorda', () => {
+    const c = rodar(nova(), 31);
     expect(c.modo).toBe('dormindo');
+    expect(tocar(c, sempre).modo).toBe('acordando');
+    expect(ate(c, 'parada').y).toBe(POLEIRO.y);
   });
 
-  test('às vezes sai andando pela borda, sem cair do cartão', () => {
-    const c = nova();
-    passo(c, 1 / 60, sempre);
+  test('anda pela borda sem cair do cartão', () => {
+    const c = passo(nova(), 1 / 60, sempre);
     expect(c.modo).toBe('andando');
-    rodar(c, 30, (() => { let i = 0; return () => (i++ % 2 ? 0.99 : 0.5); })());
-    expect(c.x).toBeGreaterThanOrEqual(POLEIRO.min);
-    expect(c.x).toBeLessThanOrEqual(POLEIRO.max);
-    expect(c.y).toBe(POLEIRO.y);
+    for (let i = 0; i < 1800; i++) {
+      passo(c, 1 / 60, nunca);
+      expect(c.x).toBeGreaterThanOrEqual(POLEIRO.min);
+      expect(c.x).toBeLessThanOrEqual(POLEIRO.max);
+    }
   });
 
-  test('com movimento reduzido não anda sozinha', () => {
-    const c = nova({ calma: true });
-    rodar(c, 10, sempre);
-    expect(c.modo).not.toBe('andando');
-    expect(c.x).toBe(300);
+  test('com movimento reduzido nada acontece sozinho', () => {
+    expect(rodar(nova({ calma: true }), 60, sempre)).toMatchObject({ modo: 'parada', x: 300 });
   });
 });
 
 describe('toques', () => {
-  test('dormindo, um toque acorda assustada', () => {
-    const c = rodar(nova(), 40);
-    tocar(c);
-    expect(c.modo).toBe('acordando');
+  test('um toque solta o coração, e ela volta a ficar parada', () => {
+    const c = tocar(nova(), sempre);
+    expect(c).toMatchObject({ modo: 'feliz', coracao: true });
+    expect(ate(c, 'parada').y).toBe(POLEIRO.y);
   });
 
-  test('acordada, um toque deixa feliz e depois ela volta a sentar', () => {
+  test('quatro toques seguidos deixam tonta; insistir deixa brava, e passa', () => {
     const c = nova();
-    tocar(c, () => 0); // sorte 0: a graça é o coração
-    expect(c.modo).toBe('feliz');
-    rodar(c, 3);
-    expect(c.modo).toBe('sentada');
-    expect(c.y).toBe(POLEIRO.y);
-  });
-
-  test('muitos toques seguidos deixam tonta', () => {
-    const c = nova();
-    for (let i = 0; i < 5; i++) { tocar(c, () => 0); passo(c, 0.1, nunca); }
+    for (let i = 0; i < 4; i++) { c.modo = 'parada'; tocar(c, sempre); }
     expect(c.modo).toBe('tonta');
+    for (let i = 0; i < 6; i++) tocar(c, sempre);
+    expect(c.modo).toBe('brava');
+    expect(ate(c, 'parada').irritacao).toBe(0);
   });
 
-  test('um toque zera o tempo até o cochilo', () => {
-    const c = rodar(nova(), 15);
-    tocar(c);
-    rodar(c, 15);
-    expect(c.modo).not.toBe('dormindo');
+  test('cerca de 5% dos toques abrem uma secreta, e as quatro podem sair', () => {
+    const N = 10000;
+    const saiu = {};
+    for (let i = 0; i < N; i++) {
+      const { modo } = tocar(nova(), () => (i + 0.5) / N);
+      saiu[modo] = (saiu[modo] ?? 0) + 1;
+    }
+    for (const s of SECRETAS) expect(saiu[s], s).toBeGreaterThan(0);
+    expect(SECRETAS.reduce((n, s) => n + saiu[s], 0) / N).toBeCloseTo(0.05, 2);
+  });
+
+  test('com movimento reduzido o toque nunca abre uma secreta', () => {
+    for (let r = 0; r < 1; r += 0.001) expect(SECRETAS).not.toContain(tocar(nova({ calma: true }), () => r).modo);
   });
 });
 
-describe('arrastar e jogar', () => {
-  test('agarrada, segue o dedo', () => {
-    const c = nova();
-    agarrar(c, 300, 190);
-    mover(c, 250, 120, 1 / 60);
-    expect(c.modo).toBe('arrastada');
-    expect(c.x).toBe(250);
-    expect(c.y).toBe(130); // mantém a distância entre o dedo e os pés
+describe('sorteio', () => {
+  test('alcança todas as animações, e cada secreta é mais rara que qualquer outra', () => {
+    const n = {};
+    for (let i = 0; i < 6000; i++) {
+      const nome = escolherTruque(() => (i + 0.5) / 6000);
+      n[nome] = (n[nome] ?? 0) + 1;
+    }
+    const comuns = ['caixa', 'danca', 'coracao', 'bocejo', 'baralho', 'mortal', 'ovni'];
+    expect(Object.keys(n).sort()).toEqual([...comuns, ...SECRETAS].sort());
+    for (const s of SECRETAS) for (const k of comuns) expect(n[s]).toBeLessThan(n[k]);
   });
 
-  test('jogada para cima sobe, abre o paraquedas e pousa no poleiro', () => {
-    const c = nova();
-    agarrar(c, 300, 190);
-    mover(c, 300, 170, 1 / 60);
-    mover(c, 300, 150, 1 / 60); // ~1200 px/s para cima
+  test('toda animação termina, e ela volta para cima do cartão', () => {
+    for (const nome of ['caixa', 'danca', 'coracao', 'feliz', 'bocejo', 'baralho', 'mortal', 'ovni', 'tonta', 'brava', 'paraquedas', 'andando', ...SECRETAS]) {
+      const c = pedir(nova(), nome);
+      expect(c.modo, nome).not.toBe('parada');
+      ate(c, 'parada');
+      expect(c, nome).toMatchObject({ modo: 'parada', y: POLEIRO.y });
+      expect(c.x, nome).toBeGreaterThanOrEqual(POLEIRO.min);
+      expect(c.x, nome).toBeLessThanOrEqual(POLEIRO.max);
+    }
+  });
+});
+
+describe('arrastar, jogar e sacudir', () => {
+  test('jogada para cima abre o paraquedas e pousa no cartão', () => {
+    const c = agarrar(nova(), 300, 180);
+    for (let i = 1; i <= 5; i++) mover(c, 300, 180 - i * 15, 1 / 60);
     soltar(c);
     expect(c.modo).toBe('voando');
-    rodar(c, 0.1);
-    expect(c.y).toBeLessThan(150);
-    const modos = new Set();
-    for (let t = 0; t < 15 && c.modo !== 'sentada'; t += 1 / 60) { passo(c, 1 / 60, nunca); modos.add(c.modo); }
-    expect(modos.has('paraquedas')).toBe(true);
-    expect(modos.has('pousando')).toBe(true);
-    expect(c.modo).toBe('sentada');
-    expect(c.y).toBe(POLEIRO.y);
+    expect(ate(c, 'paraquedas').modo).toBe('paraquedas');
+    expect(ate(c, 'parada').y).toBe(POLEIRO.y);
   });
 
-  test('de paraquedas desce devagar', () => {
-    const c = nova();
-    agarrar(c, 300, 190);
-    mover(c, 300, 0, 1 / 60);
-    mover(c, 300, -100, 1 / 60);
-    soltar(c);
-    while (c.modo !== 'paraquedas') passo(c, 1 / 60, nunca);
-    rodar(c, 0.4);
-    const velocidades = [];
-    while (c.modo === 'paraquedas') { passo(c, 1 / 60, nunca); if (c.modo === 'paraquedas') velocidades.push(c.vy); }
-    expect(velocidades.length).toBeGreaterThan(10);
-    expect(Math.max(...velocidades)).toBeLessThanOrEqual(90);
-  });
-
-  test('jogada de lado quica na beira da tela', () => {
-    const c = nova();
-    agarrar(c, 300, 190);
-    mover(c, 340, 150, 1 / 60);
-    mover(c, 380, 110, 1 / 60); // rápido para a direita
-    soltar(c);
-    for (let t = 0; t < 1; t += 1 / 60) {
-      passo(c, 1 / 60, nunca);
-      expect(c.x).toBeLessThanOrEqual(390);
-      expect(c.x).toBeGreaterThanOrEqual(0);
-    }
-  });
-
-  test('solta abaixo do cartão, liga o jetpack e sobe de volta para o poleiro', () => {
-    const c = nova();
-    agarrar(c, 300, 190);
-    mover(c, 200, 400, 1 / 60);
-    mover(c, 200, 400, 1 / 60);
-    soltar(c);
+  test('solta abaixo do cartão, volta de jetpack', () => {
+    const c = agarrar(nova(), 300, 200);
+    mover(c, 200, 500, 0.1);
+    soltar(c, true);
     expect(c.modo).toBe('jetpack');
-    expect(quadro(c, 0).jetpack).toBe(true);
-    const ys = [];
-    const modos = new Set();
-    for (let t = 0; t < 10 && c.modo !== 'sentada'; t += 1 / 60) { passo(c, 1 / 60, nunca); ys.push(c.y); modos.add(c.modo); }
-    expect(Math.min(...ys)).toBeLessThan(POLEIRO.y); // subiu acima do cartão, voando
-    expect(Math.max(...ys)).toBeLessThanOrEqual(410); // não caiu antes de ligar o motor
-    expect(modos.has('pousando')).toBe(true);
-    expect(c.modo).toBe('sentada');
-    expect(c.y).toBe(POLEIRO.y);
-    expect(c.x).toBeGreaterThanOrEqual(POLEIRO.min);
-    expect(c.x).toBeLessThanOrEqual(POLEIRO.max);
+    expect(ate(c, 'parada').y).toBe(POLEIRO.y);
   });
 
-  test('balançada de um lado para o outro fica tonta ao ser solta', () => {
-    const c = nova();
-    agarrar(c, 300, 190);
-    for (let i = 0; i < 8; i++) mover(c, i % 2 ? 340 : 260, 150, 1 / 30);
-    mover(c, 300, 190, 1 / 30);
-    mover(c, 300, 190, 1 / 30);
-    soltar(c);
-    rodar(c, 3);
-    expect(['tonta', 'pousando']).toContain(c.modo);
-    expect(c.tontura).toBeGreaterThan(0);
-  });
-});
-
-describe('sacudir o celular', () => {
-  test('deixa tonta e a tontura passa sozinha', () => {
-    const c = nova();
-    sacudir(c);
-    expect(c.modo).toBe('tonta');
-    rodar(c, 6);
-    expect(c.modo).toBe('sentada');
+  test('balançada de um lado para o outro fica tonta depois de pousar', () => {
+    const c = agarrar(nova(), 300, 150);
+    for (let i = 0; i < 8; i++) mover(c, i % 2 ? 340 : 260, 150, 0.05);
+    soltar(c, true);
+    expect(ate(c, 'tonta').modo).toBe('tonta');
   });
 
-  test('acorda quem estava dormindo', () => {
-    const c = rodar(nova(), 40);
-    sacudir(c);
-    expect(c.modo).toBe('tonta');
+  test('sacudir deixa tonta; no ar, só depois de pousar', () => {
+    expect(sacudir(nova()).modo).toBe('tonta');
+    const c = sacudir(pedir(nova(), 'paraquedas'));
+    expect(c.modo).toBe('voando');
+    expect(ate(c, 'tonta').modo).toBe('tonta');
+  });
+
+  test('a página rolou: ela acompanha o cartão', () => {
+    const c = ajustar(nova(), { ...POLEIRO, y: 120 }, 390, 844);
+    expect(c.y).toBe(120);
+  });
+
+  test('três trancos fortes em menos de 0,8 s são uma sacudida; parado ou espaçado, não', () => {
+    const forte = criarDetectorSacudida();
+    expect([0, 0.1, 0.2, 0.3].map((t, i) => forte({ x: i % 2 ? 25 : -25, y: 0, z: 0 }, t))).toEqual([false, false, false, true]);
+    const parado = criarDetectorSacudida();
+    expect([0, 0.1, 0.2, 0.3].some((t) => parado({ x: 0, y: 9.8, z: 0 }, t))).toBe(false);
+    const lento = criarDetectorSacudida();
+    expect([0, 1, 2, 3].some((t, i) => lento({ x: i % 2 ? 25 : -25, y: 0, z: 0 }, t))).toBe(false);
   });
 });
 
-describe('o que desenhar', () => {
-  test('dormindo mostra zzz', () => {
-    const c = rodar(nova(), 40);
-    expect(quadro(c, 0).zzz).toBe(true);
-  });
-
-  test('de paraquedas mostra o paraquedas', () => {
-    const c = nova();
-    agarrar(c, 300, 190);
-    mover(c, 300, 0, 1 / 60);
-    mover(c, 300, -100, 1 / 60);
-    soltar(c);
-    while (c.modo !== 'paraquedas') passo(c, 1 / 60, nunca);
-    expect(quadro(c, 0).paraquedas).toBe(true);
-  });
-
-  test('cada modo aponta para um sprite que existe', () => {
-    const c = nova();
-    for (const modo of ['sentada', 'andando', 'dormindo', 'acordando', 'feliz', 'tonta', 'arrastada', 'voando', 'paraquedas', 'pousando', 'jetpack', 'caixa', 'ovni', 'abduzida', 'danca', 'bocejo', 'mortal', 'brava']) {
-      c.modo = modo;
-      for (const t of [0, 0.3, 0.7, 2.1]) expect(SPRITES[quadro(c, t).sprite], `${modo} ${t}`).toBeDefined();
-    }
-  });
-});
-
-describe('sprites em 8 bits', () => {
-  test('todas as linhas de um sprite têm a mesma largura e só usam cores da paleta', () => {
-    for (const [nome, linhas] of Object.entries(SPRITES)) {
-      const largura = linhas[0].length;
-      for (const linha of linhas) {
-        expect(linha.length, nome).toBe(largura);
-        for (const ch of linha) expect(ch === '.' || ch in PALETA, `${nome}: "${ch}"`).toBe(true);
-      }
+describe('cenas secretas', () => {
+  test('só elas têm cena, e durante uma o toque não faz nada', () => {
+    expect(cena(nova())).toBeNull();
+    for (const s of SECRETAS) {
+      const c = rodar(pedir(nova(), s), 1);
+      expect(cena(c).length, s).toBeGreaterThan(0);
+      expect(tocar(c, sempre).modo, s).toBe(s);
     }
   });
 
-  test('jetpack tem chama animada (dois quadros do mesmo tamanho)', () => {
-    expect(SPRITES.jetpack1).toBeDefined();
-    expect(SPRITES.jetpack2).toBeDefined();
-    expect(SPRITES.jetpack1.length).toBe(SPRITES.jetpack2.length);
+  test('speedrun: de costas e cada vez mais rápida, até parar onde começou', () => {
+    const c = pedir(nova(), 'speedrun');
+    const ela = () => cena(c).at(-1);
+    rodar(c, 0.9);
+    const a = ela().x;
+    rodar(c, 0.2);
+    expect(Math.sign(ela().x - a)).toBe(-ela().dir); // anda para trás
+    expect(ate(c, 'parada').x).toBeCloseTo(300);
   });
 
-  test('as pernas encostam no corpo: todo pixel das 3 linhas de baixo tem pixel em cima', () => {
-    for (const nome of ['sentada', 'piscando', 'andar1', 'andar2', 'assustada', 'feliz', 'tonta', 'arrastada']) {
-      const linhas = SPRITES[nome];
-      for (let y = linhas.length - 3; y < linhas.length; y++) {
-        [...linhas[y]].forEach((ch, x) => {
-          if (ch !== '.') expect(linhas[y - 1][x], `${nome}: pixel solto na linha ${y}, coluna ${x}`).not.toBe('.');
-        });
-      }
-    }
-  });
-
-  test('a capivara tem as cores da logo: caramelo, focinho escuro e capelo com borla âmbar', () => {
-    const cores = Object.values(PALETA).map((c) => c.toUpperCase());
-    expect(cores).toContain('#FFFFFF'); // capelo
-    expect(cores).toContain('#F2A516'); // borla
-    expect(cores.some((c) => c === '#D18B2E')).toBe(true); // caramelo do corpo
-  });
-});
-
-describe('sacudida do celular (acelerômetro)', () => {
-  test('três trancos fortes em menos de um segundo contam como sacudida', async () => {
-    const { criarDetectorSacudida } = await import('../src/lib/capivara.js');
-    const sacudiu = criarDetectorSacudida();
-    expect(sacudiu({ x: 0, y: 9.8, z: 0 }, 0)).toBe(false);
-    expect(sacudiu({ x: 30, y: 9.8, z: 0 }, 0.1)).toBe(false);
-    expect(sacudiu({ x: -30, y: 9.8, z: 0 }, 0.2)).toBe(false);
-    expect(sacudiu({ x: 30, y: 9.8, z: 0 }, 0.3)).toBe(true);
-  });
-
-  test('o celular parado ou andando no bolso não conta', async () => {
-    const { criarDetectorSacudida } = await import('../src/lib/capivara.js');
-    const sacudiu = criarDetectorSacudida();
-    let algum = false;
-    for (let i = 0; i < 100; i++) algum ||= sacudiu({ x: Math.sin(i) * 3, y: 9.8 + Math.cos(i) * 3, z: 0 }, i * 0.05);
-    expect(algum).toBe(false);
-  });
-
-  test('trancos espaçados demais não contam', async () => {
-    const { criarDetectorSacudida } = await import('../src/lib/capivara.js');
-    const sacudiu = criarDetectorSacudida();
-    let algum = false;
-    for (let i = 0; i < 6; i++) { algum ||= sacudiu({ x: i % 2 ? 30 : -30, y: 9.8, z: 0 }, i * 1.2); algum ||= sacudiu({ x: 0, y: 9.8, z: 0 }, i * 1.2 + 0.6); }
-    expect(algum).toBe(false);
-  });
-});
-
-describe('animações sorteadas (ideias do Arthur)', () => {
-  const sequencia = (...valores) => { let i = 0; return () => valores[Math.min(i++, valores.length - 1)]; };
-  const ate = (c, cond, max = 20, sorte = nunca) => {
-    const vistos = [];
-    for (let t = 0; t < max && !cond(c); t += 1 / 60) { passo(c, 1 / 60, sorte); vistos.push({ modo: c.modo, q: quadro(c, t), y: c.y }); }
-    return vistos;
-  };
-
-  test('o sorteio alcança todas as animações, e o OVNI é a mais rara', async () => {
-    const { TRUQUES, escolherTruque } = await import('../src/lib/capivara.js');
-    const contagem = {};
-    for (let r = 0; r < 1; r += 0.001) { const t = escolherTruque(() => r); contagem[t] = (contagem[t] ?? 0) + 1; }
-    expect(Object.keys(contagem).sort()).toEqual(TRUQUES.map(([nome]) => nome).sort());
-    expect(Object.keys(contagem).sort()).toEqual(['bocejo', 'caixa', 'coracao', 'danca', 'mortal', 'ovni']);
-    const menor = Math.min(...Object.values(contagem));
-    expect(contagem.ovni).toBe(menor);
-  });
-
-  test('parada, de vez em quando faz uma animação sorteada sozinha', async () => {
-    const { TRUQUES } = await import('../src/lib/capivara.js');
-    const c = nova();
-    passo(c, 1 / 60, () => 0.0025); // não sai andando, mas cai na faixa das animações
-    expect(TRUQUES.map(([nome]) => (nome === 'coracao' ? 'feliz' : nome))).toContain(c.modo);
-  });
-
-  test('com movimento reduzido não faz animação sozinha', () => {
-    const c = nova({ calma: true });
-    passo(c, 1 / 60, () => 0.0025);
-    expect(c.modo).toBe('sentada');
-  });
-
-  test('caixa: se esconde, aparece um "!" em cima e depois sai', async () => {
-    const { fazerTruque } = await import('../src/lib/capivara.js');
-    const c = nova();
-    fazerTruque(c, 'caixa');
-    expect(c.modo).toBe('caixa');
-    expect(quadro(c, 0).caixa).toBe(true);
-    const vistos = ate(c, (x) => x.modo === 'sentada');
-    expect(vistos.some((v) => v.modo === 'caixa' && v.q.exclamacao)).toBe(true);
-    expect(c.modo).toBe('sentada');
-  });
-
-  test('caixa: um toque nela faz pular para fora assustada', async () => {
-    const { fazerTruque } = await import('../src/lib/capivara.js');
-    const c = nova();
-    fazerTruque(c, 'caixa');
-    rodar(c, 1);
-    tocar(c);
-    expect(c.modo).toBe('acordando');
-  });
-
-  test('OVNI: desce, liga o raio, abduz a capivara e ela volta de paraquedas', async () => {
-    const { fazerTruque } = await import('../src/lib/capivara.js');
-    const c = nova();
-    fazerTruque(c, 'ovni');
-    expect(quadro(c, 0).ovni).toBeTruthy();
-    const vistos = ate(c, (x) => x.modo === 'sentada', 30);
-    expect(vistos.some((v) => v.q.raio)).toBe(true);
-    expect(Math.min(...vistos.map((v) => v.y))).toBeLessThan(POLEIRO.y - 40); // subiu no raio
-    expect(vistos.some((v) => v.modo === 'paraquedas')).toBe(true);
-    expect(c.modo).toBe('sentada');
-    expect(c.y).toBe(POLEIRO.y);
-  });
-
-  test('OVNI: durante a abdução os toques não fazem nada', async () => {
-    const { fazerTruque } = await import('../src/lib/capivara.js');
-    const c = nova();
-    fazerTruque(c, 'ovni');
-    rodar(c, 2.5);
-    const antes = c.modo;
-    tocar(c);
-    expect(c.modo).toBe(antes);
-  });
-
-  test('dança: fica em dois pés, alterna dois passos e solta notas musicais', async () => {
-    const { fazerTruque } = await import('../src/lib/capivara.js');
-    const c = nova();
-    fazerTruque(c, 'danca');
-    const sprites = new Set([0, 0.2, 0.4, 0.6].map((t) => quadro(c, t).sprite));
-    expect(sprites).toEqual(new Set(['danca1', 'danca2']));
-    expect(quadro(c, 0).notas).toBe(true);
-    ate(c, (x) => x.modo === 'sentada');
-    expect(c.modo).toBe('sentada');
-  });
-
-  test('coração: fica feliz e solta o coração', async () => {
-    const { fazerTruque } = await import('../src/lib/capivara.js');
-    const c = nova();
-    fazerTruque(c, 'coracao');
-    expect(quadro(c, 0).coracao).toBe(true);
-  });
-
-  test('bocejo: abre a boca e volta a ficar sentada', async () => {
-    const { fazerTruque } = await import('../src/lib/capivara.js');
-    const c = nova();
-    fazerTruque(c, 'bocejo');
+  test('come-come: as bolinhas vão sumindo', () => {
+    const c = pedir(nova(), 'comecome');
+    const bolinhas = () => cena(c).filter((i) => i.anim.startsWith('bolinha')).length;
     rodar(c, 0.5);
-    expect(quadro(c, 0).sprite).toBe('bocejo');
-    ate(c, (x) => x.modo === 'sentada');
-    expect(c.modo).toBe('sentada');
+    const antes = bolinhas();
+    rodar(c, 1.5);
+    expect(bolinhas()).toBeLessThan(antes);
   });
 
-  test('mortal: pula, dá uma volta inteira no ar e cai de pé no poleiro', async () => {
-    const { fazerTruque } = await import('../src/lib/capivara.js');
-    const c = nova();
-    fazerTruque(c, 'mortal');
-    const vistos = ate(c, (x) => x.modo === 'sentada');
-    const giros = vistos.filter((v) => v.modo === 'mortal').map((v) => Math.abs(v.q.inclinacao));
-    expect(Math.max(...giros)).toBeGreaterThan(Math.PI * 1.8); // quase 360°
-    expect(Math.min(...vistos.map((v) => v.y))).toBeLessThan(POLEIRO.y - 30);
-    expect(c.modo).toBe('sentada');
-    expect(c.y).toBe(POLEIRO.y);
+  test('paciência: o rastro das figurinhas cresce', () => {
+    const c = rodar(pedir(nova(), 'paciencia'), 0.5);
+    const antes = cena(c).length;
+    expect(cena(rodar(c, 1)).length).toBeGreaterThan(antes);
   });
 
-  test('um toque faz uma graça sorteada e depois ela volta a sentar', () => {
-    const graças = new Set();
-    for (const r of [0, 0.4, 0.8, 0.99]) {
-      const c = nova();
-      tocar(c, () => r);
-      graças.add(c.modo);
-      ate(c, (x) => x.modo === 'sentada');
-      expect(c.modo).toBe('sentada');
-      expect(c.y).toBe(POLEIRO.y);
-    }
-    expect(graças.size).toBeGreaterThan(1);
-    for (const g of graças) expect(['feliz', 'mortal', 'danca']).toContain(g);
+  test('setas: aparece o código na ordem, e depois passa a manada colorida', () => {
+    const c = rodar(pedir(nova(), 'setas'), 1.8);
+    const nomes = ['cima', 'baixo', 'esquerda', 'direita'];
+    expect(cena(c).filter((i) => nomes.includes(i.anim)).map((i) => i.anim))
+      .toEqual(['cima', 'cima', 'baixo', 'baixo', 'esquerda', 'direita', 'esquerda', 'direita']);
+    const cores = new Set();
+    for (let i = 0; i < 40; i++) { rodar(c, 0.1); cena(c)?.forEach((x) => x.anim.startsWith('clone') && cores.add(x.anim)); }
+    expect(cores.size).toBe(5);
   });
 });
 
-describe('raiva: encher o saco dela', () => {
-  test('muitos toques seguidos deixam a capivara brava, vermelha e com a veia saltando', () => {
-    const c = nova();
-    for (let i = 0; i < 12; i++) { tocar(c, () => 0); passo(c, 0.1, nunca); }
-    expect(c.modo).toBe('brava');
-    const q = quadro(c, 0);
-    expect(q.sprite).toBe('brava');
-    expect(q.vermelha).toBe(true);
-    expect(q.veia).toBe(true);
-  });
+describe('folha de quadros', () => {
+  const png = readFileSync(resolve(import.meta.dirname, '../src/ui/capivara.png'));
+  const largura = png.readUInt32BE(16);
+  const altura = png.readUInt32BE(20);
 
-  test('jogar longe e sacudir também irritam', () => {
-    const c = nova();
-    for (let i = 0; i < 4; i++) {
-      sacudir(c);
-      rodar(c, 0.2);
-    }
-    expect(c.modo).toBe('brava');
-  });
-
-  test('a raiva passa sozinha e depois um toque volta a ser carinho', () => {
-    const c = nova();
-    for (let i = 0; i < 12; i++) { tocar(c, () => 0); passo(c, 0.1, nunca); }
-    rodar(c, 10);
-    expect(c.modo).toBe('sentada');
-    tocar(c, () => 0);
-    expect(c.modo).not.toBe('brava');
-  });
-
-  test('um toque de vez em quando não irrita', () => {
-    const c = nova();
-    for (let i = 0; i < 20; i++) { tocar(c, () => 0); rodar(c, 3); }
-    expect(c.modo).not.toBe('brava');
-  });
-});
-
-describe('sprites novos', () => {
-  test('existem e têm todas as linhas do mesmo tamanho', () => {
-    for (const nome of ['caixa', 'ovni', 'danca1', 'danca2', 'bocejo', 'brava', 'veia', 'nota']) {
-      expect(SPRITES[nome], nome).toBeDefined();
-      expect(new Set(SPRITES[nome].map((l) => l.length)).size, nome).toBe(1);
+  test('todo quadro da tabela cabe na folha', () => {
+    for (const [nome, a] of Object.entries(ANIMACOES)) {
+      expect((a.linha + 1) * CELULA, nome).toBeLessThanOrEqual(altura);
+      expect((Math.max(...a.quadros) + 1) * CELULA, nome).toBeLessThanOrEqual(largura);
+      if (a.tempos) expect(a.tempos, nome).toHaveLength(a.quadros.length);
     }
   });
 
-  test('na dança ela fica em pé: o desenho é mais alto que largo', () => {
-    for (const nome of ['danca1', 'danca2']) expect(SPRITES[nome].length).toBeGreaterThan(SPRITES[nome][0].length);
+  test('tudo o que as cenas pedem existe na tabela', () => {
+    for (const s of SECRETAS) {
+      const c = pedir(nova(), s);
+      for (let i = 0; i < 70 && c.modo === s; i++) { cena(c).forEach((x) => expect(ANIMACOES, x.anim).toHaveProperty(x.anim)); rodar(c, 0.1); }
+    }
+  });
+
+  test('caixa termina com ela saindo; o baralho mostra todos os quadros', () => {
+    expect(quadroDe('caixa', 0)).toBe(0);
+    expect(quadroDe('caixa', DURACAO.caixa - 0.01)).toBe(4);
+    const vistos = new Set();
+    for (let t = 0; t < DURACAO.baralho; t += 0.05) vistos.add(quadroDe('baralho', t));
+    expect([...vistos].sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+  });
+
+  test('enfeites: linhas do mesmo tamanho e só cores da paleta', () => {
+    for (const [nome, linhas] of Object.entries(ENFEITES)) {
+      expect(new Set(linhas.map((l) => l.length)).size, nome).toBe(1);
+      for (const ch of linhas.join('')) expect(ch === '.' || ch in PALETA, `${nome}: ${ch}`).toBe(true);
+    }
   });
 });

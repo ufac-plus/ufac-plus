@@ -1,158 +1,89 @@
-// Capivara em 8 bits, com as cores da logo (capivara caramelo de capelo branco e borla âmbar).
-// Cada sprite é uma lista de linhas; cada letra é um pixel da PALETA e '.' é transparente.
-// De perfil, olhando para a direita (o desenho espelha quando ela vira).
+// Folha de quadros da capivara 16-bit (capivara.png) e os enfeites em pixel art.
+// Quadro i da linha r: x = i * CELULA, y = r * CELULA. Ela olha para a direita.
+export const CELULA = 56;
+export const MEIO = 28; // coluna do meio do quadro
+export const PES = 52; // linha do chão dentro do quadro
+export const LARGURA_QUADRO = 75; // px de tela
+
+// Tabela única das animações. Para trocar uma, basta mudar a linha, os quadros ou a velocidade.
+//   quadros: ordem em que aparecem; fps: velocidade, repetindo
+//   tempos: em vez de fps, os segundos de cada quadro, sem repetir (para no último)
+//   cabeca: topo da cabeça no quadro, onde ficam coração, estrelas, z e "!"
+export const ANIMACOES = {
+  parada: { linha: 0, quadros: [0, 1, 2, 3], fps: 4, cabeca: [34, 19] },
+  andando: { linha: 1, quadros: [0, 1, 2, 3, 4, 5], fps: 8, cabeca: [34, 19] },
+  feliz: { linha: 2, quadros: [0, 1, 2, 3], fps: 6, cabeca: [34, 15] },
+  bocejo: { linha: 3, quadros: [1, 0, 1], tempos: [0.3, 1, 0.5], cabeca: [31, 16] },
+  dormindo: { linha: 4, quadros: [0, 1], fps: 1, cabeca: [36, 31] },
+  brava: { linha: 5, quadros: [0], fps: 1, cabeca: [34, 21] },
+  tonta: { linha: 6, quadros: [0, 1, 2, 1], fps: 5, cabeca: [31, 17] },
+  danca: { linha: 7, quadros: [0, 1, 2, 3], fps: 5, cabeca: [29, 15] },
+  caixa: { linha: 8, quadros: [0, 1, 2, 3, 4], tempos: [0.4, 0.4, 0.3, 1.7, 0.9], cabeca: [28, 22] },
+  assustada: { linha: 9, quadros: [0], fps: 1, cabeca: [38, 19] },
+  abduzida: { linha: 9, quadros: [0, 1, 2, 3], fps: 5, cabeca: [38, 19] },
+  disco: { linha: 10, quadros: [0, 1], fps: 4 },
+  mortal: { linha: 11, quadros: [0, 1, 2, 3], tempos: [0.12, 0.16, 0.22, 0.24], cabeca: [28, 12] },
+  fimDoMortal: { linha: 11, quadros: [4, 5], tempos: [0.15, 0.6], cabeca: [28, 9] },
+  voando: { linha: 12, quadros: [0, 1], fps: 4, cabeca: [34, 10] },
+  arrastada: { linha: 13, quadros: [0, 1], fps: 4, cabeca: [27, 7] },
+  paraquedas: { linha: 13, quadros: [0, 1], fps: 2, cabeca: [27, 7] },
+  pouso: { linha: 14, quadros: [0], fps: 1, cabeca: [34, 23] },
+  paraquedasObjeto: { linha: 15, quadros: [0], fps: 1 },
+  // Secretas (a cena de cada uma fica em comportamento.js)
+  agachada: { linha: 16, quadros: [0, 1], fps: 8, cabeca: [34, 22] },
+  arranque: { linha: 16, quadros: [2], fps: 1, cabeca: [34, 10] },
+  speedrun: { linha: 16, quadros: [3, 4, 5], fps: 12, cabeca: [34, 10] },
+  baralho: { linha: 17, quadros: [0, 0, 1, 2, 2, 2, 3, 4, 4, 4, 5, 6, 6, 6, 7], fps: 4, cabeca: [26, 6] },
+  comecome: { linha: 18, quadros: [0, 1, 2, 3], fps: 10, cabeca: [34, 10] },
+  paciencia: { linha: 19, quadros: [0], fps: 1 },
+  clone1: { linha: 20, quadros: [0, 1, 2, 3, 4, 5], fps: 8 },
+  clone2: { linha: 21, quadros: [0, 1, 2, 3, 4, 5], fps: 8 },
+  clone3: { linha: 22, quadros: [0, 1, 2, 3, 4, 5], fps: 8 },
+  clone4: { linha: 23, quadros: [0, 1, 2, 3, 4, 5], fps: 8 },
+  clone5: { linha: 24, quadros: [0, 1, 2, 3, 4, 5], fps: 8 },
+  cima: { linha: 25, quadros: [0], fps: 1 },
+  baixo: { linha: 25, quadros: [1], fps: 1 },
+  esquerda: { linha: 25, quadros: [2], fps: 1 },
+  direita: { linha: 25, quadros: [3], fps: 1 },
+  bolinha: { linha: 25, quadros: [4], fps: 1 },
+  bolinhaGrande: { linha: 25, quadros: [5], fps: 1 },
+};
+
+// Luzinhas dos dois lados dela quando está feliz: distância do meio, altura acima das patas e atraso.
+export const LUZES = [[-40, 40, 0], [40, 34, 0.22], [-34, 14, 0.44], [36, 10, 0.12], [-46, 26, 0.32], [47, 22, 0.52]];
+export const BOCEJO = ['letraU', 'letraA', 'letraA', 'letraH'];
+
+// O nome sobe um pouco quando algo aparece logo acima da cabeça dela.
+export const NOME_SOBE = { tonta: 12, brava: 10, acordando: 14, ovni: 14, caixa: 14, dormindo: 0 };
+
+export const PARAQUEDAS_ACIMA = 29; // o paraquedas fica 29 px acima do quadro dela
+export const DISCO_BASE = 38; // linha da base do disco no quadro dele
+
+export function quadroDe(nome, t) {
+  const a = ANIMACOES[nome];
+  if (!a.tempos) return a.quadros[Math.floor(t * a.fps) % a.quadros.length];
+  let i = 0;
+  while (i < a.quadros.length - 1 && t >= a.tempos[i]) t -= a.tempos[i++];
+  return a.quadros[i];
+}
 
 export const PALETA = {
-  o: '#4A2A12', // contorno
-  c: '#D18B2E', // caramelo do corpo
-  s: '#A9661E', // sombra
-  l: '#F1D4A0', // focinho claro
-  n: '#7A4A2E', // nariz
-  e: '#2A1A0E', // olho e boca
-  w: '#FFFFFF', // capelo
-  b: '#0B4FA8', // faixa do capelo (azul do app)
-  a: '#F2A516', // borla e paraquedas (âmbar do app)
-  r: '#E5484D', // coração
-  g: '#8A94A6', // jetpack (metal)
-  f: '#FF6A2B', // chama do jetpack
-  k: '#C49A6C', // caixa de papelão
-  h: '#8C6239', // fita e sombra da caixa
-  d: '#9BD3FF', // cúpula do OVNI
-  q: '#7BD69E', // luzes do OVNI
-  z: '#9AA6BA', // zzz (trocado pela cor de texto secundário do tema)
+  o: '#3a1a14', r: '#e5484d', p: '#ff9a9d', a: '#f2a516', y: '#ffe08a', w: '#ffffff',
+  g: '#9aa9c4', d: '#64739a', m: '#1f2a4a', f: '#ff6a2b', z: '#536074',
 };
-
-const CAPELO = [
-  '............wwwwwww.....',
-  '..........wwwwwwwwwwwa..',
-  '...........obbbbbbbo.a..',
-  '.........ooocccccccooaa.',
-];
-
-// Linhas 4 e 5: pálpebra e olho. Variam com o humor.
-const OLHOS = {
-  sono: ['........osocccccsscccco.', '.........occcccceecccco.'], // olho meio fechado, como na logo
-  aberto: ['........osocccccwecccco.', '.........occcccceecccco.'],
-  fechado: ['........osoccccccccccco.', '.........occccccsscccco.'],
-  feliz: ['........osoccccceecccco.', '.........o' + 'ccccc' + 'e' + 'cc' + 'e' + 'ccc' + 'o.'],
-  tonta: ['........osocccccececcco.', '.........occcccccecccco.'],
-  brava: ['........osocccccseeccco.', '.........occcccceecccco.'], // sobrancelha franzida
-};
-
-const ROSTO_E_CORPO = [
-  '..oooooooocccccccccnnno.',
-  '.occcccccccsccccccnnnno.',
-  'occcccccccccsllllllnnno.',
-  'o' + 'ccccccccccc' + 's' + 'lllllll' + 'e' + 'o..',
-  'occcccccccccssllllloo...',
-  'occcccccccccccsoooo.....',
-  'osccccccccccccccso......',
-  'ossccccccccccccsso......',
-  '.osssccccccccsssso......',
-];
-
-const PERNAS = {
-  parada: ['..oso.oso..oso.oso......', '..oso.oso..oso.oso......', '..ooo.ooo..ooo.ooo......'],
-  passoA: ['.oso..oso.oso..oso......', '.oso..oso.oso..oso......', '.ooo..ooo.ooo..ooo......'],
-  passoB: ['...oso.oso.oso.oso......', '...oso.oso.oso.oso......', '...ooo.ooo.ooo.ooo......'],
-  penduradas: ['..oso..oso.oso.oso......', '..oso..oso.oso.oso......', '..ooo..ooo.ooo.ooo......'],
-};
-
-const VAZIA = '........................';
-
-const capivara = (olhos, pernas, rosto = ROSTO_E_CORPO) => [...CAPELO, ...OLHOS[olhos], ...rosto, ...PERNAS[pernas]];
-
-// Bocejo: a boca abre no focinho, com a língua aparecendo.
-const BOCEJO = ROSTO_E_CORPO.map((linha, i) =>
-  i === 3 ? 'o' + 'ccccccccccc' + 's' + 'llll' + 'eeee' + 'o..' : i === 4 ? 'occcccccccccssll' + 'erre' + 'o...' : linha);
-
-// Em pé, nos dois pés de trás (para dançar): a mesma cabeça, o corpo na vertical.
-const CABECA_EM_PE = [...CAPELO, ...OLHOS.feliz].map((linha) => linha.slice(7, 23));
-const FOCINHO_EM_PE = [
-  '.occcccccccnnno.',
-  '.occccccccnnnno.',
-  '.occccsllllnnno.',
-  '.occcsllllllleo.',
-  '.occcssllllloo..',
-  '.occccccsoooo...',
-];
-const TRONCO = [
-  '.occcccclllo....',
-  '.occcccclllo....',
-  '.osccccclllo....',
-  '.osccccclllo....',
-  '.osccccclllo....',
-  '.ossccccllo.....',
-  '..osssssso......',
-];
-// Pata da frente balançando: alta num passo, baixa no outro.
-const comPata = (linhas, de) => linhas.map((l, i) => (i >= de && i < de + 3 ? l.slice(0, 12) + ['ooo.', 'cco.', 'ooo.'][i - de] : l));
-const emPe = (pata, pernas) => [...CABECA_EM_PE, ...FOCINHO_EM_PE, ...comPata(TRONCO, pata), ...pernas];
-
-// Deitada: o corpo encosta no chão e as pernas somem.
-const deitada = (olhos) => [VAZIA, VAZIA, ...CAPELO, ...OLHOS[olhos], ...ROSTO_E_CORPO, '..ooooooooooooooo.......'];
-
-export const SPRITES = {
-  sentada: capivara('sono', 'parada'),
-  piscando: capivara('fechado', 'parada'),
-  andar1: capivara('sono', 'passoA'),
-  andar2: capivara('sono', 'passoB'),
-  dormindo: deitada('fechado'),
-  assustada: capivara('aberto', 'parada'),
-  feliz: capivara('feliz', 'parada'),
-  tonta: capivara('tonta', 'parada'),
-  arrastada: capivara('aberto', 'penduradas'),
-  bocejo: capivara('fechado', 'parada', BOCEJO),
-  brava: capivara('brava', 'parada'),
-  danca1: emPe(1, ['..oso.oso.......', '..oso.ooo.......', '..ooo...........']),
-  danca2: emPe(2, ['..oso.oso.......', '..ooo.oso.......', '......ooo.......']),
-  // Caixa de papelão (o esconderijo de Metal Gear), com a fita e o buraco da alça.
-  caixa: [
-    'oooooooooooooooooooooooooooo',
-    'okkkkkkkkkkkhhhhkkkkkkkkkkko',
-    'okkkkkkkkkkkhhhhkkkkkkkkkkko',
-    'oooooooooooooooooooooooooooo',
-    'okkkkkkkkkkkkkkkkkkkkkkkkkho',
-    'okkkkkkkkkkkkkkkkkkkkkkkkkho',
-    'okkkkkkkkkkeeeeeekkkkkkkkkho',
-    'okkkkkkkkkkeeeeeekkkkkkkkkho',
-    'okkkkkkkkkkkkkkkkkkkkkkkkkho',
-    'okkkkkkkkkkkkkkkkkkkkkkkkkho',
-    'okkkkkkkkkkkkkkkkkkkkkkkkkho',
-    'okkkkkkkkkkkkkkkkkkkkkkkkkho',
-    'okkkkkkkkkkkkkkkkkkkkkkkkkho',
-    'ohhhhhhhhhhhhhhhhhhhhhhhhhho',
-    'oooooooooooooooooooooooooooo',
-  ],
-  ovni: [
-    '..........oooooooo..........',
-    '.........oddwdddddo.........',
-    '........odwddddddddo........',
-    '...oooooooooooooooooooooo...',
-    '..oggggggggggggggggggggggo..',
-    'o' + 'ggaggggqggggaaggggqggggagg' + 'o',
-    '.oggggggggggggggggggggggggo.',
-    '...oooooooooooooooooooooo...',
-    '.........ooaaooaaoo.........',
-  ],
-  veia: ['.r...r.', 'rr...rr', '.......', '.......', '.......', 'rr...rr', '.r...r.'],
-  nota: ['..aa.', '..a.a', '..a..', '..a..', 'aaa..', 'aaa..'],
-  paraquedas: [
-    '.......oooooooooo.......',
-    '.....ooaawwaawwaaoo.....',
-    '....oaaawwwaawwwaaao....',
-    '...oaaaawwwaawwwaaaao...',
-    '...oooooooooooooooooo...',
-    '....o.....o..o.....o....',
-    '.....o....o..o....o.....',
-    '......o...o..o...o......',
-    '.......o..o..o..o.......',
-  ],
-  // Jetpack nas costas: dois bocais, chama piscando entre dois quadros.
-  jetpack1: ['.gggg.', 'gwgggg', 'gggggg', 'gggggg', 'gggggg', '.oooo.', '.a..a.', '.f..f.', '......'],
-  jetpack2: ['.gggg.', 'gwgggg', 'gggggg', 'gggggg', 'gggggg', '.oooo.', '.a..a.', '.a..a.', '.f..f.'],
-  coracao: ['.rr.rr.', 'rrrrrrr', 'rrrrrrr', '.rrrrr.', '..rrr..', '...r...'],
-  estrela: ['..a..', '.aaa.', 'aaaaa', '.aaa.', '..a..'],
-  exclamacao: ['aa', 'aa', 'aa', 'aa', '..', 'aa'],
-  z: ['zzzz', '..z.', '.z..', 'zzzz'],
+export const ENFEITES = {
+  coracao: ['..oo...oo..', '.orro.orro.', 'orprrorrrro', 'orrrrrrrrro', 'orrrrrrrrro', '.orrrrrrro.', '..orrrrro..', '...orrro...', '....oro....', '.....o.....'],
+  estrela: ['...o...', '..oyo..', 'ooyyyoo', 'oyyaayo', '.oyayo.', '.oyoyo.', '.oo.oo.'],
+  nota: ['..oooooo', '..omaaao', '..oaoooo', '..oao...', 'oooao...', 'oaaao...', 'oaaao...', '.ooo....'],
+  exclamacao: ['.oooo.', 'orrrro', 'orrrro', 'orrrro', '.orro.', '.orro.', '..oo..', '.orro.', '.orro.', '..oo..'],
+  veia: ['..r...r..', '..r...r..', 'rrr...rrr', '.........', '.........', '.........', 'rrr...rrr', '..r...r..', '..r...r..'],
+  brilho1: ['..o..', '.oyo.', 'oywyo', '.oyo.', '..o..'],
+  brilho2: ['....o....', '...oyo...', '...oyo...', '.ooywyoo.', 'oyywwwyyo', '.ooywyoo.', '...oyo...', '...oyo...', '....o....'],
+  letraU: ['ooo.ooo', 'owo.owo', 'owo.owo', 'owo.owo', 'owo.owo', 'owo.owo', 'owooowo', 'oowwwoo', '.ooooo.'],
+  letraA: ['.ooooo.', 'oowwwoo', 'owooowo', 'owooowo', 'owwwwwo', 'owooowo', 'owo.owo', 'owo.owo', 'ooo.ooo'],
+  letraH: ['ooo.ooo', 'owo.owo', 'owo.owo', 'owooowo', 'owwwwwo', 'owooowo', 'owo.owo', 'owo.owo', 'ooo.ooo'],
+  z: ['zzzzz', '...z.', '..z..', '.z...', 'zzzzz'],
+  jetpack: ['...mmmmm...', '..mwggggm..', '.mwgggggdm.', '.mwgggggdm.', '.mrrrrrrrm.', '.mwgggggdm.', '.mggggggdm.', '.mggggggdm.', '..mdddddm..', '...mmmmm...'],
+  chama1: ['...fyyyf...', '...fywyf...', '....fyf....', '....fyf....', '.....f.....'],
+  chama2: ['...fyyyf...', '....fyf....', '.....f.....', '...........', '...........'],
 };

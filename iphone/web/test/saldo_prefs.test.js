@@ -67,4 +67,10 @@ describe('chave "Mostrar a capivara"', () => {
     gravados.prefs = { capivara: false };
     expect((await lerPrefs()).capivara).toBe(false);
   });
+
+  test('sem nome por padrão; o nome escolhido fica nas preferências do aparelho', async () => {
+    expect((await lerPrefs()).nomeCapivara).toBe('');
+    gravados.prefs = { nomeCapivara: 'Conceição' };
+    expect((await lerPrefs()).nomeCapivara).toBe('Conceição');
+  });
 });
