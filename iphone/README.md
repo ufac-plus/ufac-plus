@@ -36,6 +36,9 @@ Versão do MaisUfac para iPhone, como app da web instalável (PWA). Fica na past
 | Cartões de vidro | Cartões sólidos; vidro só nos controles que flutuam (abas, botões do topo, folhas, avisos) | O HIG do Liquid Glass pede vidro só na camada de controles; no conteúdo ele custa desempenho e atrapalha a leitura. |
 | Tamanhos fixos | Texto em `rem` sobre `-apple-system-body`: acompanha Ajustes › Tamanho do Texto, com teto nos tamanhos extremos | Dynamic Type do iPhone. |
 
+## Novidades da 1.23 (28/12/2026)
+- **O iPhone não pergunta mais sobre "Movimento e Orientação" por causa da capivara.** O pedido saía no primeiro toque nela, e o iOS esquece a resposta quando o app fecha, então a pergunta voltava a cada abertura. Agora ela só escuta o sensor; quem pede é o botão "Sacudir o celular", nas Configurações, e vale até fechar o app (`web/src/lib/sensorMovimento.js`). Sem a permissão, todo o resto dela funciona. No Android o sacudir continua direto, sem pergunta.
+
 ## Novidades da 1.22 (25/12/2026)
 - **Capivara sem travar:** a folha é ampliada uma vez só e reduzida para o tamanho da tela antes de desenhar, a placa do nome fica pronta e, parada, ela só é redesenhada quando algo muda. `renomear()` troca só a placa, sem montar de novo.
 - **Uma das secretas mudou:** no lugar da speedrun, ela voa soltando um arco-íris (`nyan`).
@@ -74,7 +77,7 @@ Versão do MaisUfac para iPhone, como app da web instalável (PWA). Fica na past
 ## Novidades da 1.14 (20/12/2026)
 - **Capivara mascote:** uma capivara 8-bit, igual à da logo (capelo branco com borla âmbar), sentada em cima do cartão de identificação da Início. Anda, cochila, reage ao toque (coração, mortal ou dança), dá para arrastar e jogar (volta de paraquedas, ou de jetpack se for solta abaixo do cartão), fica tonta se balançar ou sacudir o celular e fica brava se a pessoa insistir. Parada, faz animações sorteadas (ideias do Arthur): caixa com "!", OVNI, dança em dois pés, coração, bocejo e mortal. Com "Reduzir movimento" ligado, não sai andando nem faz animação sozinha.
 - **Chave "Mostrar a capivara"** nas Configurações, ligada por padrão.
-- A sacudida usa o sensor de movimento, que o iPhone só libera depois de perguntar, no primeiro toque na capivara. Nada sai do celular.
+- A sacudida usa o sensor de movimento, que o iPhone só libera depois de perguntar (desde a 1.23, só pelo botão das Configurações). Nada sai do celular.
 
 ## Novidades da 1.13 (17/12/2026)
 - **Senha recusada pelo Portal (#37):** quando o Portal responde `error=loginError`, o login explica que a senha do Portal pode ser diferente da do eTICKET e oferece "Recuperar a senha" (o "Esqueci minha senha" oficial, aluno ou professor). O relato passa a registrar "senha recusada pelo Portal". Veio do relato de um usuário que não conseguia entrar; as métricas mostraram que o login funcionava para os demais.

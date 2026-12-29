@@ -456,6 +456,35 @@ test('nome da capivara: escolhido nas Configurações, vale na Início e sobrevi
   await expect(alca).toHaveAttribute('aria-label', /^Capivara do MaisUfac/);
 });
 
+test('sacudir a capivara: o toque nela nunca pede o sensor; só o botão das Configurações pede', async ({ page }) => {
+  // O iPhone pergunta a cada requestPermission() depois de reaberto: conta os pedidos entre as aberturas.
+  await page.addInitScript(() => {
+    const pedidos = () => Number(localStorage.getItem('pedidosSensor') || 0);
+    window.DeviceMotionEvent = class extends Event {
+      static async requestPermission() {
+        localStorage.setItem('pedidosSensor', pedidos() + 1);
+        return 'granted';
+      }
+    };
+  });
+  const pedidos = () => page.evaluate(() => Number(localStorage.getItem('pedidosSensor') || 0));
+  await workerFalso(page);
+  await entrar(page);
+  const alca = page.locator('.capivara-alca');
+  for (let abertura = 0; abertura < 2; abertura++) {
+    await expect(alca).toBeVisible();
+    await alca.dispatchEvent('pointerdown', { pointerId: 1, button: 0, clientX: 200, clientY: 200 });
+    await alca.dispatchEvent('pointerup', { pointerId: 1, button: 0, clientX: 200, clientY: 200 });
+    expect(await pedidos()).toBe(0);
+    await page.reload();
+  }
+  await page.goto('/#/configuracoes');
+  await page.getByRole('button', { name: /Sacudir o celular/ }).click();
+  await expect(page.getByText('Ligado até você fechar o app')).toBeVisible();
+  expect(await pedidos()).toBe(1);
+  await print(page, '45-configuracoes-sacudir');
+});
+
 test('calendário acadêmico: aviso na véspera, tela pelo Menu e chave nas Configurações (issue #16)', async ({ page }) => {
   // Terça, 22/12/2026: amanhã começa o recesso (e acaba o trancamento de 2026-2).
   await page.clock.setFixedTime(new Date('2026-12-22T18:40:00-05:00'));
