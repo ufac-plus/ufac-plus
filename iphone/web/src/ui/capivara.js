@@ -150,7 +150,6 @@ export function montarCapivara(raiz, alvo, { nome = '', calma, secretas = true }
     toque = null;
     if (arrastando) C.soltar(c, e.timeStamp - t > 80);
     else if (e.type === 'pointerup') { C.tocar(c); vibrarLeve(); }
-    if (e.type === 'pointerup') pedirSensor(); // o Safari só aceita o pedido no fim do toque
   };
   alca.addEventListener('pointerup', fim);
   alca.addEventListener('pointercancel', fim);
@@ -161,22 +160,14 @@ export function montarCapivara(raiz, alvo, { nome = '', calma, secretas = true }
     if (!e.repeat) C.tocar(c);
   });
 
-  // Sacudir o celular. No iPhone o Safari pede licença, e só dentro de um toque: pede no primeiro toque nela.
+  // Sacudir o celular. Aqui só escuta, nunca pede licença: no iPhone, sem ela, os eventos não chegam e o
+  // resto funciona igual. Quem pede é o botão das Configurações (lib/sensorMovimento.js).
   const sacudiu = C.criarDetectorSacudida();
-  let sensorPedido = false;
   const aoMexer = (e) => {
     const a = e.accelerationIncludingGravity;
     if (c && !palco.hidden && a && sacudiu(a, e.timeStamp / 1000)) { C.sacudir(c); vibrarLeve(); }
   };
-  function pedirSensor() {
-    if (sensorPedido || typeof DeviceMotionEvent === 'undefined') return;
-    sensorPedido = true;
-    const ouvir = () => { if (!parada) addEventListener('devicemotion', aoMexer); };
-    if (typeof DeviceMotionEvent.requestPermission !== 'function') { ouvir(); return; }
-    DeviceMotionEvent.requestPermission()
-      .then((r) => { if (r === 'granted') ouvir(); })
-      .catch(() => { sensorPedido = false; }); // tenta de novo no próximo toque
-  }
+  addEventListener('devicemotion', aoMexer);
 
   // ---------- Desenho ----------
   let tempo = 0;

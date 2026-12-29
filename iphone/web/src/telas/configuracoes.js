@@ -12,12 +12,22 @@ import { iniciais } from '../lib/dominio/academico.js';
 import { apagarEditaisGuardados } from '../lib/editais.js';
 import { metricas } from '../lib/metricas.js';
 import { limparNome, NOME_MAX } from '../lib/capivaraNome.js';
+import { licencaDoSensor, pedirLicenca, precisaDeLicenca } from '../lib/sensorMovimento.js';
 
 const interruptor = (id, ligado, rotulo, sub = '') => html`
   <label class="item" style="cursor:pointer">
     <span class="cresce"><span class="titulo">${rotulo}</span>${sub ? html`<span class="apoio sub">${sub}</span>` : ''}</span>
     <input type="checkbox" class="interruptor" role="switch" aria-label="${rotulo}" data-chave="${id}" ${ligado ? html`checked` : ''}>
   </label>`;
+
+/** Sacudir a capivara: só aparece no iPhone, que exige licença e a esquece quando o app fecha. */
+function itemSacudir() {
+  if (!precisaDeLicenca()) return '';
+  const titulo = 'Sacudir o celular';
+  if (licencaDoSensor() === 'granted') return item({ titulo, sub: 'Ligado até você fechar o app' });
+  if (licencaDoSensor() === 'denied') return item({ titulo, sub: 'Você não permitiu. Para mudar, feche o app e abra de novo' });
+  return item({ titulo, sub: 'Deixa a capivara tonta. O iPhone pede permissão e a esquece quando o app fecha', acao: 'sacudir' });
+}
 
 /** Texto do relato: só versão, aparelho e tela. Nunca CPF, matrícula, QR, notas ou cookies. */
 export default async function configuracoes(tela, { voltar, ir, perfil, acoes, parametro }) {
@@ -50,6 +60,7 @@ export default async function configuracoes(tela, { voltar, ir, perfil, acoes, p
           <input id="nome-capivara" type="text" maxlength="${NOME_MAX}" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Sem nome" value="${prefs.nomeCapivara}" aria-describedby="apoio-capivara">
           <span class="apoio" id="apoio-capivara">Aparece em cima dela e fica só neste iPhone</span>
         </div>
+        ${itemSacudir()}
       </section>
 
       <section class="cartao lista">
@@ -159,6 +170,10 @@ export default async function configuracoes(tela, { voltar, ir, perfil, acoes, p
     } catch (falha) {
       avisar(falha.message);
     }
+    desenhar();
+  };
+  acoes.sacudir = async () => {
+    await pedirLicenca(); // primeiro de tudo: o Safari só aceita o pedido dentro do toque
     desenhar();
   };
   acoes.tema = async (el) => {
