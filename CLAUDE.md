@@ -1,7 +1,8 @@
-# UFAC+ — Portal do Aluno + RU num app só (antes "UFAC no Bolso")
+# MaisUfac — Portal do Aluno + RU num app só (antes "UFAC+" e "UFAC no Bolso")
 
-> Documento-guia do projeto para o Claude Code. **Leia inteiro antes de escrever qualquer código.**
-> Dono: Arthur, aluno de Direito da Ufac (Rio Branco/AC). Não sou programador profissional.
+> Documento-guia do projeto para o Claude Code. **Antes de escrever código, leia as seções 3 (regras), 10 (como trabalhar) e 12 (estado e comandos).** Para mexer em `iphone/`, leia também `iphone/README.md`.
+> Donos: Arthur (Android; o "eu" deste guia) e Matheus (web app, em `iphone/`), alunos de Direito da Ufac (Rio Branco/AC). Não sou programador profissional.
+> As seções 4 a 6 descrevem o **app Android**. O web app segue outra arquitetura: ver 12.3.
 > App para **mim e alguns amigos** (cada um no próprio celular, com o próprio login), **Android primeiro**.
 
 ---
@@ -51,16 +52,16 @@ Fatos confirmados:
   - **Recarga de créditos:** fluxo oficial do eTICKET.
   - (Extra: item "Abrir site completo" no Menu, para o que o app ainda não cobre.)
 - **Sessão expirada:** detectar redirecionamento para a página de login → mostrar os dados do cache. Ao abrir, o app só confere o eTICKET, com aviso discreto e botão "Entrar de novo". O portal (sessão curta, menos de 1 hora) só pede login quando uma tela precisar dele, sem aviso ao abrir.
-- **Pedir login o menos possível:** a sessão dura o que o servidor permitir. Nunca interromper a pessoa com tela de login: o app abre com o cache e o QR funciona offline, e só o botão "Entrar de novo" leva ao login. Na página oficial, deixar o preenchimento automático do Android (Google, etc.) oferecer CPF e senha; quem guarda é o gerenciador de senhas do celular, nunca o app.
+- **Pedir login o menos possível:** a sessão dura o que o servidor permitir. Nunca interromper a pessoa com tela de login: o app abre com o cache e o QR funciona offline, e só o botão "Entrar de novo" leva ao login. Na página oficial, deixar o preenchimento automático do Android (Google, etc.) oferecer CPF e senha. O app só guarda a senha se a pessoa ligar "Entrar sozinho" (regra 2).
 - **QR:** gerado **localmente** (`qr_flutter`) a partir do número guardado → 100% offline.
 - **PDFs dos relatórios:** baixados com os cookies da sessão da WebView, abertos num visualizador dentro do app (`pdfx`) e salvos/compartilhados pelo Android. Nunca por servidor externo.
 
-**Stack:** Flutter (Dart), `flutter_inappwebview`, `sqflite`, `flutter_secure_storage`, `qr_flutter`, `screen_brightness`, `image_picker` + `image_cropper` (foto de perfil), visualizador de PDF, `share_plus`, `url_launcher` (WhatsApp/e-mail), `package_info_plus` + `device_info_plus` (versão e modelo no relato), instalador de APK para atualizações, fonte embutida em `assets/fonts/` (sem baixar da internet), `flutter_launcher_icons`, `flutter_native_splash`. Lembretes (v0.2): `flutter_local_notifications` + `workmanager`.
+**Stack:** Flutter (Dart), `flutter_inappwebview`, `sqflite`, `flutter_secure_storage`, `qr_flutter`, `screen_brightness`, `image_picker` + `image_cropper` (foto de perfil), visualizador de PDF, `share_plus`, `url_launcher` (WhatsApp/e-mail), `package_info_plus` + `device_info_plus` (versão e modelo no relato), instalador de APK para atualizações, fonte embutida em `assets/fonts/` (sem baixar da internet), `flutter_launcher_icons`, `flutter_native_splash`. Lembretes: `flutter_local_notifications`. Lista completa em `android/pubspec.yaml`.
 
 ## 5. Telas e navegação
 
 ### Boas-vindas (primeira abertura, ou depois de "Sair")
-Ícone próprio do app (capelo branco e âmbar sobre azul, o mesmo para todos), "UFAC+", frase "Portal do Aluno e RU num lugar só…". Cartão com 2 garantias: "Sua senha fica com a Ufac" e "Seus dados ficam no seu celular". Dois botões: **Sou aluno** (destaque) e **Sou professor** (contorno). O perfil define portal, abas e cores (azul para alunos, âmbar para professores). Rodapé: "App independente, feito por um aluno. Não é um aplicativo oficial da Ufac."
+Ícone próprio do app (capivara de capelo, o mesmo para todos), "MaisUfac", frase "Portal do Aluno e RU num lugar só…". Cartão com 2 garantias: "Sua senha fica com a Ufac" e "Seus dados ficam no seu celular". Dois botões: **Sou aluno** (destaque) e **Sou professor** (contorno). O perfil define portal, abas e cores (azul para alunos, âmbar para professores). Rodapé: "App independente, feito por um aluno. Não é um aplicativo oficial da Ufac."
 
 ### Login oficial
 Tela do app com voltar, título "Entrar com ID Ufac", "Etapa 1 de 2 · Portal do Aluno" e selo verde "Página oficial da Ufac · sua senha não passa pelo app". Embaixo, a WebView com a página de login real. Depois do Portal, sempre pedir a etapa 2 (eTICKET), porque o login não é compartilhado. Cada etapa tem o botão **Pular** (desde 14/11/2026): dá para conectar só o Portal ou só o eTICKET, nunca nenhum; o resto se conecta depois em Configurações › Contas da Ufac. Ao concluir: ler os dados da pessoa e abrir a Início.
@@ -91,7 +92,7 @@ Tela cheia, botão fechar (X) no topo e selo "Brilho no máximo". Título "QR do
 Linha do tempo da semana, dia atual destacado; cada aula com disciplina e horário. Sem local: o portal nunca informa a sala.
 
 ### Notas
-Lista por disciplina, com notas e frequência (alerta quando a frequência chegar perto do limite — v0.2).
+Lista por disciplina, com notas e frequência (alerta quando as faltas chegam perto do limite).
 
 ### Relatórios
 Título "Relatórios", subtítulo "Direito · 8º período · 2º semestre / 2026". Um cartão branco com os 7 relatórios em lista: ícone "PDF" (fundo vermelho claro), nome, botão **Visualizar** (olho, fundo azul claro) e botão **Baixar** (seta, fundo azul). Abaixo, linha "Mais relatórios" e o rodapé "Os PDFs são gerados pelo Portal do Aluno na hora do pedido".
@@ -104,20 +105,20 @@ Título "RU", subtítulo "Restaurante Universitário · Ufac", botão ☰.
 
 ### Menu (☰, aberto pelo botão do topo)
 Título "Menu" com botão fechar (X).
-- Seção **Portal do Aluno** (grade 2 colunas de cartões com ícone): Matrícula, Biblioteca, Comunicações, Links externos, Abrir site completo.
-- Botões no rodapé: **Configurações** (abre a tela abaixo) e **Sair** (vermelho).
+- Itens em lista: Carteira de estudante e Editais (só aluno), Calendário acadêmico, Mapa do campus e Sugerir uma função.
+- Seção **Portal do Aluno** (ou **Portal do Professor**): grade de 2 colunas com os atalhos do portal, inclusive "Abrir site completo".
+- Botões no rodapé: **Configurações** e **Sair** (vermelho).
 
 ### Configurações
-Voltar + título "Configurações". De cima para baixo:
-1. **Foto de perfil:** miniatura, "Fica só neste celular", botão **Trocar** (e "Remover foto" quando houver foto).
-2. **Aparência:** seletor de 3 opções **Sistema · Claro · Escuro** (padrão: Sistema).
-3. **Avisos:** chave **Avisar sobre feriados** ("Na véspera, na tela Início"), ligada por padrão.
-4. **Ajuda e app:**
-   - **Verificar atualizações** — mostra a versão instalada e se há nova (ver "Atualizações").
-   - **Relatar um problema** — ver abaixo.
-   - **Limpar dados salvos** — apaga o cache (não a sessão); recarrega tudo da Ufac na próxima abertura. Pedir confirmação.
-   - **Sobre o UFAC+** — versão, "App independente, feito por um aluno. Não é um aplicativo oficial da Ufac.", e o que o app guarda no celular.
-5. Botão **Sair da conta** (vermelho, contorno) — pede confirmação; apaga sessão, cache, número do QR e foto, e volta para Boas-vindas.
+Seções, de cima para baixo (fonte: `android/lib/screens/configuracoes.dart`):
+1. **Aparência:** foto de perfil ("Fica só neste celular"), cores do app (Sistema · Claro · Escuro), capivara e o nome dela.
+2. **Notificações no celular:** refeições do RU, antes da aula, atividades do Classroom e selo no ícone.
+3. **Avisos dentro do app:** notas novas, feriados, datas da Ufac e saldo do RU acabando.
+4. **Sua conta da Ufac:** conectar o Portal ou o eTICKET, "Entrar sozinho" e "Esquecer senha salva".
+5. **Privacidade:** estatísticas anônimas e política de privacidade.
+6. **Ajuda:** procurar nova versão, relatar um problema, sugerir uma função, limpar dados salvos (apaga o cache, não a sessão; pede confirmação), sobre e créditos.
+
+**Sair** pede confirmação, apaga sessão, cache, cofre e foto, e volta para Boas-vindas.
 
 ### Feriados
 - **Fonte:** lista local, dentro do app (o Calendário do portal é um Google Agenda parado em março de 2022, e não serve): feriados nacionais (as datas móveis, como Carnaval, Sexta-feira Santa e Corpus Christi, calculadas a partir da Páscoa) mais os feriados estaduais do Acre e municipais de Rio Branco. Essa lista é revisada uma vez por ano, numa atualização do app; **não inventar datas**: conferir em fonte oficial antes de colocar.
@@ -179,57 +180,33 @@ Material 3 com tema próprio. Nada de cor solta no código. **Modo claro e escur
 - Formatos brasileiros: R$ 12,50; "qua, 4 de nov"; 10h20.
 - Componentes reutilizáveis em `lib/ui/` (cartão, botão primário, item de lista, skeleton, estado vazio, barra inferior).
 
-## 7. Fase 0 — Reconhecimento (antes de codar as telas)
+## 7. Reconhecimento dos sites da Ufac
 
-Fazer comigo, no navegador do PC com o DevTools aberto (eu faço o login):
-
-1. Login: tem CAPTCHA? Quanto dura a sessão? Logar no portal libera o eTICKET (ou vice-versa)?
-2. Para cada dado (identificação, horários, notas, saldo, número do QR, cardápio): em que página está, e se vem no HTML ou numa requisição XHR/JSON (aba Network). JSON interno é preferível.
-3. URL de cada um dos 7 relatórios em PDF e o que há em "Mais relatórios". Confirmar se o PDF baixa direto com os cookies.
-4. Fluxo do botão Recarregar e meio de pagamento.
-5. Aba Histórico do eTICKET (para a v0.2).
-5b. Página **Calendário** do portal: como aparecem feriados, recessos e dias sem aula.
-6. Salvar HTML de exemplo **anonimizado** (nome, CPF, matrícula, número do QR trocados por dados falsos) em `fixtures/`.
-7. Registrar tudo em `docs/reconhecimento.md`.
+Feito. O que se sabe de cada página está em `docs/reconhecimento.md`. Página nova: ler com `android/tools/mascara.js`, salvar o HTML **anonimizado** em `android/fixtures/` e registrar lá.
 
 ## 8. Estrutura de pastas
 
 ```
-ufac_no_bolso/
-  lib/
-    main.dart
-    theme/          # tokens de cor, tipografia, espaçamento (claro e escuro)
-    ui/             # componentes reutilizáveis
-    screens/        # inicio, qr, horarios, notas, relatorios, ru, menu, login, configuracoes
-    session/        # WebView em segundo plano, login, detecção de sessão expirada
-    extractors/     # um extrator por dado, em Dart
-    data/           # SQLite, modelos, armazenamento seguro
-    pdf/            # download com sessão, visualizador, salvar/compartilhar
-  fixtures/         # HTML de exemplo anonimizado
-  test/             # testes dos extratores contra as fixtures
-  tools/            # scripts de apoio (leitura mascarada da Fase 0)
-  docs/
-    reconhecimento.md
-    decisoes.md
-  CLAUDE.md
+android/               # app Android (Flutter)
+  lib/config.dart      # URLs da Ufac, horários das refeições, limite de faltas
+  lib/session/         # WebView escondida, login, credenciais no cofre
+  lib/extractors/      # HTML da Ufac → dados (um arquivo por área)
+  lib/data/            # repositórios, SQLite, cofre, lembretes, widget, métricas
+  lib/screens/         # telas
+  lib/ui/ lib/theme/   # componentes e tokens de cor
+  fixtures/ test/      # HTML anonimizado e testes
+iphone/                # web app (PWA), no iPhone e no Android
+  web/                 # app em JavaScript com Vite
+  worker/              # Cloudflare Worker: repasse para a Ufac, push e métricas
+  e2e/                 # Playwright, com um Worker falso
+docs/                  # decisoes.md, reconhecimento.md, publicar.md, compilar-no-github.md, notas-android/
+index.html assets/     # site do GitHub Pages; privacidade.html é a política do Android
+.github/workflows/     # robô que testa, compila e publica o Android
 ```
 
 ## 9. Roteiro
 
-1. **Fase 0** — reconhecimento (seção 7).
-2. **Base:** projeto Flutter, tema/tokens claro e escuro, fonte, componentes de `lib/ui/`, barra inferior com as 5 abas (telas ainda com dados de exemplo), ícone e splash. → me mostrar prints claro/escuro.
-3. **Boas-vindas + login + sessão:** tela de boas-vindas, login com WebView oficial, sessão persistente, detecção de expiração.
-4. **QR do RU:** ler o número do eTICKET, guardar seguro, gerar QR offline, tela cheia com brilho e vibração.
-5. **RU:** saldo + cardápio (página logada) + botão Recarregar.
-6. **Início:** cartão de identificação + próxima aula + próxima refeição, com cache e "puxar para atualizar".
-7. **Relatórios:** lista dos 7 PDFs + "Mais relatórios", visualizar e baixar.
-8. **Horários** e **Notas**.
-9. **Aba RU** completa (histórico) e **Menu (☰):** atalhos do portal.
-10. **Configurações** (tema, foto, avisos, limpar dados, Sobre, Sair), **Relatar um problema** e **aviso de feriados** (lista local).
-11. **Atualizações:** assinatura fixa do APK, página de Releases no GitHub, verificação de versão nova.
-12. Gerar APK e instalar no meu celular → **MVP pronto**.
-
-**Depois do MVP (v0.2):** frequência com alerta de faltas; lembretes de saldo baixo e de almoço; widget de horários (sem QR); calendário acadêmico com notificações; exportar horários para o Google Agenda; histórico de gastos do RU.
+O MVP está pronto e publicado. O que falta fica nas Issues (seção 13); o histórico, em `docs/decisoes.md` e nas notas de cada versão.
 
 ## 10. Como trabalhar comigo
 
@@ -248,136 +225,75 @@ ufac_no_bolso/
 
 ---
 
-## 12. Handoff para a próxima sessão (estado em 10/11/2026)
+## 12. Estado e comandos (revisto em 29/12/2026)
 
-> As seções 1 a 11 continuam valendo como regras e especificação. Esta seção diz **onde o trabalho parou**. Os detalhes de cada decisão estão em `docs/decisoes.md`, e os do site da Ufac, em `docs/reconhecimento.md`.
+> Esta seção não repete o que muda a cada versão. Versão publicada: `gh release list --repo ufac-plus/ufac-plus -L 6`. Pendências: Issues (seção 13). Motivo de cada decisão: `docs/decisoes.md`.
 
-### 12.1 Visão geral
-- **Nome no celular:** **UFAC+** (antes "UFAC no Bolso"). O identificador `io.github.ufacnobolso.ufac_no_bolso` **não muda nunca**, porque trocá-lo impede as atualizações por cima. A pasta do projeto e o repositório também mantêm o nome antigo.
-- **Dois perfis no mesmo APK:** aluno (azul, completo) e professor (vermelho, por enquanto só uma prévia). O perfil é escolhido nas boas-vindas.
-- **Stack:** Flutter 3.47.9, Dart 3.13, só Android (minSdk 24). Testado num moto g35 5G (Android 15) (o número de série do adb fica em `CLAUDE.local.md`).
-- **Comandos:** sempre de dentro de `android/` (`cd android`), pelo atalho sem espaços **`C:\dev\flutter_sdk\bin\flutter`**.
-  - Testes: `flutter test --exclude-tags visual`
-  - Prints dos temas: `flutter test test/visual_test.dart --update-goldens --tags visual` (saem em `test/goldens/`)
-  - APK final: `flutter build apk --release --target-platform android-arm,android-arm64 --dart-define-from-file=.env.json`
-  - **Sem PC:** o robô do GitHub (`.github/workflows/android.yml`) roda os testes e gera o APK a cada push em `android/`. Guia: `docs/compilar-no-github.md`.
-  - Instalar por cima: `adb -s <serial> install -r build/app/outputs/flutter-apk/app-release.apk`
-- **`.env.json` (fora do git):** `CONTATO_EMAIL` (valor em `CLAUDE.local.md`), `ATUALIZACOES_REPO` (`ufac-plus/ufac-plus`) e, opcional, `CONTATO_WHATSAPP`. Os valores vão dentro do APK, que é público.
-- **Chave de assinatura:** fora do repositório (caminho em `CLAUDE.local.md`; `ufac_no_bolso.jks` + `key.properties`, com cópia em `android/android/key.properties`). SHA-1 pública: `7D:85:A3:3B:3D:30:45:02:4A:20:CD:0A:81:53:EC:F1:CD:60:8E:BA`. Nunca mostrar a senha.
-- **Publicação:** Releases em github.com/ufac-plus/ufac-plus. Android: `UFAC+ Android 0.1.x` (tag `v0.1.x`), sempre a Latest, com o `.apk`. iPhone: `UFAC+ iPhone 1.x` (tag `iphone-v1.x`), sempre `--latest=false`. Nunca Pre-release. Passo a passo em `docs/publicar.md`.
-- **Git:** repositório **público** github.com/ufac-plus/ufac-plus (organização ufac-plus; Arthur e Matheus são donos). Pastas: `android/` (este projeto Flutter: rodar o `flutter` de dentro de `android/`), `iphone/` (do Matheus), `docs/`, e o site do GitHub Pages na raiz (`index.html`, `privacidade.html`). O histórico antigo do Android fica no privado e arquivado `ufac-plus/ufac-plus-antigo`: nunca dar push dele no público. Segredos e dados reais ficam fora pelo `.gitignore` da raiz. Dados pessoais da máquina (e-mail, serial do celular, caminho da chave) ficam no `CLAUDE.local.md`, fora do git.
+### 12.1 Identidade, chave e repositório
+- **Nome:** **MaisUfac** desde 07/12/2026. O identificador Android `io.github.ufacnobolso.ufac_no_bolso`, o banco IndexedDB `ufacplus` e o prefixo de cache `ufacplus-app` **não mudam nunca**: trocá-los quebra as atualizações ou apaga os dados salvos.
+- **Chave de assinatura do Android:** fora do repositório (`ufac_no_bolso.jks` + `key.properties`) e nos Secrets do GitHub. SHA-1 pública: `7D:85:A3:3B:3D:30:45:02:4A:20:CD:0A:81:53:EC:F1:CD:60:8E:BA`. Nunca mostrar a senha. Os Secrets não servem de backup.
+- **Repositório:** **público**, github.com/ufac-plus/ufac-plus. O antigo, `ufac-plus/ufac-plus-antigo`, é privado e está arquivado: nunca dar push do histórico dele aqui. Nunca recriar `arthurleticiaclaude/ufac-no-bolso`: os APKs antigos dependem do redirecionamento.
+- **Commits:** com o e-mail anônimo do GitHub (`…@users.noreply.github.com`). Dados da máquina (e-mail, serial do celular, caminho da chave) ficam num `CLAUDE.local.md`, fora do git, que cada um cria no seu computador.
 
-### 12.2 Estrutura (arquivos principais)
-- `lib/main.dart`: carrega preferências, perfil, foto e dados salvos, e escolhe o tema pelo perfil. Também tem o `--dart-define=TEMA` para prints.
-- `lib/config.dart`: horários das refeições, URLs da Ufac, `RelatorioPortal`, `limiteFaltas` (16), contatos e repositório de atualização.
-- `lib/theme/`: `app_cores.dart` (tokens; `professorClaro`/`professorEscuro` trocam só primária, aba ativa e perigo), `app_tema.dart`, `app_texto.dart` (fonte variável, peso via `fontVariations`) e `app_medidas.dart`.
-- `lib/ui/`: `componentes.dart` (Cartao, botões, Selo, ItemLista, CabecalhoTela, EstadoVazio, Skeleton, FaixaAviso, SeletorAbas, ListaDaTela com puxar para atualizar), `barra_inferior.dart`, `formatos.dart` e `tela_atual.dart`.
-- `lib/session/`: `regras_sessao.dart` (o que é página de login, troca de http por https, só sites da Ufac) e `sessao.dart` (WebView invisível `_lerComWebView`, `lerEMarcar` e `verificar`, que só confere o eTICKET ao abrir).
-- `lib/extractors/`: `eticket_inicio.dart` (saldo e QR), `eticket_cardapio.dart`, `eticket_historico.dart` e `portal.dart` (identificação, horários, notas completas, carga horária, Mais relatórios, Comunicações). Leem HTML com o pacote `html`.
-- `lib/data/`:
-  - Repositórios: `repositorio_ru.dart` (saldo e QR no cofre, cardápio e histórico no SQLite) e `repositorio_portal.dart` (identificação, aulas e notas; matrícula e id interno no cofre).
-  - Armazenamento: `banco.dart` (SQLite chave-valor).
-  - Modelos: `academico.dart` (`proximaAula`, `situacaoFaltas`, `notasDaDisciplina`), `cardapio.dart`, `historico.dart` e `feriados.dart` (Páscoa e lista de 2026 conferida).
-  - Preferências e perfil: `preferencias.dart` (tema e feriados), `perfil.dart` (aluno ou professor), `foto_perfil.dart` e `atualizacoes.dart` (GitHub Releases).
-- `lib/pdf/`: `baixar_pdf.dart` (download com cookie e redirecionamentos) e `servico_pdf.dart` (pasta temporária).
-- `lib/screens/`:
-  - Entrada e login: `boas_vindas.dart` (Sou aluno / Sou professor), `login.dart` (enquadramento do Portal e trava do vh no eTICKET) e `casca.dart` (5 abas; lê ao abrir e ao voltar).
-  - Abas: `inicio.dart`, `horarios.dart`, `notas.dart`, `relatorios.dart` e `ru.dart`.
-  - Telas de apoio: `qr.dart`, `recarga.dart`, `historico.dart`, `pdf.dart` (pdfx, salvar e compartilhar), `site_oficial.dart` (página oficial dentro do app), `menu.dart` (`confirmarSaida`), `configuracoes.dart`, `relatar.dart`, `aviso_faltas.dart`, `acoes_portal.dart` (`entrarNoPortal`, `atualizarPortal`) e `professor_em_breve.dart` (prévia vermelha, sem salvar o perfil).
-- `tools/`: `mascara.js` (leitura mascarada), `gerar_icone.dart` (ícone atual: capelo) e `gerar_icone_opcoes.dart` (as 7 opções avaliadas, de A a G).
-- `fixtures/` (HTML anonimizado; `public/` sem login; `raw/` fora do git) e `test/` (extratores, sessão, PDF, feriados, atualizações, base e `visual_test.dart`).
-- `docs/`: `reconhecimento.md`, `decisoes.md`, `publicar.md`, `classroom.md`, `prints/` e `publicar/`, que fica fora do git e guarda o APK e as notas a publicar.
+### 12.2 Android
+Sempre de dentro de `android/`. No PC do Arthur, o Flutter é `C:\dev\flutter_sdk\bin\flutter` (caminho com espaços quebra a compilação).
 
-### 12.3 Pronto e funcionando (validado por Arthur no celular)
-- **Etapas 1 a 12 do roteiro.** O MVP está publicado como **v0.1.5 "latest"**, com o SHA-256 do APK conferido.
-- **Entrada:** login nas duas etapas, sessão, cache offline e aviso de sessão expirada só para o eTICKET.
-- **RU:** QR offline com brilho (passou na leitura de outro aparelho), saldo, cardápio, Instagram, recarga oficial e histórico.
-- **Portal:** Início com dados reais, Horários, Notas com o quadro completo (avaliações, pesos, Exame, Média Final) e aviso de faltas. Relatórios em PDF (ver, salvar, compartilhar) e Mais relatórios.
-- **Menu e Configurações:** Menu, Configurações (tema, foto, feriados, limpar, Sobre, Sair), relato por e-mail e verificação de versão.
-- **Testes:** 80 testes passando (`--exclude-tags visual`).
+```bash
+flutter test --exclude-tags visual
+flutter test test/visual_test.dart --update-goldens --tags visual   # prints dos temas, em test/goldens/
+flutter build apk --release --target-platform android-arm,android-arm64 --dart-define-from-file=.env.json
+adb -s <serial> install -r build/app/outputs/flutter-apk/app-release.apk
+```
 
-### 12.4 Decisões principais (motivos em `docs/decisoes.md`)
-- **Login e sessão:**
-  - Senha: desde 13/11/2026, login automático opcional (chave ligada por padrão): CPF e senha cifrados no cofre, login refeito na página oficial escondida, uma tentativa por leitura, nunca com CAPTCHA. Antes, Arthur tinha recusado o login automático. Ver `docs/decisoes.md`.
-  - Portal: a sessão cai em menos de 1 hora, então não há aviso ao abrir. O login é pedido só quando uma tela precisa.
-  - http: os saltos do portal são trocados por https antes de sair do celular. O backup do Android está desligado.
-- **Leitura de dados:**
-  - Extratores em Dart, sobre o HTML, testáveis com fixtures (em vez de JS injetado).
-  - O número do QR é a matrícula. A matrícula fica sempre visível na Início, mas só no cofre, nunca no SQLite.
-- **Notas e faltas:**
-  - Faltas: numa disciplina de 72 h (Direito), até **16 são permitidas** e a **17ª reprova** (decisão de Arthur); desde a 0.1.14 o limite escala com a carga horária de cada disciplina (`faltasPermitidas`, igual ao iPhone). Sem a carga, vale 16 como estimativa.
-  - Notas: o semestre atual e, desde a 0.1.14, os anteriores (lidos só quando escolhidos, em cache), sempre com a data da leitura.
-- **Feriados:** lista local. Os nacionais e móveis são calculados. Os do Acre e de Rio Branco entram só depois de conferidos: hoje só 2026. Carnaval e Corpus Christi são pontos facultativos ("Confira se há aula").
-- **Visual:**
-  - Nome: UFAC+.
-  - Ícone: **opção E**, capelo branco com borla âmbar sobre `#0B4FA8`, igual para todos.
-  - Professores: âmbar `#F2A516` (claro) e `#F5B23A` (escuro), com texto escuro e perigo vermelho, contraste AA conferido (era vermelho até 14/11/2026).
-  - Calendário: o atalho saiu do Menu (agenda parada em 2022).
-- **Ferramentas:** pdfx em vez de pdfrx; `flutter_inappwebview` fixo em `6.2.0-beta.3`.
-- **Fora do escopo por ora:** o ônibus (sem dados públicos). Pode voltar só como tabela manual.
+- **`.env.json` (fora do git):** `CONTATO_EMAIL`, `ATUALIZACOES_REPO` (`ufac-plus/ufac-plus`) e, opcional, `CONTATO_WHATSAPP`. Os valores vão dentro do APK, que é público.
+- **Sem PC:** o robô testa e gera o APK. Guia: `docs/compilar-no-github.md`.
+- **Atenção: push na `main` pode publicar.** Se mexer em `android/` e a versão do `pubspec.yaml` ainda não tiver Release, o robô cria a Release como Latest, e o app avisa todo mundo da atualização.
+- **Versão nova:** subir `version` no `pubspec.yaml` (o número depois do `+` sempre cresce) e criar `docs/notas-android/vX.Y.Z.md`; sem as notas, o robô para com erro.
 
-### 12.5 Em andamento (onde parou)
-- **v0.1.6** (16 faltas permitidas): rascunho criado no GitHub como "latest", com notas. **Falta Arthur anexar** `publicar/ufac-mais-v0.1.6.apk` e publicar. Conferir com `curl https://api.github.com/repos/ufac-plus/ufac-plus/releases/latest`.
-- **Celular:** está **de propósito na 0.1.5**, para testar a faixa "Nova versão disponível" quando a 0.1.6 sair. Não instalar pelo cabo antes disso.
-- **Já no código, mas fora de qualquer APK:** o ícone novo (capelo) e a etapa 2 (escolha de perfil e paleta vermelha). Aguarda Arthur **aprovar as cores** (prints em `test/goldens/`). O `pubspec.yaml` ainda está em `0.1.6+7`.
-- **Plano v0.2 aprovado, nesta ordem:**
-  1. Ícone neutro: **feito**.
-  2. Tema por perfil: **feito no código**.
-  3. Classroom.
-  4. Biblioteca.
-  5. Ônibus.
-  6. Portal do Professor.
+### 12.3 Web app (`iphone/`)
+Comandos de dentro de `iphone/`; publicação, Classroom e o primeiro uso estão em `iphone/README.md`.
 
-### 12.6 Próximos passos (prioridade)
-1. Confirmar se a v0.1.6 foi publicada e se a atualização dentro do app funcionou no celular (faixa → Atualizar → instalador → login mantido).
-2. Com as cores aprovadas: `version: 0.1.7+8`, gerar o APK, preparar `publicar/` e o rascunho da Release (o Chrome não envia arquivos acima de 10 MB, então Arthur anexa o APK). **Não marcar Pre-release.**
-3. **Classroom:** Arthur vai criar o projeto no Google Cloud com o prompt e o guia de `docs/classroom.md`, e mandar o **ID do cliente Android**. Depois: um teste só de login para ver se a Ufac bloqueia; o cartão "Atividades da semana"; a notificação local diária (`flutter_local_notifications` + `workmanager`); e o ID no `.env.json`.
-4. **Biblioteca:** Arthur precisa abrir "Meu Espaço" e "Renovação" no navegador dele. Se funcionar, refazer a leitura mascarada, a aba Biblioteca no lugar de Relatórios (que vão para o Menu) e a renovação com confirmação livro a livro.
-5. **Ônibus:** só se Arthur conseguir a tabela oficial (linhas 501, 502 e 902, com a 902-1 agrupada). Fica num arquivo de horários fácil de editar, com "horários de [data]".
-6. **Portal do Professor:** leitura mascarada com um dos dois professores que toparam ajudar. Depois, abas do professor e "Sou professor" de verdade, guardando o perfil.
-7. Revisar os feriados de 2027 em fonte oficial (decreto do Acre e da Prefeitura).
+```bash
+npm install
+npm run dev:worker   # http://localhost:8787
+npm run dev:web      # http://localhost:5173
+npm test             # extratores + Worker
+npm run e2e          # iPhone emulado
+```
 
-### 12.7 Problemas conhecidos e o que não funcionou
-- **Flutter e Android:**
-  - Caminho com espaços quebra a compilação: usar `C:\dev\flutter_sdk` (atalho de pasta).
-  - O `sdkmanager` virou "Android CLI": para instalar pacotes, usar `android sdk install ndk/<versão>`. O NDK 28.2 já está instalado.
-  - `flutter_inappwebview` 6.1.5 não compila com AGP 9 (proguard): por isso a beta.
-  - `pdfrx` exige compilador C no PC até para `flutter test`: trocado por `pdfx`.
-  - A compilação avisa "Built-in Kotlin" em alguns plugins. Por enquanto só é um aviso.
-  - O emulador (`Medium_Phone_API_37.0`) não ficou pronto em modo sem janela: usar o celular.
-- **GitHub:**
-  - Release marcada como "Pre-release" não aparece em `/releases/latest`, então o app não a enxerga.
-  - Repositório vazio não aceita Release: foi preciso criar o README antes.
-- **Sites da Ufac:**
-  - **Biblioteca:** "Meu Espaço" e "Renovação" caem em `/biblioteca/500.action` ("Requisição Incompleta"), até clicando no próprio site.
-  - **Mais relatórios:** a geração de PDF depois do formulário nunca foi vista.
-  - **Recarga:** a tela depois de confirmar o valor também nunca foi vista.
-  - No navegador do PC, um `fetch` que redireciona por http falha (no app, isso é resolvido trocando por https).
-- **Celular de Arthur:**
-  - O serviço de preenchimento automático do Android está desligado, por isso não oferece a senha.
-  - Prints: um print pegou a cortina de notificações dele. Só capturar com o app em primeiro plano e WebView visível (`dumpsys window` / `dumpsys activity top`), e nunca em telas com dados reais.
-- **Dúvidas sem resposta:**
-  - Feriado de 17/11/2026: resolvido (issue #2), foi comemorado em 19/11 (Lei 2.126/2009); os dois apps usam 19.
-  - Ainda não vi uma disciplina em andamento com o quadro de notas parcial.
-- **Pequenos:** na leitura pelo navegador do painel, o endereço da página mostra o id interno do portal (não é a matrícula). A vírgula afastada do número no saldo ("12 ,50") era da fonte e foi corrigida no Android (issue #5, `spanMoeda`).
+- **Diferença principal:** o navegador não deixa um site ler outro, então os pedidos à Ufac passam pelo Worker, inclusive CPF e senha no login. O Worker só repassa e não guarda o login; os cookies voltam cifrados para o aparelho. No Android nada disso acontece: o login é na página oficial.
+- **Versão:** `VERSAO` em `iphone/web/src/lib/config.js`, com o mesmo número da Release.
+- **Barra de abas:** aluno tem Início · Horários · Notas · Relatórios · RU (Biblioteca fica no Menu); professor tem Início · Turmas · Horários.
 
-### 12.8 Convenções
+### 12.4 Releases
+- **Android:** `MaisUfac Android 0.1.x`, tag `v0.1.x`, com o `.apk`, sempre a Latest.
+- **iPhone:** `MaisUfac iPhone 1.x`, tag `iphone-v1.x`, sem arquivo, **sempre com `--latest=false`**: o app Android procura atualização em `/releases/latest`.
+- Nunca marcar Pre-release: ela não aparece em `/releases/latest`.
+- Publicar só com o ok do dono: Arthur no Android, Matheus no web app.
+
+### 12.5 Decisões que mais afetam o código
+- **Senha (Android):** uma por site, cifrada no cofre, uma tentativa automática por leitura, nunca com CAPTCHA.
+- **Sessão:** a do Portal cai em menos de 1 hora. O login é pedido só quando uma tela precisa, sem aviso ao abrir. Os saltos em http viram https.
+- **Matrícula = número do QR:** só no cofre, nunca no SQLite nem em log.
+- **Faltas:** em 72 h, até 16 são permitidas e a 17ª reprova; o limite escala com a carga horária. Entre o portal e as faltas anotadas pela pessoa, vale o maior número.
+- **Feriados:** lista local, só com data conferida em fonte oficial.
+- **eTICKET instável:** é o servidor da Ufac. Usar prazo curto, repetir com conexão nova e mostrar o cache.
+- **Período especial (DPLE):** o "Período de Matrícula" do Portal pode não ser o semestre regular; não confiar só nele.
+- **Bibliotecas Android:** `pdfx` (o `pdfrx` exige compilador C até para testar) e `flutter_inappwebview` fixo em `6.2.0-beta.3` (a 6.1.5 não compila com AGP 9).
+
+### 12.6 Convenções
 - **Língua:** código, nomes e textos em português ("aoTocar", "carregando", "Não consegui…"). Comentários curtos explicam o porquê.
-- **Visual:** cores só pelos tokens de `AppCores` (`context.cores`) e componentes de `lib/ui/`. Nunca cor solta nem spinner solto: usar Skeleton e EstadoVazio.
-- **Extratores:** cada extrator novo tem fixture anonimizada e teste. Se falhar, devolve null, para nunca mostrar dado errado.
-- **Dados sensíveis:**
-  - Matrícula, número do QR, id interno e preferências ficam no `FlutterSecureStorage`. Cache comum vai para `Banco` (SQLite).
-  - Nada sensível em log.
-  - Antes de ler dados reais de Arthur, avisar. No PC, ler só com a máscara (`tools/mascara.js`).
-- **Requisições à Ufac:** poucas, só ao abrir, ao voltar (no máximo a cada 15 minutos), ao puxar para atualizar ou quando uma tela precisa. Sem tarefas em segundo plano nos sites da Ufac.
-- **Versões:** toda versão nova sobe `version` no `pubspec.yaml` (o número depois do `+` sempre cresce). Compila `--release` com `.env.json`, instala com `adb -s <serial> install -r` e registra a decisão em `docs/decisoes.md`.
-- **Compilações longas:** rodar em segundo plano. Só instalar no celular se compilou, e conferir travamentos com `logcat -b crash`.
-- **Publicar e decidir:** publicar no GitHub só com o "pode publicar" de Arthur. Perguntar quando algo for ambíguo, e não inventar dados (feriados, horários, labels do site).
+- **Visual (Android):** cores só pelos tokens de `AppCores` (`context.cores`) e componentes de `lib/ui/`. Nunca cor solta nem spinner solto: usar Skeleton e EstadoVazio.
+- **Extratores:** cada um tem fixture anonimizada e teste. Se falhar, devolve null, para nunca mostrar dado errado. Mudou no Android, conferir o par em `iphone/web/src/lib/extratores/`.
+- **Requisições à Ufac:** poucas, só ao abrir, ao voltar (no máximo a cada 15 minutos), ao puxar para atualizar ou quando uma tela precisa.
+- **Dados reais:** avisar antes de ler. No PC, só com a máscara (`android/tools/mascara.js`). Nunca tirar print de tela com dados reais nem da cortina de notificações.
+- **Decisões:** registrar em `docs/decisoes.md`. Perguntar quando algo for ambíguo; não inventar datas, horários nem textos do site.
 
 ## 13. Bugs e features: GitHub Issues
 
-A lista única de bugs e features do UFAC+ (app Android e web app) fica nas Issues de `ufac-plus/ufac-plus`. Etiquetas: `tipo:bug`/`tipo:feature`, `plataforma:android`/`plataforma:web`, `resolvido:android`/`resolvido:web` (feito numa plataforma só) e `prioridade:alta`. `plataforma:web` é o web app (PWA) em `iphone/`, que roda no iPhone e no Android.
+A lista única de bugs e features do MaisUfac (app Android e web app) fica nas Issues de `ufac-plus/ufac-plus`. Etiquetas: `tipo:bug`/`tipo:feature`, `plataforma:android`/`plataforma:web`, `resolvido:android`/`resolvido:web` (feito numa plataforma só) e `prioridade:alta`. `plataforma:web` é o web app (PWA) em `iphone/`, que roda no iPhone e no Android.
 
 - Ao começar uma sessão no Android, rodar `gh issue list --repo ufac-plus/ufac-plus --label plataforma:android` e ler a issue (`gh issue view <n>`) antes de mexer no assunto.
 - Ao resolver: comentar com o commit (`gh issue comment <n> --body "Resolvido no Android em <commit>: <resumo>"`). Se a issue também tem `plataforma:web`, só pôr `resolvido:android` (`gh issue edit <n> --add-label resolvido:android`) e deixar aberta. Se é só do Android, ou o web app já tem `resolvido:web`, fechar.
-- Bug ou ideia nova: `gh issue create` com as etiquetas certas, só com o ok de Arthur. O repositório é público: nunca pôr CPF, matrícula, número do QR, cookies ou prints com dados reais.
+- No web app, o processo é o mesmo, com `plataforma:web` e `resolvido:web`.
+- Bug ou ideia nova: `gh issue create` com as etiquetas certas, só com o ok de Arthur (Android) ou de Matheus (web app). O repositório é público: nunca pôr CPF, matrícula, número do QR, cookies ou prints com dados reais.
