@@ -661,6 +661,14 @@ test('páginas de instalação e privacidade', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Instale o MaisUfac no iPhone' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Adicionar à Tela de Início' })).toBeVisible();
   await print(page, '11-instalar', { fullPage: true });
+  // Tutorial em vídeo: abre na própria página, sem a CSP barrar.
+  await page.route('https://ufac-plus.github.io/**', (r) => r.fulfill({ path: '../assets/videos/instalar-iphone.mp4', contentType: 'video/mp4' }));
+  const bloqueios = [];
+  page.on('console', (m) => { if (/Content.Security.Policy/i.test(m.text())) bloqueios.push(m.text()); });
+  await page.getByRole('link', { name: /ver o tutorial/ }).click();
+  await expect(page.getByLabel(/Tutorial em vídeo/)).toBeVisible();
+  await expect(page.getByRole('link', { name: /ver o tutorial/ })).toBeHidden();
+  expect(bloqueios).toEqual([]);
   await page.goto('/privacidade/');
   await expect(page.getByRole('heading', { name: 'Privacidade do MaisUfac no iPhone' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'O repassador (Cloudflare Worker)' })).toBeVisible();

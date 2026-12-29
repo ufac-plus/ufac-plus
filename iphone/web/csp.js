@@ -18,6 +18,7 @@ export function politicaCsp(paginas, workerUrl) {
     ["script-src 'self'", ...hashes].join(' '),
     "style-src 'self' 'unsafe-inline'", // o app usa style="" nas telas
     "img-src 'self' data: blob:",
+    "media-src 'self' https://ufac-plus.github.io", // tutorial em vídeo da página /instalar/
     `connect-src 'self' ${new URL(workerUrl).origin} https://classroom.googleapis.com https://www3.ufac.br`,
     "frame-src blob:", // PDF dos relatórios e da carteira
     "object-src 'self' blob:", // o Chrome mostra PDF por aqui

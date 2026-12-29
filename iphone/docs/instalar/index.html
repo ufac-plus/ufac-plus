@@ -45,6 +45,13 @@
     .aviso strong { display: block; }
     .botao { display: block; text-align: center; background: var(--primary); color: #fff; border-radius: 16px; padding: 14px; font-weight: 700; text-decoration: none; margin-top: 20px; }
     @media (prefers-color-scheme: dark) { .botao { color: #000000; } }
+    .tutorial { display: flex; gap: 14px; align-items: center; width: 100%; background: var(--surface); color: inherit; border: 2px solid var(--primary); border-radius: 24px; padding: 14px 18px; margin-top: 16px; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+    .tutorial:active { opacity: .7; }
+    .tutorial svg { flex: none; width: 44px; height: 44px; }
+    .tutorial strong { display: block; font-size: 18px; line-height: 1.25; }
+    .tutorial span span { color: var(--muted); }
+    .tutorial[hidden], .video[hidden] { display: none; }
+    .video { display: block; width: 100%; max-width: 360px; max-height: 80vh; aspect-ratio: 9 / 16; margin: 16px auto 0; border-radius: 24px; background: #f2a516; }
     footer { color: var(--muted); font-size: 13px; text-align: center; margin-top: 24px; }
     footer a { color: inherit; }
     @media (max-width: 380px) { .passo { grid-template-columns: 1fr; } .passo svg { margin: 0 auto; } }
@@ -62,11 +69,18 @@
 
   <div class="aviso"><strong>Use o Safari.</strong> Abra este endereço no Safari do iPhone (iOS 16.4 ou mais novo). No Chrome, procure a mesma opção no botão de compartilhar. Pode fazer os passos aqui mesmo, nesta página: o ícone abre direto no app.</div>
 
+  <!-- O vídeo mora no GitHub Pages: o Safari do iPhone só toca vídeo entregue em pedaços (Range), e o Cloudflare Pages não faz isso. -->
+  <a class="tutorial" id="verTutorial" href="https://ufac-plus.github.io/ufac-plus/assets/videos/instalar-iphone.mp4">
+    <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="22" fill="var(--primary)"/><path d="M18 14.5v15l12-7.5z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>
+    <span><strong>Toque aqui para ver o tutorial</strong><span>Vídeo de 44 segundos com o passo a passo</span></span>
+  </a>
+  <video class="video" id="videoTutorial" controls playsinline preload="none" hidden aria-label="Tutorial em vídeo: como instalar o MaisUfac no iPhone"></video>
+
   <section class="passo">
     <div>
       <span class="num">1</span>
       <h2>Toque em Compartilhar</h2>
-      <p>É o quadrado com a seta para cima, na barra do Safari (embaixo ou no menu <strong>···</strong>).</p>
+      <p>É o quadrado com a seta para cima. No iOS 27, abra o menu de tracinhos, ao lado do endereço. Em versões anteriores, fica na barra de baixo ou no menu <strong>···</strong>.</p>
     </div>
     <svg viewBox="0 0 120 200" aria-hidden="true">
       <rect x="6" y="4" width="108" height="192" rx="22" fill="var(--phone)"/>
@@ -84,7 +98,7 @@
     <div>
       <span class="num">2</span>
       <h2>Adicionar à Tela de Início</h2>
-      <p>Role a lista de opções para baixo e toque em <strong>Adicionar à Tela de Início</strong>.</p>
+      <p>Toque em <strong>Ver Mais</strong>, se aparecer, ou role a lista para baixo. Depois toque em <strong>Adicionar à Tela de Início</strong>.</p>
     </div>
     <svg viewBox="0 0 120 200" aria-hidden="true">
       <rect x="6" y="4" width="108" height="192" rx="22" fill="var(--phone)"/>
@@ -103,8 +117,8 @@
   <section class="passo">
     <div>
       <span class="num">3</span>
-      <h2>Confirme “Abrir como App”</h2>
-      <p>Deixe <strong>Abrir como App</strong> ligado e toque em <strong>Adicionar</strong>. O ícone do MaisUfac aparece na Tela de Início.</p>
+      <h2>Confirme “Abrir como app web”</h2>
+      <p>Deixe <strong>Abrir como app web</strong> ligado e toque em <strong>Adicionar</strong>. O ícone do MaisUfac aparece na Tela de Início.</p>
     </div>
     <svg viewBox="0 0 120 200" aria-hidden="true">
       <rect x="6" y="4" width="108" height="192" rx="22" fill="var(--phone)"/>
@@ -132,5 +146,18 @@
     <a href="/privacidade/">Política de privacidade</a>
   </footer>
 </main>
+<script>
+  // Toca aqui mesmo na página. Se algo falhar, o link abre o vídeo sozinho.
+  document.getElementById('verTutorial').addEventListener('click', function (e) {
+    var video = document.getElementById('videoTutorial');
+    e.preventDefault();
+    video.src = this.href;
+    this.hidden = true;
+    video.hidden = false;
+    video.focus();
+    var tocar = video.play();
+    if (tocar) tocar.catch(function () {}); // sem permissão para tocar sozinho: ficam os controles
+  });
+</script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import { expect, test } from 'vitest';
@@ -20,4 +20,11 @@ test('nenhuma tela usa onclick="" e parecidos, que a CSP bloquearia', () => {
   const arquivos = readdirSync(resolve(raiz, 'src'), { recursive: true }).filter((f) => f.endsWith('.js')).map((f) => resolve(raiz, 'src', f));
   arquivos.push(resolve(raiz, 'index.html'), ...['instalar', 'privacidade'].map((p) => resolve(raiz, '../docs', p, 'index.html')));
   for (const f of arquivos) expect(readFileSync(f, 'utf8'), f).not.toMatch(/<[a-z][^>]*\son[a-z]+=["']/i);
+});
+
+test('o vídeo do tutorial de instalação está no repositório e a CSP deixa tocar', () => {
+  const html = readFileSync(resolve(import.meta.dirname, '../../docs/instalar/index.html'), 'utf8');
+  const [, caminho] = html.match(/href="https:\/\/ufac-plus\.github\.io\/ufac-plus\/([^"]+\.mp4)"/);
+  expect(existsSync(resolve(import.meta.dirname, '../../..', caminho))).toBe(true);
+  expect(parte(politicaCsp([html], WORKER), 'media-src')).toContain('https://ufac-plus.github.io');
 });
