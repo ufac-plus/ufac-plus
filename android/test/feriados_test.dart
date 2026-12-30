@@ -30,15 +30,26 @@ void main() {
       expect(avisoFeriado(DateTime(2026, 11, 16)), isNull);
       expect(avisoFeriado(DateTime(2026, 11, 17)), isNull);
     });
-    test('2027 so tem os locais que a lei fixa, sem esperar o decreto (issue #11)', () {
+    test('2027 tem as mesmas 7 datas locais da web (Lei 2.126/2009, issue #11)', () {
       final datas = feriadosDoAno(2027).map((f) => f.data).toSet();
       expect(
         datas,
-        containsAll([DateTime(2027, 1, 23), DateTime(2027, 6, 15), DateTime(2027, 9, 5), DateTime(2027, 12, 28)]),
+        containsAll([
+          DateTime(2027, 1, 22),
+          DateTime(2027, 1, 23),
+          DateTime(2027, 3, 8),
+          DateTime(2027, 6, 15),
+          DateTime(2027, 9, 5),
+          DateTime(2027, 11, 19),
+          DateTime(2027, 12, 28),
+        ]),
       );
-      // Dependem do decreto estadual: ficam de fora até ele sair.
-      expect(datas, isNot(anyOf(contains(DateTime(2027, 1, 20)), contains(DateTime(2027, 3, 8)))));
-      expect(datas, isNot(contains(DateTime(2027, 11, 17))));
+      // 20/01 e 17/11 caem na quarta: a lei adia para a sexta, e o dia original não é feriado.
+      expect(semAulaPorFeriado(DateTime(2027, 1, 20)), isFalse);
+      expect(semAulaPorFeriado(DateTime(2027, 11, 17)), isFalse);
+      expect(avisoFeriado(DateTime(2027, 1, 21))!.titulo, 'Amanhã é feriado · Dia do Católico');
+      expect(avisoFeriado(DateTime(2027, 3, 8))!.titulo, 'Hoje é feriado · Dia Internacional da Mulher');
+      expect(avisoFeriado(DateTime(2027, 11, 18))!.titulo, 'Amanhã é feriado · Tratado de Petrópolis');
       expect(avisoFeriado(DateTime(2027, 6, 14))!.titulo, 'Amanhã é feriado · Aniversário do Acre');
       expect(semAulaPorFeriado(DateTime(2027, 12, 28)), isTrue);
     });

@@ -485,3 +485,7 @@ Arthur e Matheus decidiram coletar métricas mínimas para acompanhar o uso, sem
 
 ## 2026-12-22: web 1.19, grade completa com faltas e aviso do recesso
 Pedido de Matheus. A grade é uma folha com lista por dia, e não uma tabela com colunas, porque no celular os nomes das disciplinas ficariam cortados. Mostra a semana normal mesmo no recesso. As faltas usam as Notas já salvas, sem pedido novo à Ufac; sem Notas lidas, há um convite para abrir a aba. Na véspera do recesso ou das férias, esse aviso vem antes do fim de prazo, que vira frase secundária.
+
+## 2026-12-28: Android — feriados de 2027 iguais aos da web (issue #11)
+- Entram 22/01 (Dia do Católico), 08/03 (Dia Internacional da Mulher) e 19/11 (Tratado de Petrópolis), pela mesma regra da Lei estadual 2.126/2009 já usada na web desde 04/12. Agora as duas plataformas têm as mesmas 7 datas locais.
+- O decreto estadual de 2027 ainda não foi encontrado em 28/12/2026. A issue #11 segue aberta para conferir as datas nele.
